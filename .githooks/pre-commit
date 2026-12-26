@@ -1,0 +1,6 @@
+#!/bin/sh
+# Checks the staged files. Turn it on with: git config core.hooksPath .githooks
+poetry run python scripts/lint.py --staged || {
+  echo "Commit stopped. Fix the messages above or run: poetry run python scripts/lint.py --fix" >&2
+  exit 1
+}

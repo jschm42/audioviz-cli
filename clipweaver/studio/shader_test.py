@@ -154,13 +154,21 @@ def build_report(records: list[Record], calls: list[dict[str, Any]]) -> str:
         "| Art des Aufrufs | Anzahl | Kosten im Schnitt | Dauer im Schnitt |",
         "|---|---|---|---|",
     ]
-    for kind, label in (("write", "Schreiben"), ("repair", "Korrektur"), ("review", "Sichtprüfung")):
+    for kind, label in (
+        ("write", "Schreiben"),
+        ("repair", "Korrektur"),
+        ("review", "Sichtprüfung"),
+    ):
         chosen = [call for call in calls if call["kind"] == kind]
         if chosen:
             average = sum(call["cost"] for call in chosen) / len(chosen)
             seconds = sum(call["seconds"] for call in chosen) / len(chosen)
             lines.append(f"| {label} | {len(chosen)} | {average:.3f} $ | {seconds:.0f} s |")
-    lines += ["", "| Stil | Ergebnis | Korrekturen | Auffällig | ms je Bild (1080p) |", "|---|---|---|---|---|"]
+    lines += [
+        "",
+        "| Stil | Ergebnis | Korrekturen | Auffällig | ms je Bild (1080p) |",
+        "|---|---|---|---|---|",
+    ]
     names = {"works": "läuft", "unusable": "läuft nicht", "no_answer": "keine Antwort"}
     for r in records:
         time_ms = f"{r.metrics['ms']:.1f}" if "ms" in r.metrics else "–"
@@ -198,7 +206,9 @@ def _add_test_routes(app: FastAPI, test: ShaderTest) -> None:
     @app.get("/api/shader-test")
     def status() -> dict:
         done = {record.id: asdict(record) for record in test.records()}
-        styles = [{"id": key, "prompt": text, "done": done.get(key)} for key, text in STYLES.items()]
+        styles = [
+            {"id": key, "prompt": text, "done": done.get(key)} for key, text in STYLES.items()
+        ]
         return {"styles": styles, "spent": test.budget.spent(), "maxCost": test.budget.max_cost}
 
     @app.get("/api/shader-test/{style}/still/{number}")
@@ -241,10 +251,19 @@ def _add_ai_routes(app: FastAPI, test: ShaderTest) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
     parser.add_argument("audio", type=Path, help="Song the effects are measured with; stays local")
-    parser.add_argument("--out", type=Path, default=Path("shader-test"), help="Result folder; a second run continues there")
-    parser.add_argument("--max-cost", type=float, default=6.0, help="Stop before this many dollars (default: 6)")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("shader-test"),
+        help="Result folder; a second run continues there",
+    )
+    parser.add_argument(
+        "--max-cost", type=float, default=6.0, help="Stop before this many dollars (default: 6)"
+    )
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--no-browser", action="store_true", help="Do not open a browser")
     args = parser.parse_args()
@@ -261,7 +280,9 @@ def main() -> None:
 
     test = ShaderTest(client, args.out.resolve(), args.max_cost)
     url = f"http://127.0.0.1:{args.port}/shader-test.html"
-    print(f"Shader test: {url}\nResults: {test.out_dir}\nLimit: {args.max_cost:.2f} $, spent: {test.budget.spent():.2f} $")
+    print(
+        f"Shader test: {url}\nResults: {test.out_dir}\nLimit: {args.max_cost:.2f} $, spent: {test.budget.spent():.2f} $"
+    )
     app = create_test_app(test, args.audio.resolve(), Media(load_app_config().ffmpeg))
     if not args.no_browser:
         threading.Timer(1.0, webbrowser.open, [url]).start()

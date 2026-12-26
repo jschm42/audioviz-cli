@@ -1,0 +1,29 @@
+# Architecture
+
+## Python package `clipweaver/`
+
+- `cli.py` parses the commands. `batch.py` runs them.
+- `config.py` reads the JSON config of a video, `app_config.py` the global `config.json`, port and data folder.
+- `ffmpeg_builder.py` builds the render command, `runner.py` runs it. `mastering.py` and `make_ass.py` handle sound and subtitles.
+- `studio/` is only imported by the `studio` command, because its packages are optional. Nothing outside may import it at the top of a module.
+
+## Studio server `clipweaver/studio/`
+
+- `server.py` has the routes and turns known errors into messages (`ERROR_CODES`). The work happens in the other modules.
+- `settings.py` holds `Studio`, everything the routes share.
+- `projects.py` defines the project file with Pydantic (`extra="forbid"`) and stores projects as folders.
+- `ai.py`, `models.py`, `providers.py` and `budget.py` write effects with an AI service and limit the costs.
+- `listen.py` and `align.py` find lyric times with Whisper.
+
+## Frontend `frontend/src/`
+
+- `app/` is the interface in Vue.
+- `renderer.ts`, `background.ts` and `text.ts` draw a frame with Three.js. `worker.ts` runs them in a worker, for the preview and for the export.
+- `probe.ts` and `develop.ts` compile, measure and correct effects written by a model.
+- `shader-test.ts` is a separate page without Vue for `python -m clipweaver.studio.shader_test`.
+
+## Things that belong together
+
+- A new project field needs: the model in `studio/projects.py` with a default (old projects lack it), the interface in `frontend/src/project.ts`, `toScene` if it is drawn, a control in the panel, and `docs/studio.md`.
+- Preview and export must look the same, so nothing may depend on real time, only on the frame number.
+- A new command line option for videos needs `config.py`, `examples/config.json` and `docs/configuration.md`. If the studio can show it, `studio/legacy.py` imports it.

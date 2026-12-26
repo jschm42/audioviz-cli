@@ -76,11 +76,11 @@ class TestAppConfig:
                 "ffprobe": "/custom/path/to/ffprobe",
                 "cover_images_dir": "/path/to/covers",
                 "ttf_fonts_dir": "/path/to/fonts",
-                "project_root_dir": "/path/to/projects"
+                "project_root_dir": "/path/to/projects",
             }
 
             config_file = temp_path / "config.json"
-            with open(config_file, 'w') as f:
+            with open(config_file, "w") as f:
                 json.dump(config_data, f)
 
             # Load config
@@ -89,8 +89,14 @@ class TestAppConfig:
             # Verify
             assert isinstance(config, AppConfig)
             # Check that paths contain the expected components (cross-platform)
-            assert "custom" in config.ffmpeg and "path" in config.ffmpeg and "ffmpeg" in config.ffmpeg
-            assert "custom" in config.ffprobe and "path" in config.ffprobe and "ffprobe" in config.ffprobe
+            assert (
+                "custom" in config.ffmpeg and "path" in config.ffmpeg and "ffmpeg" in config.ffmpeg
+            )
+            assert (
+                "custom" in config.ffprobe
+                and "path" in config.ffprobe
+                and "ffprobe" in config.ffprobe
+            )
             assert "covers" in str(config.cover_images_dir)
             assert "fonts" in str(config.ttf_fonts_dir)
             assert "projects" in str(config.project_root_dir)
@@ -101,13 +107,10 @@ class TestAppConfig:
             temp_path = Path(temp_dir)
 
             # Create a custom config file with relative paths
-            config_data = {
-                "cover_images_dir": "covers",
-                "ttf_fonts_dir": "fonts"
-            }
+            config_data = {"cover_images_dir": "covers", "ttf_fonts_dir": "fonts"}
 
             config_file = temp_path / "config.json"
-            with open(config_file, 'w') as f:
+            with open(config_file, "w") as f:
                 json.dump(config_data, f)
 
             # Load config
@@ -132,7 +135,7 @@ class TestAppConfig:
 
             # Create an invalid JSON file
             config_file = temp_path / "config.json"
-            with open(config_file, 'w') as f:
+            with open(config_file, "w") as f:
                 f.write("{ invalid json }")
 
             # Should raise ConfigError

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { onScopeDispose, ref, shallowRef, type Ref } from 'vue';
 import { api, fileUrl } from '../api';
 import { developEffect, probe, testCover, type Outcome, type Reply } from '../develop';
 import type { Effect } from '../effects';
 import type { Project } from '../project';
-import { messageOf } from './fields';
 import type { Song } from './sceneWorker';
+import { messageOf } from './useAction';
 
 export interface Order {
   wish: string;
@@ -29,28 +29,30 @@ type PaidReply = Reply & { session: string; cost: number };
 class Cancelled extends Error {}
 
 /** Lives in the editor, so that effects keep growing while another section is open. */
-export function useGenerator(projectId: string, project: Project | null, song: Song | null) {
-  const [variants, setVariants] = useState<Variant[]>([]);
-  const [running, setRunning] = useState(false);
-  const [problem, setProblem] = useState('');
-  const run = useRef(0); // a higher number makes older runs stop at their next step
-  useEffect(() => () => { run.current++; }, []);
+export function useGenerator(projectId: string, project: Ref<Project | null>, song: Ref<Song | null>) {
+  // Shallow, because the effects are sent to workers.
+  const variants = shallowRef<Variant[]>([]);
+  const running = ref(false);
+  const problem = ref('');
+  let run = 0; // a higher number makes older runs stop at their next step
+  onScopeDispose(() => { run++; });
 
-  const cancel = useCallback(() => {
-    run.current++;
-    setRunning(false);
-    setVariants((all) => all.map((v) => (v.outcome || v.problem ? v : { ...v, problem: 'Abgebrochen' })));
-  }, []);
+  const cancel = () => {
+    run++;
+    running.value = false;
+    variants.value = variants.value.map((v) => (v.outcome || v.problem ? v : { ...v, problem: 'Abgebrochen' }));
+  };
 
   const start = async (order: Order) => {
-    if (!song || !project) return;
-    const mine = ++run.current;
-    const check = () => { if (run.current !== mine) throw new Cancelled(); };
-    setRunning(true);
-    setProblem('');
-    setVariants([]);
+    if (!song.value || !project.value) return;
+    const usedSong = song.value;
+    const [clip] = project.value.background.clips;
+    const mine = ++run;
+    const check = () => { if (run !== mine) throw new Cancelled(); };
+    running.value = true;
+    problem.value = '';
+    variants.value = [];
     try {
-      const [clip] = project.background.clips;
       const cover = order.ownPicture && clip
         ? await (await import('../background')).stillOf(fileUrl(projectId, clip.src), clip.src)
         : await testCover();
@@ -63,18 +65,19 @@ export function useGenerator(projectId: string, project: Project | null, song: S
       const started = directions.map((direction): Variant => (
         { key: crypto.randomUUID(), direction, step: 'Wartet', cost: 0, outcome: null, problem: '' }
       ));
-      setVariants(started);
-      await Promise.all(started.map((variant) => develop(variant, order, song, cover, check)));
+      variants.value = started;
+      await Promise.all(started.map((variant) => develop(variant, order, usedSong, cover, check)));
     } catch (error) {
-      if (!(error instanceof Cancelled) && run.current === mine) setProblem(messageOf(error));
+      if (!(error instanceof Cancelled) && run === mine) problem.value = messageOf(error);
     } finally {
-      if (run.current === mine) setRunning(false);
+      if (run === mine) running.value = false;
     }
   };
 
-  const develop = async (variant: Variant, order: Order, song: Song, cover: ImageBitmap, check: () => void) => {
-    const update = (values: Partial<Variant>) =>
-      setVariants((all) => all.map((v) => (v.key === variant.key ? { ...v, ...values } : v)));
+  const develop = async (variant: Variant, order: Order, usedSong: Song, cover: ImageBitmap, check: () => void) => {
+    const update = (values: Partial<Variant>) => {
+      variants.value = variants.value.map((v) => (v.key === variant.key ? { ...v, ...values } : v));
+    };
     let session = '';
     let cost = 0;
     const ask = async (url: string, body: unknown): Promise<Reply> => {
@@ -94,7 +97,7 @@ export function useGenerator(projectId: string, project: Project | null, song: S
         review: order.review
           ? (stills, findings) => ask(`/api/ai/effects/${session}/review`, { stills, findings })
           : undefined,
-        probe: (effect) => probe({ effect, cover, ...song }),
+        probe: (effect) => probe({ effect, cover, ...usedSong }),
         onStep: (step) => update({ step }),
       });
       check();

@@ -108,10 +108,7 @@ def _build_spectrum_filter(spectrum: SpectrumConfig) -> str:
     waves_size = _resolve_wave_size(spectrum)
     if spectrum.mode == "waves":
         if spectrum.waves_legacy:
-            base = (
-                "[1:a]showwaves="
-                f"s={waves_size}:mode=line:rate={spectrum.waves_rate}"
-            )
+            base = f"[1:a]showwaves=s={waves_size}:mode=line:rate={spectrum.waves_rate}"
             return _finalize_waves(base, spectrum)
         parts = [
             f"s={waves_size}",

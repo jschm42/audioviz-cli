@@ -39,7 +39,11 @@ _BUILT_IN: list[tuple[str, str, dict[str, Any]]] = [
         {
             "highpass": 28,
             "compressor": {
-                "mode": "acompressor", "threshold": -20, "ratio": 3, "attack": 12, "release": 120,
+                "mode": "acompressor",
+                "threshold": -20,
+                "ratio": 3,
+                "attack": 12,
+                "release": 120,
             },
             "loudnorm": {"I": -9, "LRA": 6},
         },
@@ -50,7 +54,11 @@ _BUILT_IN: list[tuple[str, str, dict[str, Any]]] = [
         {
             "highpass": 28,
             "compressor": {
-                "mode": "acompressor", "threshold": -18, "ratio": 2.5, "attack": 20, "release": 90,
+                "mode": "acompressor",
+                "threshold": -18,
+                "ratio": 2.5,
+                "attack": 20,
+                "release": 90,
             },
             "eq": _eq((20, 0), (50, 2), (90, 1.5), (250, -1.5), (1000, 0), (10000, 1.5)),
             "loudnorm": {"I": -8, "LRA": 5},
@@ -81,7 +89,11 @@ _BUILT_IN: list[tuple[str, str, dict[str, Any]]] = [
             "highpass": 70,
             "lowpass": 9000,
             "compressor": {
-                "mode": "acompressor", "threshold": -24, "ratio": 4, "attack": 8, "release": 200,
+                "mode": "acompressor",
+                "threshold": -24,
+                "ratio": 4,
+                "attack": 8,
+                "release": 200,
             },
             "loudnorm": {"LRA": 7},
         },
@@ -156,7 +168,9 @@ class MasteringProfiles:
             profiles = self.list()
             same = [p for p in profiles if p.name.lower() == body.name.lower()]
             if any(profile.built_in for profile in same):
-                raise ProjectError(f"„{body.name}“ ist ein mitgeliefertes Profil. Bitte anders nennen.")
+                raise ProjectError(
+                    f"„{body.name}“ ist ein mitgeliefertes Profil. Bitte anders nennen."
+                )
             self.folder.mkdir(parents=True, exist_ok=True)
             file = (
                 self.folder / f"{same[0].id}.json"

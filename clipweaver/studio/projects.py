@@ -369,5 +369,3 @@ def move_to_trash(path: Path, root: Path) -> Path:
     except OSError as exc:
         raise ProjectError(f"{path.name} wird gerade benutzt: {exc.strerror}") from exc
     return target
-
-

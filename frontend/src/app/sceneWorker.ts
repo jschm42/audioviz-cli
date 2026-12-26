@@ -3,7 +3,7 @@ import { api, fileUrl } from '../api';
 import type { ExportResult } from '../export';
 import { toScene, type LyricLine, type Project } from '../project';
 import type { FromWorker, ToWorker } from '../worker';
-import { messageOf } from './fields';
+import { messageOf } from './useAction';
 
 export interface Song {
   info: SongInfo;

@@ -359,14 +359,16 @@ def analyze_loudnorm_stats(
     ffmpeg_binary: str = "ffmpeg",
 ) -> dict[str, float] | None:
     cmd = build_loudnorm_analysis_command(mastering, input_path, ffmpeg_binary=ffmpeg_binary)
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         return None
     output = (proc.stdout or "") + "\n" + (proc.stderr or "")
     return _extract_loudnorm_payload_json(output)
 
 
-def _extract_metrics_from_loudnorm_json(output: str) -> tuple[float | None, float | None, float | None]:
+def _extract_metrics_from_loudnorm_json(
+    output: str,
+) -> tuple[float | None, float | None, float | None]:
     payload = _extract_loudnorm_payload_json(output)
     if payload:
         return payload["measured_I"], payload["measured_TP"], payload["measured_LRA"]
@@ -458,7 +460,7 @@ def validate_mastered_audio(
         "null",
         "-",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     output = (proc.stdout or "") + "\n" + (proc.stderr or "")
 
     integrated, true_peak, lra = _extract_metrics_from_loudnorm_json(output)
@@ -481,9 +483,12 @@ def validate_mastered_audio(
             fallback_cmd,
             capture_output=True,
             text=True,
+            check=False,
         )
         fallback_output = (fallback_proc.stdout or "") + "\n" + (fallback_proc.stderr or "")
-        fallback_integrated, fallback_true_peak, fallback_lra = _extract_metrics_from_text(fallback_output)
+        fallback_integrated, fallback_true_peak, fallback_lra = _extract_metrics_from_text(
+            fallback_output
+        )
         if integrated is None:
             integrated = fallback_integrated
         if true_peak is None:
@@ -507,10 +512,14 @@ def validate_mastered_audio(
     }
 
     if integrated is not None:
-        result["integrated_ok"] = abs(integrated - mastering.loudnorm_integrated) <= integrated_tolerance_db
+        result["integrated_ok"] = (
+            abs(integrated - mastering.loudnorm_integrated) <= integrated_tolerance_db
+        )
     if true_peak is not None:
         # true peak must be <= target (more negative or equal) within tolerance
-        result["true_peak_ok"] = true_peak <= (mastering.loudnorm_true_peak + true_peak_tolerance_db)
+        result["true_peak_ok"] = true_peak <= (
+            mastering.loudnorm_true_peak + true_peak_tolerance_db
+        )
     if lra is not None:
         result["lra_ok"] = abs(lra - mastering.loudnorm_lra) <= lra_tolerance
 
@@ -521,8 +530,16 @@ def validate_mastered_audio(
 def format_validation_table(mastering: MasteringConfig, validation: dict[str, Any]) -> str:
     """Return a small table summarizing validation results as string."""
     rows = []
+
     def row(name: str, target: str, measured: Any, ok: bool) -> None:
-        rows.append((name, target, _format_float(measured) if measured is not None else "n/a", "OK" if ok else "FAIL"))
+        rows.append(
+            (
+                name,
+                target,
+                _format_float(measured) if measured is not None else "n/a",
+                "OK" if ok else "FAIL",
+            )
+        )
 
     rows.append(("Metric", "Target", "Measured", "Status"))
     rows.append(("------", "------", "--------", "------"))
@@ -535,8 +552,18 @@ def format_validation_table(mastering: MasteringConfig, validation: dict[str, An
     true_peak_ok = validation.get("true_peak_ok", False)
     lra_ok = validation.get("lra_ok", False)
 
-    row("Integrated LUFS", f"{_format_float(mastering.loudnorm_integrated)} LUFS", integrated, integrated_ok)
-    row("True Peak (dBTP)", f"{_format_float(mastering.loudnorm_true_peak)} dBTP", true_peak, true_peak_ok)
+    row(
+        "Integrated LUFS",
+        f"{_format_float(mastering.loudnorm_integrated)} LUFS",
+        integrated,
+        integrated_ok,
+    )
+    row(
+        "True Peak (dBTP)",
+        f"{_format_float(mastering.loudnorm_true_peak)} dBTP",
+        true_peak,
+        true_peak_ok,
+    )
     row("Loudness Range (LU)", f"{_format_float(mastering.loudnorm_lra)} LU", lra, lra_ok)
 
     col_widths = [max(len(str(r[i])) for r in rows) for i in range(4)]

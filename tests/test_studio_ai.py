@@ -17,11 +17,19 @@ from clipweaver.studio.shader_test import ShaderTest, create_test_app
 
 def raw_effect(**changes):
     param = {
-        "name": "size", "label": "Größe", "min": 0, "max": 1, "value": 0.5,
-        "mod_source": "bass", "mod_amount": 0.2,
+        "name": "size",
+        "label": "Größe",
+        "min": 0,
+        "max": 1,
+        "value": 0.5,
+        "mod_source": "bass",
+        "mod_amount": 0.2,
     }
     effect = {
-        "name": "Test", "blend": "screen", "history_seconds": 0, "palette": ["#000000"] * 5,
+        "name": "Test",
+        "blend": "screen",
+        "history_seconds": 0,
+        "palette": ["#000000"] * 5,
         "params": [param],
         "shader": "uniform float p_size;\nvec4 effect(vec2 uv) { return vec4(p_size); }",
     }
@@ -104,7 +112,9 @@ def test_repair_appends_to_the_same_conversation(tmp_path):
     assert second[:1] == first
     assert third[:3] == second
     assert "ERROR: 0:3" in second[2]["content"]
-    assert [request["system"] for request in client.requests].count(client.requests[0]["system"]) == 3
+    assert [request["system"] for request in client.requests].count(
+        client.requests[0]["system"]
+    ) == 3
     assert [call["kind"] for call in test.budget.calls()] == ["write", "repair", "review"]
     assert test.budget.spent() == pytest.approx(3 * 5000 * PRICES["output_tokens"])
 
@@ -157,14 +167,20 @@ def test_lost_connection_counts_as_the_worst_case(tmp_path):
 def test_results_survive_a_restart_and_open_in_the_studio(tmp_path):
     test, http = open_test(tmp_path, FakeClient())
     record = {"id": "vhs", "status": "works", "first_try": True, "metrics": {"ms": 4.2}}
-    body = {"record": record, "effect": to_frontend(raw_effect(), "vhs"), "stills": [["Loud", "aGk="]]}
+    body = {
+        "record": record,
+        "effect": to_frontend(raw_effect(), "vhs"),
+        "stills": [["Loud", "aGk="]],
+    }
     assert http.post("/api/shader-test/vhs/result", json=body).status_code == 200
     assert http.get("/api/shader-test/vhs/still/1").content == b"hi"
 
     _, again = open_test(tmp_path, FakeClient())
     done = [s["id"] for s in again.get("/api/shader-test").json()["styles"] if s["done"]]
     assert done == ["vhs"]
-    assert "| Lief auf Anhieb | 1 von 1 |" in (test.out_dir / "report.md").read_text(encoding="utf-8")
+    assert "| Lief auf Anhieb | 1 von 1 |" in (test.out_dir / "report.md").read_text(
+        encoding="utf-8"
+    )
 
     library = EffectLibrary(tmp_path)
     library.add_file(json.loads((test.out_dir / "effects" / "vhs.json").read_text("utf-8")))

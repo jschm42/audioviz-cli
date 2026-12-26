@@ -11,13 +11,16 @@ from tests.test_studio_ai import raw_effect
 
 CATALOG = [
     {
-        "id": "a/seeing", "pricing": {"prompt": "0.000001", "completion": "0.000002"},
+        "id": "a/seeing",
+        "pricing": {"prompt": "0.000001", "completion": "0.000002"},
         "supported_parameters": ["structured_outputs"],
         "architecture": {"input_modalities": ["text", "image"]},
     },
     {
-        "id": "a/auto", "pricing": {"prompt": "-1", "completion": "-1"},
-        "supported_parameters": ["structured_outputs"], "architecture": {"input_modalities": ["text"]},
+        "id": "a/auto",
+        "pricing": {"prompt": "-1", "completion": "-1"},
+        "supported_parameters": ["structured_outputs"],
+        "architecture": {"input_modalities": ["text"]},
     },
     {"id": "a/plain", "pricing": {}, "supported_parameters": [], "architecture": {}},
 ]
@@ -113,8 +116,11 @@ def client(studio, tmp_path):
 
 def add_server(client, server, **changes):
     body = {
-        "name": "Mein Server", "base_url": server.url + "/", "model": "m",
-        "input_price": 1, "output_price": 10,
+        "name": "Mein Server",
+        "base_url": server.url + "/",
+        "model": "m",
+        "input_price": 1,
+        "output_price": 10,
     }
     response = client.post("/api/admin/providers", json=body | changes)
     assert response.status_code == 200, response.text
@@ -232,7 +238,8 @@ def test_openrouter_uses_its_own_prices(client, studio, server, monkeypatch):
     assert "kein Modell" in client.get("/api/ai").json()["message"]
     models = client.get("/api/admin/providers/openrouter/models").json()
     assert [(m["id"], m["output_price"], m["images"]) for m in models] == [
-        ("a/auto", 25, False), ("a/seeing", 2, True),
+        ("a/auto", 25, False),
+        ("a/seeing", 2, True),
     ]
     client.put("/api/admin/providers/openrouter", json={"model": "a/fehlt"})
     assert "gibt es bei OpenRouter nicht" in client.get("/api/ai").json()["message"]
@@ -240,7 +247,11 @@ def test_openrouter_uses_its_own_prices(client, studio, server, monkeypatch):
     assert client.get("/api/ai").json()["images"]
     assert studio.providers.model().reserve == pytest.approx(0.02 + 0.064)
 
-    server.usage |= {"cost": 0.01, "is_byok": True, "cost_details": {"upstream_inference_cost": 0.2}}
+    server.usage |= {
+        "cost": 0.01,
+        "is_byok": True,
+        "cost_details": {"upstream_inference_cost": 0.2},
+    }
     written = client.post("/api/ai/effects", json={"wish": "Regen"}).json()
     assert written["cost"] == pytest.approx(0.21)
     assert server.requests[0]["provider"] == {"require_parameters": True}
@@ -266,7 +277,9 @@ def test_a_stored_key_stays_with_its_server(client, studio, server):
     assert studio.providers.key(studio.providers.get(added)) == ("", "")
 
 
-@pytest.mark.parametrize("url", ["https://:key@x.test/v1", "https://k@x.test", "https://x.test/v1?key=1"])
+@pytest.mark.parametrize(
+    "url", ["https://:key@x.test/v1", "https://k@x.test", "https://x.test/v1?key=1"]
+)
 def test_addresses_cannot_carry_keys(client, url):
     body = {"name": "x", "base_url": url}
     assert client.post("/api/admin/providers", json=body).status_code == 422

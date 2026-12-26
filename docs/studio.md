@@ -94,5 +94,5 @@ on the next start. To use the effects, load the files from `shader-test/effects`
 
 ## Frontend development
 
-Run `npm run dev` in `frontend/` next to the studio server, `npm run check` for the types and
-`npm test` for the tests.
+The studio is written in Vue 3 and Tailwind CSS. Run `npm run dev` in `frontend/` next to the studio
+server, `npm run check` for the types, `npm run lint` for the linter and `npm test` for the tests.

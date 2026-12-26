@@ -45,27 +45,44 @@ requires = ["poetry-core>=2.2"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.ruff]
+target-version = "py311"
 line-length = 100
+
+[tool.ruff.lint]
 select = [
-    "E",     # pycodestyle errors
-    "W",     # pycodestyle warnings
-    "F",     # pyflakes
-    "I",     # isort
-    "C",     # flake8-comprehensions
-    "B",     # flake8-bugbear
-    "UP",    # pyupgrade
-    "SIM",   # flake8-simplify
-    "TCH",   # flake8-type-checking
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "C4",  # flake8-comprehensions
+    "C90", # mccabe complexity
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "PL",  # pylint
+    "S",   # flake8-bandit (security)
+    "SIM", # flake8-simplify
+    "TC",  # flake8-type-checking
 ]
-extend-ignore = [
-    "E501",  # line too long (handled by line-length)
+ignore = [
+    "E501",    # long lines, the formatter handles them
+    "PLC0415", # imports inside functions load optional packages late
+    "PLR0913", # many arguments
+    "PLR0917", # many positional arguments
+    "PLR2004", # plain numbers in comparisons
+    "PLW2901", # loop variables that are replaced by their cleaned value
+    "S603",    # FFmpeg is always called with a list of arguments, never through a shell
 ]
 
-[tool.ruff.per-file-ignores]
-# The rule adds up all routes that are registered in one function.
-"clipweaver/studio/server.py" = ["C901"]
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
-[tool.ruff.isort]
+[tool.ruff.lint.per-file-ignores]
+# C901: the rule adds up all routes that are registered in one function. S105: names of a file and a cookie.
+"clipweaver/studio/server.py" = ["C901", "S105"]
+"tests/*" = ["S101", "S104", "S105", "S106"]
+
+[tool.ruff.lint.isort]
 known-first-party = ["clipweaver"]
 
 [tool.pytest.ini_options]

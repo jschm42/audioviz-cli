@@ -13,7 +13,8 @@ An open-source, local-first music video maker: a browser studio with audio-react
 ![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776ab?logo=python&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-required-007808?logo=ffmpeg&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-studio-149eca?logo=react&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue-studio-42b883?logo=vuedotjs&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06b6d4?logo=tailwindcss&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=threedotjs&logoColor=white)
 
 [Try it](#-try-it) · [Features](#-key-features) · [How it works](#-how-it-works) · [Quick Start](#-quick-start) · [Command Line](#%EF%B8%8F-command-line) · [AI Services](#-supported-ai-services) · [Development](#%EF%B8%8F-development)
@@ -200,13 +201,15 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 ```bash
 poetry install --all-extras
 poetry run pytest              # Python tests
-poetry run ruff check .        # linter
+poetry run python scripts/lint.py --fix  # linters for Python and the frontend
+git config core.hooksPath .githooks      # runs them before every commit
 npm --prefix frontend test     # frontend tests
 npm --prefix frontend run dev  # frontend with hot reload, next to a running studio
 ```
 
 - [The studio in detail](docs/studio.md)
 - [Configuration reference](docs/configuration.md)
+- [Rules for coding agents and contributors](AGENTS.md)
 - [Design notes](docs/konzept-web-app.md) (German)
 
 ---

@@ -94,7 +94,9 @@ class Media:
 
 def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
     try:
-        return subprocess.run(command, capture_output=True, text=True, errors="replace")
+        return subprocess.run(
+            command, capture_output=True, text=True, errors="replace", check=False
+        )
     except FileNotFoundError as exc:
         raise ProjectError(f"FFmpeg nicht gefunden: {command[0]}") from exc
 
@@ -103,11 +105,27 @@ def build_mux_command(
     ffmpeg: str, video: Path, audio: Path, output: Path, audio_kbps: int
 ) -> list[str]:
     return [
-        ffmpeg, "-y", "-v", "error",
-        "-i", str(video), "-i", str(audio),
-        "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "copy", "-c:a", "aac", "-b:a", f"{audio_kbps}k",
-        "-movflags", "+faststart", str(output),
+        ffmpeg,
+        "-y",
+        "-v",
+        "error",
+        "-i",
+        str(video),
+        "-i",
+        str(audio),
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        f"{audio_kbps}k",
+        "-movflags",
+        "+faststart",
+        str(output),
     ]
 
 
