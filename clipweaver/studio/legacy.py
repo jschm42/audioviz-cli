@@ -75,9 +75,9 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
     try:
         data = json.loads(config.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise ProjectError(f"{config} ist nicht lesbar: {exc}") from exc
+        raise ProjectError(f"{config} is not readable: {exc}") from exc
     if not isinstance(data, dict) or not _CONFIG_KEYS & data.keys():
-        raise ProjectError(f"{config} ist keine ClipWeaver-Konfiguration.")
+        raise ProjectError(f"{config} is not a ClipWeaver config.")
 
     warnings: list[str] = []
     title = config.parent.name if config.stem in ("project", "config") else config.stem
@@ -87,19 +87,19 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
         _apply_spectrum(project, data.get("spectrum") or {})
         _apply_output(project, data.get("output") or {})
     except (ConfigError, ValueError, TypeError, AttributeError) as exc:
-        raise ProjectError(f"{config} enthält ungültige Werte: {exc}") from exc
+        raise ProjectError(f"{config} contains invalid values: {exc}") from exc
 
     project_id = store.create(project)
 
     def copy(kind: str, value: str | None, search: Path | None) -> str | None:
         if value and is_network_path(value):
-            warnings.append(f"Netzwerkpfad nicht übernommen: {value}")
+            warnings.append(f"Network path not imported: {value}")
             return None
         source = _resolve_path(config.parent, value or None, (search,))
         if source is None:
             return None
         if not source.is_file():
-            warnings.append(f"Datei fehlt: {source}")
+            warnings.append(f"File is missing: {source}")
             return None
         try:
             target = store.new_asset(project_id, kind, source.name)
@@ -116,25 +116,25 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
     project.text.style.font = copy("font", font, app.ttf_fonts_dir)
     project.lyrics.text = _lyrics(config, data.get("lyrics"), warnings)
     if not data.get("audio"):
-        warnings.append("Die Konfiguration nennt keinen Song. Bitte im Projekt einen wählen.")
+        warnings.append("The config names no song. Please choose one in the project.")
     store.save(project_id, project)
     return project_id, warnings
 
 
 def _lyrics(config: Path, value: str | None, warnings: list[str]) -> str:
     if value and is_network_path(value):
-        warnings.append(f"Netzwerkpfad nicht übernommen: {value}")
+        warnings.append(f"Network path not imported: {value}")
         return ""
     source = _resolve_path(config.parent, value or None)
     if source is None:
         return ""
     if source.suffix.lower() not in _LYRICS_TYPES:
-        warnings.append(f"Lyrics nicht übernommen, unbekannter Dateityp: {source.name}")
+        warnings.append(f"Lyrics not imported, unknown file type: {source.name}")
         return ""
     try:
         return import_lyrics(source.name, source.read_text(encoding="utf-8"))
     except (OSError, ValueError, AssgenError) as exc:
-        warnings.append(f"Lyrics nicht übernommen: {exc}")
+        warnings.append(f"Lyrics not imported: {exc}")
         return ""
 
 

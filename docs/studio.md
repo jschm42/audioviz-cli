@@ -1,7 +1,7 @@
 # The studio in detail
 
-Start it with `poetry run clipweaver studio`. The interface is in German. `--port` or
-`CLIPWEAVER_PORT` in `.env` changes the port (default: 8765) and `--no-browser` only starts the server.
+Start it with `poetry run clipweaver studio`. `--port` or `CLIPWEAVER_PORT` in `.env` changes the port
+(default: 8765) and `--no-browser` only starts the server.
 
 The studio only answers requests from your own computer.
 

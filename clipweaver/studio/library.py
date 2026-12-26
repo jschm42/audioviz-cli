@@ -53,7 +53,7 @@ class EffectLibrary:
     def add(self, entry: LibraryEntry) -> LibraryEntry:
         with self._lock:
             self.folder.mkdir(parents=True, exist_ok=True)
-            file = unused_path(self.folder / f"{slugify(entry.effect.name, 'effekt')}.json")
+            file = unused_path(self.folder / f"{slugify(entry.effect.name, 'effect')}.json")
             entry.effect.id = file.stem
             entry.created = time.time()
             write_json(file, entry.model_dump())
@@ -68,11 +68,11 @@ class EffectLibrary:
         except ValidationError as exc:
             first = exc.errors()[0]
             place = ".".join(str(part) for part in first["loc"])
-            raise ProjectError(f"Das ist keine Effektdatei ({place}: {first['msg']})") from exc
+            raise ProjectError(f"This is not an effect file ({place}: {first['msg']})") from exc
 
     def remove(self, effect_id: str) -> None:
         file = self.folder / f"{effect_id}.json"
         if not re.fullmatch(r"[\w-]+", effect_id) or not file.is_file():
-            raise ProjectError(f"Effekt nicht gefunden: {effect_id}")
+            raise ProjectError(f"Effect not found: {effect_id}")
         with self._lock:
             move_to_trash(file, self.root)

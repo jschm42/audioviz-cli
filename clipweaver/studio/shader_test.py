@@ -43,27 +43,28 @@ if TYPE_CHECKING:
 
     from clipweaver.studio.models import OnUsage
 
+# The ids name the result folders, so that old test runs can still be continued.
 STYLES = {
-    "polarlicht": "Ruhige Polarlichter über einem verschneiten Bergkamm, die mit der Musik atmen",
-    "vhs": "Kaputte VHS-Kassette der 80er: Das Cover flimmert, reißt und verschiebt sich im Takt",
-    "fluessiges-gold": "Flüssiges Gold, das zäh fließt und bei Bass Wellen schlägt",
-    "synthwave": "Synthwave-Landschaft mit Neongitter, Sonne am Horizont und Bergen aus dem Spektrum",
-    "aquarell": "Aquarellfarben, die auf nassem Papier ineinanderlaufen",
-    "tunnel": "Endloser Flug durch einen Tunnel aus glühenden Ringen, Techno, hart und dunkel",
-    "gluehwuermchen": "Glühwürmchen in einer Sommernacht über einer Wiese, zärtlich und langsam",
-    "kaleidoskop": "Psychedelisches Kaleidoskop der 70er in Orange, Braun und Türkis",
-    "scherenschnitt": "Scherenschnitt aus schwarzem Papier: ein Wald in Schichten, der sich im Wind wiegt",
-    "glitch": "Digitaler Datenfehler: Blöcke, Pixelsortierung und Farbkanäle, die auseinanderfallen",
-    "lavalampe": "Lavalampe mit weichen, verschmelzenden Blasen in Pastellfarben",
-    "sternenfeld": "Tiefer Weltraum mit Nebel und Sternen, die bei jedem Beat kurz nach vorn ziehen",
-    "bauhaus": "Bauhaus-Plakat: Kreise, Balken und Dreiecke in Grundfarben, die im Rhythmus umbauen",
-    "rauch": "Schwerer grauer Rauch in einem Lichtkegel, düster, für einen langsamen Trap-Beat",
-    "regenscheibe": "Regentropfen laufen eine Fensterscheibe hinunter und verzerren das Cover dahinter",
-    "mosaik": "Goldenes Jugendstil-Mosaik, dessen Steine zum Klang aufleuchten",
-    "tuschezeichnung": "Japanische Tuschezeichnung: Berge im Nebel, Pinselstriche wachsen mit der Melodie",
-    "plasma-kugel": "Plasmakugel, deren Blitze der Wellenform folgen",
-    "ozean": "Nächtlicher Ozean von oben, biolumineszente Wellen folgen den Mitten",
-    "halbton": "Comic im Halbtondruck: das Cover als grobe Punkte, die mit der Lautstärke wachsen",
+    "polarlicht": "Calm northern lights above a snowy ridge, breathing with the music",
+    "vhs": "Broken VHS tape of the 80s: the cover flickers, tears and shifts to the beat",
+    "fluessiges-gold": "Liquid gold that flows thickly and makes waves with the bass",
+    "synthwave": "Synthwave landscape with a neon grid, a sun on the horizon and mountains made of the spectrum",
+    "aquarell": "Watercolors running into each other on wet paper",
+    "tunnel": "Endless flight through a tunnel of glowing rings, techno, hard and dark",
+    "gluehwuermchen": "Fireflies above a meadow on a summer night, tender and slow",
+    "kaleidoskop": "Psychedelic kaleidoscope of the 70s in orange, brown and turquoise",
+    "scherenschnitt": "Silhouette cut from black paper: a forest in layers, swaying in the wind",
+    "glitch": "Digital data error: blocks, pixel sorting and color channels that fall apart",
+    "lavalampe": "Lava lamp with soft, merging blobs in pastel colors",
+    "sternenfeld": "Deep space with nebulae and stars that rush forward briefly on every beat",
+    "bauhaus": "Bauhaus poster: circles, bars and triangles in primary colors, rearranging in rhythm",
+    "rauch": "Heavy gray smoke in a cone of light, gloomy, for a slow trap beat",
+    "regenscheibe": "Raindrops run down a window pane and distort the cover behind it",
+    "mosaik": "Golden Art Nouveau mosaic whose tiles light up with the sound",
+    "tuschezeichnung": "Japanese ink drawing: mountains in the mist, brush strokes grow with the melody",
+    "plasma-kugel": "Plasma globe whose lightning follows the waveform",
+    "ozean": "Ocean at night from above, bioluminescent waves follow the mids",
+    "halbton": "Halftone comic: the cover as coarse dots that grow with the loudness",
 }
 
 
@@ -137,39 +138,39 @@ def build_report(records: list[Record], calls: list[dict[str, Any]]) -> str:
     total = len(records)
     works = [r for r in records if r.status == "works"]
     counts = {
-        "Lief auf Anhieb": sum(r.first_try for r in records),
-        "Lief nach höchstens zwei Korrekturen": len(works),
-        "Lief und Messwerte unauffällig": sum(not r.findings for r in works),
-        "Nach der Sichtprüfung geändert": sum(r.review == "changed" for r in works),
+        "Worked right away": sum(r.first_try for r in records),
+        "Worked after at most two corrections": len(works),
+        "Worked with normal measurements": sum(not r.findings for r in works),
+        "Changed after the visual check": sum(r.review == "changed" for r in works),
     }
     # Calls for styles that are not finished yet must not raise the average.
     done = {r.id for r in records}
     cost = sum(call["cost"] for call in calls if call["style"] in done)
-    lines = [f"# KI-Shader-Test, {CLAUDE}", "", "| Messung | Ergebnis |", "|---|---|"]
-    lines += [f"| {name} | {count} von {total} |" for name, count in counts.items()]
+    lines = [f"# AI shader test, {CLAUDE}", "", "| Measurement | Result |", "|---|---|"]
+    lines += [f"| {name} | {count} of {total} |" for name, count in counts.items()]
     lines += [
-        f"| Kosten je Effekt | {cost / max(total, 1):.3f} $ |",
-        f"| Kosten insgesamt | {sum(call['cost'] for call in calls):.2f} $ |",
+        f"| Cost per effect | ${cost / max(total, 1):.3f} |",
+        f"| Total cost | ${sum(call['cost'] for call in calls):.2f} |",
         "",
-        "| Art des Aufrufs | Anzahl | Kosten im Schnitt | Dauer im Schnitt |",
+        "| Kind of call | Count | Average cost | Average duration |",
         "|---|---|---|---|",
     ]
     for kind, label in (
-        ("write", "Schreiben"),
-        ("repair", "Korrektur"),
-        ("review", "Sichtprüfung"),
+        ("write", "Writing"),
+        ("repair", "Correction"),
+        ("review", "Visual check"),
     ):
         chosen = [call for call in calls if call["kind"] == kind]
         if chosen:
             average = sum(call["cost"] for call in chosen) / len(chosen)
             seconds = sum(call["seconds"] for call in chosen) / len(chosen)
-            lines.append(f"| {label} | {len(chosen)} | {average:.3f} $ | {seconds:.0f} s |")
+            lines.append(f"| {label} | {len(chosen)} | ${average:.3f} | {seconds:.0f} s |")
     lines += [
         "",
-        "| Stil | Ergebnis | Korrekturen | Auffällig | ms je Bild (1080p) |",
+        "| Style | Result | Corrections | Findings | ms per frame (1080p) |",
         "|---|---|---|---|---|",
     ]
-    names = {"works": "läuft", "unusable": "läuft nicht", "no_answer": "keine Antwort"}
+    names = {"works": "works", "unusable": "does not work", "no_answer": "no answer"}
     for r in records:
         time_ms = f"{r.metrics['ms']:.1f}" if "ms" in r.metrics else "–"
         findings = " ".join(r.findings) or "–"
@@ -281,7 +282,7 @@ def main() -> None:
     test = ShaderTest(client, args.out.resolve(), args.max_cost)
     url = f"http://127.0.0.1:{args.port}/shader-test.html"
     print(
-        f"Shader test: {url}\nResults: {test.out_dir}\nLimit: {args.max_cost:.2f} $, spent: {test.budget.spent():.2f} $"
+        f"Shader test: {url}\nResults: {test.out_dir}\nLimit: ${args.max_cost:.2f}, spent: ${test.budget.spent():.2f}"
     )
     app = create_test_app(test, args.audio.resolve(), Media(load_app_config().ffmpeg))
     if not args.no_browser:

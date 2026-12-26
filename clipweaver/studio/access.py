@@ -80,5 +80,5 @@ def check_access(request: Request, token: str) -> Response | None:
         return signed_in
     if is_session(token, request.cookies.get(SESSION_COOKIE, "")):
         return None
-    message = "Kein Zugang. Öffne die Adresse mit ?token=, die das Studio beim Start ausgibt."
+    message = "No access. Open the address with ?token= that the studio prints at the start."
     return JSONResponse({"detail": message}, status_code=401)

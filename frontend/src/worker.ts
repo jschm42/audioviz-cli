@@ -82,7 +82,7 @@ async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>):
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
       renderer = null;
-      send({ type: 'error', message: 'Die Grafikkarte hat den Effekt abgebrochen. Wähle einen anderen Effekt und lade die Seite neu.' });
+      send({ type: 'error', message: 'The graphics card stopped the effect. Choose another effect and reload the page.' });
     });
     renderer = new StudioRenderer({ canvas, width: canvas.width, height: canvas.height, track });
     background = new Background(renderer, canvas, (path) => fileUrl(message.projectId, path));
@@ -95,7 +95,7 @@ async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>):
       try {
         await font.load();
       } catch {
-        throw new Error('Die Schriftdatei ist nicht lesbar. Bitte eine andere Schrift wählen.');
+        throw new Error('The font file is not readable. Please choose another font.');
       }
       (self as unknown as { fonts: FontFaceSet }).fonts.add(font);
       renderer.fontsChanged();
@@ -126,7 +126,7 @@ async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>):
       const options = { projectId, bitrate, frameCount: track.frameCount, fps: track.info.fps };
       const result = await exportVideo(renderer, background, canvas, options, (frame) => {
         if (cancelled) throw new Error('cancelled');
-        if (!renderer) throw new Error('Die Grafikkarte hat den Export abgebrochen.');
+        if (!renderer) throw new Error('The graphics card stopped the export.');
         send({ type: 'progress', frame });
       });
       send({ type: 'exported', result });

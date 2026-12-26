@@ -84,7 +84,7 @@ def test_times_never_go_back_or_past_the_end():
 
 
 def test_unrelated_text_is_refused():
-    with pytest.raises(ValueError, match="passt nicht"):
+    with pytest.raises(ValueError, match="does not match"):
         align("ganz andere Worte", sung((5, "xylophon mumpitz")), 60)
 
 
@@ -117,7 +117,7 @@ def test_job_keeps_the_heard_words(client, project_id, tmp_path, monkeypatch):  
     client.delete(url)
     assert client.get(url).json() == {"state": "none"}
     client.post(url, json={"text": "Mumpitz", "language": "de"})
-    assert "passt nicht" in wait_for(client, url, "failed")["message"]
+    assert "does not match" in wait_for(client, url, "failed")["message"]
     assert client.post(url, json={"text": "x", "model": "../böse"}).status_code == 400
 
 

@@ -16,9 +16,9 @@ const model = defineModel<number>({ required: true });
 
 const size = computed(() => step ?? (max - min) / 100);
 const shown = computed(() => {
-  if (percent) return `${Math.round(model.value * 100)} %`;
+  if (percent) return `${Math.round(model.value * 100)}%`;
   const maximumFractionDigits = size.value < 0.1 ? 2 : size.value < 1 ? 1 : 0;
-  return `${model.value.toLocaleString('de', { maximumFractionDigits })}${unit && ` ${unit}`}`;
+  return `${model.value.toLocaleString('en', { maximumFractionDigits })}${unit === '%' ? unit : unit && ` ${unit}`}`;
 });
 </script>
 

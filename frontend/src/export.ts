@@ -51,10 +51,10 @@ export async function exportVideo(
     output.addVideoTrack(source, { frameRate: fps });
     await output.start();
     for (let frame = 0; frame < frameCount; frame++) {
-      await withTimeout(background.show(frame / fps), `Ein Hintergrundvideo lässt sich nicht weiter lesen (Bild ${frame})`);
+      await withTimeout(background.show(frame / fps), `A background video cannot be read any further (frame ${frame})`);
       renderer.renderFrame(frame);
       // Waits while the encoder or the upload is busy.
-      await withTimeout(source.add(frame / fps, 1 / fps), `Der Video-Encoder reagiert nicht (Bild ${frame})`);
+      await withTimeout(source.add(frame / fps, 1 / fps), `The video encoder does not respond (frame ${frame})`);
       if (frame % 15 === 0) onProgress(frame);
     }
     await output.finalize();

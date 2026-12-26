@@ -116,10 +116,10 @@ function paint(target: HTMLCanvasElement, size: number): void {
 
 <template>
   <footer class="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-2.5 border-t border-ground bg-panel px-3 py-2 wide:grid-cols-[110px_auto_minmax(0,1fr)] wide:gap-4 wide:px-5 wide:py-2.5">
-    <button class="focus-visible:-outline-offset-2" :disabled="locked" @click="toggle">{{ playing ? 'Pause' : 'Abspielen' }}</button>
+    <button class="focus-visible:-outline-offset-2" :disabled="locked" @click="toggle">{{ playing ? 'Pause' : 'Play' }}</button>
     <span class="min-w-[6.2em] tabular-nums">{{ clock(position) }} / {{ clock(duration) }}</span>
     <div ref="track" class="relative h-[72px] cursor-pointer touch-none aria-disabled:cursor-default aria-disabled:bg-ground aria-disabled:opacity-60"
-      role="slider" tabindex="0" aria-label="Position im Song" :aria-disabled="locked" aria-valuemin="0" :aria-valuemax="Math.round(duration)"
+      role="slider" tabindex="0" aria-label="Position in the song" :aria-disabled="locked" aria-valuemin="0" :aria-valuemax="Math.round(duration)"
       :aria-valuenow="Math.round(position)" :aria-valuetext="clock(position)" @pointerdown="point" @pointermove="point" @keydown="press">
       <canvas ref="canvas" class="w-full" />
       <div class="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-text" :style="{ left: `${duration ? Math.min(1, position / duration) * 100 : 0}%` }" />

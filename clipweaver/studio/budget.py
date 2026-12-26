@@ -71,9 +71,9 @@ class Budget:
             self._lock.wait_for(lambda: self._reserved == 0 or self._fits(reserve))
             if not self._fits(reserve):
                 raise BudgetError(
-                    f"Kostengrenze von {self.max_cost:.2f} $ erreicht "
-                    f"({self.spent():.2f} $ ausgegeben, ein Aufruf kann bis zu "
-                    f"{reserve:.2f} $ kosten)"
+                    f"Cost limit of ${self.max_cost:.2f} reached "
+                    f"(${self.spent():.2f} spent, one call can cost up to "
+                    f"${reserve:.2f})"
                 )
             self._reserved += reserve
         try:

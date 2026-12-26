@@ -18,12 +18,12 @@ const copy = (name: string) => run(async () => { model.value = await copyShared(
 <template>
   <div class="grid gap-1.5">
     <span class="font-semibold">{{ label }}</span>
-    <span class="wrap-anywhere text-quiet">{{ busy ? 'Wird übernommen …' : model ? model.replace('assets/', '') : empty }}</span>
+    <span class="wrap-anywhere text-quiet">{{ busy ? 'Copying …' : model ? model.replace('assets/', '') : empty }}</span>
     <div class="actions">
-      <FileButton :label="model ? 'Andere Datei' : 'Datei wählen'" :accept="ACCEPT[kind]" :disabled="busy" @files="upload" />
-      <button v-if="model" :disabled="busy" @click="model = null">Entfernen</button>
+      <FileButton :label="model ? 'Other file' : 'Choose file'" :accept="ACCEPT[kind]" :disabled="busy" @files="upload" />
+      <button v-if="model" :disabled="busy" @click="model = null">Remove</button>
     </div>
-    <SharedFiles v-if="kind === 'font'" :kind="kind" :label="`${label} aus dem Ordner wählen`" :disabled="busy" @choose="copy" />
+    <SharedFiles v-if="kind === 'font'" :kind="kind" :label="`Choose ${label.toLowerCase()} from the folder`" :disabled="busy" @choose="copy" />
     <ProblemText :text="problem" />
   </div>
 </template>

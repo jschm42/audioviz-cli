@@ -133,7 +133,7 @@ def test_duplicate_has_its_own_media(client, project_id, studio):
     with_song(client, project_id, b"music")
     copy_id = client.post(f"/api/projects/{project_id}/duplicate").json()["id"]
     copy = client.get(f"/api/projects/{copy_id}").json()
-    assert copy["title"] == "Mein Söng! Kopie"
+    assert copy["title"] == "Mein Söng! copy"
     assert studio.store.file(copy_id, copy["audio"]).read_bytes() == b"music"
 
 
@@ -142,7 +142,7 @@ def test_damaged_project_is_listed_and_does_not_hide_the_others(client, studio, 
     (studio.store.root / other / "studio.json").write_text("{")
     listed = {p["id"]: p["error"] for p in client.get("/api/projects").json()}
     assert listed[project_id] is None
-    assert "beschädigt" in listed[other]
+    assert "is damaged" in listed[other]
 
 
 def test_uploads_check_the_type_and_never_overwrite(client, project_id):
@@ -379,7 +379,7 @@ def test_network_paths_are_never_opened(client, tmp_path, path):
     data = {key: path + suffix for key, suffix in names.items()}
     config.write_text(json.dumps(data | {"overlay_text": {"text": "x", "font": path + ".ttf"}}))
     warnings = client.post("/api/projects/import", json={"path": str(config)}).json()["warnings"]
-    assert sum("Netzwerkpfad" in warning for warning in warnings) == 4
+    assert sum("Network path" in warning for warning in warnings) == 4
     assert client.put("/api/settings", json={"ffmpeg": path + ".exe"}).status_code == 400
 
 
@@ -388,7 +388,7 @@ def test_import_reads_lyrics_only_from_lyrics_files(client, tmp_path):
     config = tmp_path / "fremd.json"
     config.write_text(json.dumps({"audio": "x.wav", "lyrics": "secret.key"}))
     result = client.post("/api/projects/import", json={"path": str(config)}).json()
-    assert any("Dateityp" in warning for warning in result["warnings"])
+    assert any("file type" in warning for warning in result["warnings"])
     assert client.get(f"/api/projects/{result['id']}").json()["lyrics"]["text"] == ""
 
 

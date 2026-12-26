@@ -28,7 +28,7 @@ export class SceneWorker {
     this.worker = new Worker(new URL('../worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => onMessage(data);
     this.worker.onerror = (event) =>
-      onMessage({ type: 'error', message: event.message || 'Die Vorschau konnte nicht starten.' });
+      onMessage({ type: 'error', message: event.message || 'The preview could not start.' });
     this.post({ type: 'init', projectId, canvas, info, analysis }, [canvas]);
   }
 

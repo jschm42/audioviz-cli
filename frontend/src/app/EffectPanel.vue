@@ -12,9 +12,9 @@ import { plain, useOpenProject } from './useProject';
 const emit = defineEmits<{ create: [] }>();
 
 const SOURCES: Record<AudioSource, string> = {
-  level: 'Lautstärke', bass: 'Bässe', mid: 'Mitten', treble: 'Höhen', onset: 'Anschläge', beat: 'Beat',
+  level: 'Loudness', bass: 'Bass', mid: 'Mids', treble: 'Treble', onset: 'Onsets', beat: 'Beat',
 };
-const SOURCE_OPTIONS: [AudioSource | '', string][] = [['', 'Nichts'], ...AUDIO_SOURCES.map((key): [AudioSource, string] => [key, SOURCES[key]])];
+const SOURCE_OPTIONS: [AudioSource | '', string][] = [['', 'Nothing'], ...AUDIO_SOURCES.map((key): [AudioSource, string] => [key, SOURCES[key]])];
 const PICTURE = 'mb-[5px] flex aspect-video h-auto w-full bg-stage object-cover';
 
 const { project } = useOpenProject();
@@ -44,34 +44,34 @@ const save = () => run(async () => {
 <template>
   <div class="stack">
     <div class="grid grid-cols-2 gap-2.5 [&>button]:flex [&>button]:flex-col [&>button]:items-center [&>button]:overflow-hidden [&>button]:bg-ground [&>button]:p-0 [&>button]:pb-1.5 [&>button]:text-[0.87rem] [&>button[aria-pressed=true]]:border-accent! [&>button[aria-pressed=true]]:ring-1 [&>button[aria-pressed=true]]:ring-accent">
-      <button :aria-pressed="!effect" @click="choose(null)"><span :class="PICTURE" />Kein Effekt</button>
+      <button :aria-pressed="!effect" @click="choose(null)"><span :class="PICTURE" />No effect</button>
       <button v-for="choice in choices" :key="choice.effect.id" :aria-pressed="effect?.id === choice.effect.id" @click="choose(choice.effect)">
         <EffectCover v-bind="choice" :class="PICTURE" />{{ choice.effect.name }}
       </button>
     </div>
-    <button @click="emit('create')">Neuen Effekt mit KI erzeugen</button>
+    <button @click="emit('create')">Create a new effect with AI</button>
     <ProblemText :text="problem" />
     <template v-if="effect">
-      <SliderField v-model="project.effect_opacity" label="Deckkraft des Effekts" percent :min="0" :max="1" />
-      <SelectField v-model="effect.blend" label="Mischung mit dem Bild" :options="[['normal', 'Überdecken'], ['screen', 'Aufhellen']]" />
+      <SliderField v-model="project.effect_opacity" label="Effect opacity" percent :min="0" :max="1" />
+      <SelectField v-model="effect.blend" label="Blend with the picture" :options="[['normal', 'Cover'], ['screen', 'Lighten']]" />
       <div>
-        <span class="font-semibold">Farben</span>
+        <span class="font-semibold">Colors</span>
         <div class="grid grid-cols-5 gap-1.5">
-          <input v-for="(_, i) in effect.palette" :key="i" v-model="effect.palette[i]" type="color" :aria-label="`Farbe ${i + 1}`" />
+          <input v-for="(_, i) in effect.palette" :key="i" v-model="effect.palette[i]" type="color" :aria-label="`Color ${i + 1}`" />
         </div>
       </div>
       <fieldset v-for="(param, key) in effect.params" :key="key" class="grid min-w-0 gap-2.5 border-t border-line pt-2.5">
         <legend class="float-left font-semibold">{{ param.label }}</legend>
-        <SliderField v-model="param.value" label="Wert" :min="param.min" :max="param.max" />
+        <SliderField v-model="param.value" label="Value" :min="param.min" :max="param.max" />
         <div class="pair">
-          <SelectField label="Folgt der Musik" :model-value="param.mod?.source ?? ''" :options="SOURCE_OPTIONS" @update:model-value="(source) => follow(param, source)" />
-          <SliderField v-if="param.mod" v-model="param.mod.amount" label="Stärke" :min="param.min - param.max" :max="param.max - param.min" />
+          <SelectField label="Follows the music" :model-value="param.mod?.source ?? ''" :options="SOURCE_OPTIONS" @update:model-value="(source) => follow(param, source)" />
+          <SliderField v-if="param.mod" v-model="param.mod.amount" label="Strength" :min="param.min - param.max" :max="param.max - param.min" />
         </div>
       </fieldset>
-      <TextField v-model="effect.name" label="Name des Effekts" hint="Mit diesem Namen lassen sich deine Einstellungen als eigener Effekt für andere Projekte sichern."
+      <TextField v-model="effect.name" label="Effect name" hint="Save your settings under this name as your own effect for other projects."
         @update:model-value="savedName = ''" />
-      <button :disabled="busy || !effect.name.trim()" @click="save">Als eigenen Effekt sichern</button>
-      <p v-if="savedName" class="note" role="status">„{{ savedName }}“ steht jetzt unter Effekte.</p>
+      <button :disabled="busy || !effect.name.trim()" @click="save">Save as my own effect</button>
+      <p v-if="savedName" class="note" role="status">“{{ savedName }}” is now listed under Effects.</p>
     </template>
   </div>
 </template>

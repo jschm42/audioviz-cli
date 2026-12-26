@@ -47,7 +47,7 @@ rgb is added as light and a is ignored, so black shows the cover image.
 
 Each slider "name" reaches the shader as p_name. Declare it yourself: uniform float p_name;
 A slider can follow the music: the app adds mod_amount * (value of mod_source) and clamps the \
-result to min..max. Give each effect two to five sliders with short German labels. At their \
+result to min..max. Give each effect two to five sliders with short English labels. At their \
 default values, with the music coupling, the effect has to look finished.
 
 # Rules
@@ -71,10 +71,10 @@ that does not read it sets history_seconds to 0.
 
 A short, complete effect that shows the conventions. It is not a style reference.
 
-{{"name": "Echoringe", "blend": "screen", "history_seconds": 3, \
+{{"name": "Echo rings", "blend": "screen", "history_seconds": 3, \
 "palette": ["#02040a", "#2dd4bf", "#f97316", "#ffffff", "#0f172a"], \
-"params": [{{"name": "size", "label": "Größe", "min": 0.1, "max": 0.5, "value": 0.2, \
-"mod_source": "bass", "mod_amount": 0.15}}, {{"name": "trail", "label": "Nachleuchten", \
+"params": [{{"name": "size", "label": "Size", "min": 0.1, "max": 0.5, "value": 0.2, \
+"mod_source": "bass", "mod_amount": 0.15}}, {{"name": "trail", "label": "Afterglow", \
 "min": 0, "max": 1, "value": 0.6, "mod_source": null, "mod_amount": 0}}]}}
 
 uniform float p_size;
@@ -93,7 +93,7 @@ vec4 effect(vec2 uv) {{
 # Your reply
 
 "effect" holds the complete effect every time you write or change one. "comment" is one or two \
-German sentences about what you did. Set "effect" to null only when you are shown pictures of \
+English sentences about what you did. The name is English too, even if the wish is not. Set "effect" to null only when you are shown pictures of \
 your effect and it needs no change.
 """
 
@@ -144,7 +144,7 @@ _DIRECTIONS_SCHEMA = _object({"directions": {"type": "array", "items": _STRING}}
 _DIRECTIONS_PROMPT = """\
 You plan visual effects for music videos. Each effect is a single GLSL fragment shader drawn \
 full screen, so it works with shapes, colour, texture, light and motion, not with footage, \
-characters or text. For the user's wish, describe the requested number of directions in German, \
+characters or text. For the user's wish, describe the requested number of directions in English, \
 two sentences each: what is seen, and what the music changes. All directions fulfil the wish, \
 but differ clearly in motif, composition and motion, not only in colour.\
 """

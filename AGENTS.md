@@ -9,7 +9,7 @@ ClipWeaver turns a song into a music video. It has two parts that share the Pyth
 
 ## Core rules
 
-1. **Language**: code, comments, commit messages and documentation are in English. Texts in the studio, including error messages of `clipweaver/studio/`, are in German. `docs/konzept-web-app.md` stays German.
+1. **Language**: code, comments, commit messages and documentation are in English. The same goes for all texts in the studio, its error messages and what the AI service is asked to write. `docs/konzept-web-app.md` stays German.
 2. **Small modules**: aim for less than 400 lines per file. Put new features in their own module or component instead of growing `studio/server.py`, `config.py` or `mastering.py`.
 3. **Flat control flow**: return early instead of nesting deeper than two levels. The linter stops functions with a complexity above 10; split them instead of adding `# noqa`.
 4. **Lint before you finish**: this must pass without errors, CI runs the same command.

@@ -29,8 +29,7 @@ MODELS = {
     "large-v3": 3100,
 }
 NOT_INSTALLED = (
-    "Die Spracherkennung ist nicht installiert. Führe „poetry install --all-extras“ aus "
-    "und starte das Studio neu."
+    "Speech recognition is not installed. Run “poetry install --all-extras” and restart the studio."
 )
 
 
@@ -83,7 +82,7 @@ def recognize(samples: np.ndarray, job: Job, language: str | None) -> list[Heard
         try:
             folder = download_model(job.model)
         except Exception as exc:  # network, disk or server problems, each with its own error
-            raise ProjectError(f"Das Modell ließ sich nicht herunterladen: {exc}") from exc
+            raise ProjectError(f"The model could not be downloaded: {exc}") from exc
     if job.cancelled:
         raise _Cancelled
     job.state = "loading"
@@ -131,7 +130,7 @@ class Listener:
         offset: float,
     ) -> dict[str, Any]:
         if model not in MODELS:
-            raise ProjectError(f"Unbekanntes Modell: {model}")
+            raise ProjectError(f"Unknown model: {model}")
         job = Job(text, model)
         with self._changes:
             if old := self._jobs.get(project_id):
@@ -152,7 +151,7 @@ class Listener:
                 except (ProjectError, AnalysisError, ValueError) as exc:
                     job.state, job.message = "failed", str(exc)
                 except Exception as exc:  # noqa: BLE001 - otherwise the page would wait forever
-                    job.state, job.message = "failed", f"Spracherkennung fehlgeschlagen: {exc}"
+                    job.state, job.message = "failed", f"Speech recognition failed: {exc}"
 
         threading.Thread(target=work, daemon=True).start()
         return self.status(project_id)
@@ -190,7 +189,7 @@ def _heard(
     heard = recognize(samples, job, language)
     duration = len(samples) / SAMPLE_RATE
     if not heard:
-        raise ProjectError("Im Song war kein Gesang zu erkennen.")
+        raise ProjectError("No singing was recognized in the song.")
     cache.mkdir(exist_ok=True)
     remove_others(cache, "words-*", key)
     write_json(file, {"duration": duration, "words": heard})

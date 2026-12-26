@@ -29,17 +29,17 @@ interface Job {
 const POLL_MS = 700;
 const DEFAULT_MODEL = 'small';
 const ABOUT: Record<string, string> = {
-  tiny: 'am schnellsten, überhört viel',
-  base: 'schnell, überhört manches',
-  small: 'empfohlen',
-  medium: 'genauer, deutlich langsamer',
-  'large-v3-turbo': 'sehr genau, langsam',
-  'large-v3': 'am genauesten, sehr langsam',
+  tiny: 'fastest, misses a lot',
+  base: 'fast, misses some',
+  small: 'recommended',
+  medium: 'more accurate, much slower',
+  'large-v3-turbo': 'very accurate, slow',
+  'large-v3': 'most accurate, very slow',
 };
 const LANGUAGES = [
-  ['', 'Automatisch erkennen'], ['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch'], ['es', 'Spanisch'],
-  ['it', 'Italienisch'], ['pt', 'Portugiesisch'], ['nl', 'Niederländisch'], ['pl', 'Polnisch'], ['tr', 'Türkisch'],
-  ['la', 'Latein'], ['ja', 'Japanisch'], ['ko', 'Koreanisch'],
+  ['', 'Detect automatically'], ['en', 'English'], ['de', 'German'], ['fr', 'French'], ['es', 'Spanish'],
+  ['it', 'Italian'], ['pt', 'Portuguese'], ['nl', 'Dutch'], ['pl', 'Polish'], ['tr', 'Turkish'],
+  ['la', 'Latin'], ['ja', 'Japanese'], ['ko', 'Korean'],
 ] as const;
 const RUNNING: Job['state'][] = ['waiting', 'downloading', 'loading', 'listening'];
 
@@ -56,27 +56,27 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let closed = false;
 
 const size = (megabytes: number) =>
-  (megabytes < 1000 ? `${megabytes} MB` : `${(megabytes / 1000).toLocaleString('de', { maximumFractionDigits: 1 })} GB`);
+  (megabytes < 1000 ? `${megabytes} MB` : `${(megabytes / 1000).toLocaleString('en', { maximumFractionDigits: 1 })} GB`);
 const step = computed(() => ({
   none: '', done: '', failed: '',
-  waiting: 'Wartet auf eine andere Erkennung …',
-  downloading: 'Das Modell wird einmalig heruntergeladen. Das kann einige Minuten dauern …',
-  loading: 'Das Modell wird geladen …',
-  listening: `Hört zu … ${Math.round((job.value?.progress ?? 0) * 100)} %`,
+  waiting: 'Waiting for another recognition …',
+  downloading: 'Downloading the model, only this once. This can take a few minutes …',
+  loading: 'Loading the model …',
+  listening: `Listening … ${Math.round((job.value?.progress ?? 0) * 100)}%`,
 })[job.value?.state ?? 'none']);
 const modelOptions = computed(() => available.value?.models.map((entry) => [entry.id, `${entry.id}, ${ABOUT[entry.id]}`] as const) ?? []);
 const modelHint = computed(() => {
   const chosen = available.value?.models.find((entry) => entry.id === model.value);
   return chosen && !chosen.stored
-    ? `Wird beim ersten Mal von Hugging Face geladen, etwa ${size(chosen.megabytes)}.`
-    : 'Liegt schon auf diesem Rechner, geht ohne Internet.';
+    ? `Downloaded from Hugging Face the first time, about ${size(chosen.megabytes)}.`
+    : 'Already on this computer, works without internet.';
 });
 const summary = computed(() => {
   if (!finished.value) return '';
   const { lines, guessed } = finished.value;
   return guessed.length
-    ? `${lines - guessed.length} von ${lines} Zeilen gehört. Diese sind nur geschätzt, prüfe sie beim Abspielen:`
-    : `Alle ${lines} Zeilen haben eine Zeit. Spiele den Song ab und prüfe sie.`;
+    ? `Heard ${lines - guessed.length} of ${lines} lines. These are only estimated, check them while the song plays:`
+    : `All ${lines} lines have a time. Play the song and check them.`;
 });
 
 const loadModels = async () => { available.value = await api.get<Models>('/api/lyrics/models').catch(() => available.value); };
@@ -136,23 +136,23 @@ const restore = () => {
 </script>
 
 <template>
-  <FieldGroup v-if="available && !available.installed" title="Zeiten automatisch finden"><p class="note">{{ available.message }}</p></FieldGroup>
+  <FieldGroup v-if="available && !available.installed" title="Find times automatically"><p class="note">{{ available.message }}</p></FieldGroup>
   <div v-else-if="running" class="grid justify-items-start gap-2 tabular-nums">
     <span role="status">{{ step }}</span>
-    <progress :value="job?.state === 'listening' ? job.progress : undefined" aria-label="Fortschritt der Erkennung" />
-    <button :disabled="busy" @click="cancel">Abbrechen</button>
+    <progress :value="job?.state === 'listening' ? job.progress : undefined" aria-label="Recognition progress" />
+    <button :disabled="busy" @click="cancel">Cancel</button>
     <ProblemText :text="lost || problem" />
   </div>
-  <FieldGroup v-else title="Zeiten automatisch finden" open>
-    <p class="note">Eine Spracherkennung hört den Song und setzt vor jede Zeile ihre Zeit. Sie läuft auf diesem Rechner, der Song wird nicht verschickt.</p>
-    <SelectField v-if="available" v-model="model" label="Modell" :options="modelOptions" :hint="modelHint" />
-    <SelectField v-model="language" label="Sprache" :options="LANGUAGES" />
-    <button class="btn-primary" :disabled="busy || disabled || !available || !text.trim()" @click="start">Zeiten finden</button>
+  <FieldGroup v-else title="Find times automatically" open>
+    <p class="note">Speech recognition listens to the song and puts a time in front of every line. It runs on this computer, the song is not sent anywhere.</p>
+    <SelectField v-if="available" v-model="model" label="Model" :options="modelOptions" :hint="modelHint" />
+    <SelectField v-model="language" label="Language" :options="LANGUAGES" />
+    <button class="btn-primary" :disabled="busy || disabled || !available || !text.trim()" @click="start">Find times</button>
     <ProblemText :text="problem || (job?.state === 'failed' ? job.message : '')" />
     <div v-if="finished" class="stack" role="status">
       <p>{{ summary }}</p>
       <ul v-if="finished.guessed.length" class="list-disc pl-[18px] text-quiet"><li v-for="(line, i) in finished.guessed" :key="i">{{ line }}</li></ul>
-      <button v-if="text === finished.after && finished.before !== finished.after" @click="restore">Vorherigen Text wiederherstellen</button>
+      <button v-if="text === finished.after && finished.before !== finished.after" @click="restore">Restore previous text</button>
     </div>
   </FieldGroup>
 </template>

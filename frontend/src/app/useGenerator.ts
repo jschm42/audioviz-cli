@@ -40,7 +40,7 @@ export function useGenerator(projectId: string, project: Ref<Project | null>, so
   const cancel = () => {
     run++;
     running.value = false;
-    variants.value = variants.value.map((v) => (v.outcome || v.problem ? v : { ...v, problem: 'Abgebrochen' }));
+    variants.value = variants.value.map((v) => (v.outcome || v.problem ? v : { ...v, problem: 'Cancelled' }));
   };
 
   const start = async (order: Order) => {
@@ -63,7 +63,7 @@ export function useGenerator(projectId: string, project: Ref<Project | null>, so
       }
       check();
       const started = directions.map((direction): Variant => (
-        { key: crypto.randomUUID(), direction, step: 'Wartet', cost: 0, outcome: null, problem: '' }
+        { key: crypto.randomUUID(), direction, step: 'Waiting', cost: 0, outcome: null, problem: '' }
       ));
       variants.value = started;
       await Promise.all(started.map((variant) => develop(variant, order, usedSong, cover, check)));
@@ -89,7 +89,7 @@ export function useGenerator(projectId: string, project: Ref<Project | null>, so
       check();
       return reply;
     };
-    const wish = variant.direction ? `${order.wish}\n\nRichtung: ${variant.direction}` : order.wish;
+    const wish = variant.direction ? `${order.wish}\n\nDirection: ${variant.direction}` : order.wish;
     try {
       const outcome = await developEffect({
         write: () => ask('/api/ai/effects', { wish, effect: order.effect }),

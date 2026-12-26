@@ -150,7 +150,7 @@ def base_app(token: str | None = None) -> FastAPI:
             error,
             lambda _, exc, code=code: JSONResponse({"detail": str(exc)}, status_code=code),
         )
-    for error, name in ((anthropic.APIError, "Claude API"), (openai.APIError, "KI-Anbieter")):
+    for error, name in ((anthropic.APIError, "Claude API"), (openai.APIError, "AI provider")):
         app.add_exception_handler(
             error,
             lambda _, exc, name=name: JSONResponse(
@@ -242,7 +242,7 @@ def _add_media_routes(app: FastAPI, studio: Studio) -> None:
     def song(project_id: str) -> tuple[Project, Path, Path]:
         project = studio.store.load(project_id)
         if project.audio is None:
-            raise ProjectError("Das Projekt hat noch keinen Song.")
+            raise ProjectError("The project has no song yet.")
         cache = studio.store.folder(project_id) / "cache"
         return project, studio.store.file(project_id, project.audio), cache
 
@@ -259,7 +259,7 @@ def _add_media_routes(app: FastAPI, studio: Studio) -> None:
                 async for part in request.stream():
                     handle.write(part)
             if partial.stat().st_size == 0:
-                raise ProjectError(f"{name} ist leer.")
+                raise ProjectError(f"{name} is empty.")
             partial.rename(target)
         finally:
             partial.unlink(missing_ok=True)
@@ -280,7 +280,7 @@ def _add_media_routes(app: FastAPI, studio: Studio) -> None:
     @app.post("/api/projects/{project_id}/shared")
     def copy_shared(project_id: str, body: LibraryFile) -> dict:
         if body.name not in list_shared(body.kind):
-            raise ProjectError(f"Datei nicht gefunden: {body.name}")
+            raise ProjectError(f"File not found: {body.name}")
         target = studio.store.new_asset(project_id, body.kind, body.name)
         shutil.copy2(shared_folder(body.kind) / body.name, target)
         return {"path": f"assets/{target.name}"}
@@ -319,7 +319,7 @@ def _add_align_routes(app: FastAPI, studio: Studio) -> None:
     def start_alignment(project_id: str, body: AlignBody) -> dict:
         project = studio.store.load(project_id)
         if project.audio is None:
-            raise ProjectError("Das Projekt hat noch keinen Song.")
+            raise ProjectError("The project has no song yet.")
         return studio.listener.start(
             project_id,
             studio.store.file(project_id, project.audio),
@@ -366,13 +366,13 @@ def _add_export_routes(app: FastAPI, studio: Studio, work_dir: Path) -> None:
         try:
             studio.store.file(project_id, f"exports/{name}").unlink()
         except OSError as exc:
-            raise ProjectError(f"{name} wird gerade benutzt.") from exc
+            raise ProjectError(f"{name} is in use.") from exc
         return {"deleted": True}
 
     @app.post("/api/projects/{project_id}/exports")
     def start_export(project_id: str) -> dict:
         if studio.store.load(project_id).audio is None:
-            raise ProjectError("Das Projekt hat noch keinen Song.")
+            raise ProjectError("The project has no song yet.")
         export_id = uuid.uuid4().hex
         path = work_dir / f"{export_id}.mp4"
         path.touch()

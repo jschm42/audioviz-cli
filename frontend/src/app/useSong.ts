@@ -14,7 +14,7 @@ export function useSong(id: string, project: Ref<Project | null>, flush: () => P
     let active = true;
     onCleanup(() => { active = false; });
     song.value = null;
-    songState.value = audio ? 'Song wird analysiert …' : '';
+    songState.value = audio ? 'Analyzing the song …' : '';
     if (!audio) return;
     try {
       await flush(); // the server reads the song from the saved project

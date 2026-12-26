@@ -11,7 +11,7 @@ export async function errorMessage(response: Response): Promise<string> {
     // Validation errors come as a list of places and reasons.
     return detail.map((item: { loc: string[]; msg: string }) => `${item.loc.slice(1).join('.')}: ${item.msg}`).join('\n');
   } catch {
-    return text || `Der Server meldet Fehler ${response.status}`;
+    return text || `The server reports error ${response.status}`;
   }
 }
 
@@ -20,7 +20,7 @@ async function send(url: string, init?: RequestInit): Promise<Response> {
   try {
     response = await fetch(url, init);
   } catch {
-    throw new Error('Das Studio antwortet nicht. Läuft das Programm im Terminal noch?');
+    throw new Error('The studio does not answer. Is the program still running in the terminal?');
   }
   if (response.ok) return response;
   const message = await errorMessage(response);

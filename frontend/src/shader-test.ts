@@ -63,31 +63,31 @@ function show(style: Style, step = ''): void {
   add('h2', style.prompt);
   const record = style.done;
   if (!record) {
-    add('p', step || 'Wartet', 'note');
+    add('p', step || 'Waiting', 'note');
     return;
   }
   if (record.status !== 'works') {
-    add('p', record.status === 'unusable' ? 'Läuft auch nach den Korrekturen nicht' : 'Keine Antwort', 'text-alarm');
+    add('p', record.status === 'unusable' ? 'Still does not work after the corrections' : 'No answer', 'text-alarm');
     add('p', record.first_error, 'note');
     return;
   }
   const row = add('div', '', 'my-1.5 grid grid-cols-3 gap-1');
-  for (const [index, label] of ['Leise Stelle', 'Laute Stelle', 'Beat'].entries()) {
+  for (const [index, label] of ['Quiet passage', 'Loud passage', 'Beat'].entries()) {
     const image = document.createElement('img');
     image.src = `/api/shader-test/${style.id}/still/${index + 1}`;
     image.alt = label;
     row.append(image);
   }
-  const start = record.first_try ? 'Lief auf Anhieb' : `Lief nach Korrektur ${record.repairs}`;
-  const changed = record.review === 'changed' ? ', nach Sichtprüfung verbessert' : '';
-  add('p', `${start}${changed}, ${record.metrics.ms.toFixed(1)} ms je Bild`);
+  const start = record.first_try ? 'Worked right away' : `Worked after correction ${record.repairs}`;
+  const changed = record.review === 'changed' ? ', improved after the visual check' : '';
+  add('p', `${start}${changed}, ${record.metrics.ms.toFixed(1)} ms per frame`);
   for (const finding of record.findings) add('p', finding, 'text-alarm');
   add('p', record.comment, 'note');
 }
 
 function showProgress(spent: number): void {
   const done = styles.filter((style) => style.done).length;
-  status.textContent = `${done} von ${styles.length} fertig, ${spent.toFixed(2)} $ ausgegeben`;
+  status.textContent = `${done} of ${styles.length} done, $${spent.toFixed(2)} spent`;
 }
 
 async function runAll(): Promise<void> {
@@ -101,15 +101,15 @@ async function runAll(): Promise<void> {
         await testStyle(style);
       } catch (error) {
         failure = error instanceof Error ? error.message : String(error);
-        show(style, 'Abgebrochen, wird beim nächsten Start wiederholt');
+        show(style, 'Cancelled, will be repeated at the next start');
       }
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, next));
   if (failure) {
-    status.textContent = `Angehalten: ${failure}`;
+    status.textContent = `Stopped: ${failure}`;
     status.classList.add('text-alarm');
-    startButton.textContent = 'Fortsetzen';
+    startButton.textContent = 'Continue';
     startButton.disabled = false;
   }
 }
@@ -125,7 +125,7 @@ async function load(): Promise<void> {
   analysis = new Float32Array(await api.bytes(`/api/song/analysis?fps=${FPS}`));
   cover = await testCover();
   showProgress(test.spent);
-  status.textContent += `, Grenze ${test.maxCost.toFixed(2)} $`;
+  status.textContent += `, limit $${test.maxCost.toFixed(2)}`;
   startButton.disabled = styles.every((style) => style.done);
 }
 

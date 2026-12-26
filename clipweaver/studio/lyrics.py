@@ -55,7 +55,7 @@ def import_lyrics(name: str, content: str) -> str:
 
 def _to_lrc(entries: list[tuple[float, str]]) -> str:
     if not entries:
-        raise AssgenError("Die Datei enthält keine Textzeilen mit Zeiten.")
+        raise AssgenError("The file contains no lines with times.")
     return "\n".join(f"{lrc_tag(start)} {text}" for start, text in sorted(entries))
 
 
@@ -110,4 +110,4 @@ def _read_aeneas(content: str) -> list[tuple[float, str]]:
             if (text := " ".join(fragment.get("lines") or []).strip())
         ]
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
-        raise AssgenError("Das ist keine map.json von aeneas.") from exc
+        raise AssgenError("This is not a map.json from aeneas.") from exc

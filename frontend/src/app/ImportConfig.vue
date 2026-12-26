@@ -25,19 +25,19 @@ const start = () => run(async () => {
 
 <template>
   <section class="grid max-w-[640px] gap-3 border-t border-line pt-6">
-    <h2>JSON-Konfiguration übernehmen</h2>
-    <p>Macht aus einer Konfiguration der Kommandozeile ein Studio-Projekt. Die alte Datei bleibt unverändert.</p>
+    <h2>Import a JSON config</h2>
+    <p>Turns a config of the command line into a studio project. The old file is not changed.</p>
     <form class="inline-form" @submit.prevent="start">
-      <input v-model="path" type="text" list="configs" placeholder="Pfad zur JSON-Datei" aria-label="Pfad zur JSON-Datei" />
+      <input v-model="path" type="text" list="configs" placeholder="Path to the JSON file" aria-label="Path to the JSON file" />
       <datalist id="configs"><option v-for="entry in configs" :key="entry" :value="entry" /></datalist>
-      <button :disabled="busy || !path.trim()">Übernehmen</button>
+      <button :disabled="busy || !path.trim()">Import</button>
     </form>
-    <small v-if="configs.length">{{ configs.length }} gefunden im Projektordner, siehe Vorschläge im Eingabefeld.</small>
+    <small v-if="configs.length">{{ configs.length }} found in the projects folder, see the suggestions in the input field.</small>
     <ProblemText :text="problem" />
     <div v-if="result" class="grid justify-items-start gap-2.5 bg-panel p-4">
-      <p>Übernommen, bis auf:</p>
+      <p>Imported, except for:</p>
       <ul class="list-disc pl-[18px]"><li v-for="warning in result.warnings" :key="warning">{{ warning }}</li></ul>
-      <button class="btn-primary" @click="openProject(result.id)">Projekt öffnen</button>
+      <button class="btn-primary" @click="openProject(result.id)">Open project</button>
     </div>
   </section>
 </template>
