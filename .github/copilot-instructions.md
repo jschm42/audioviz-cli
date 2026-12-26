@@ -5,7 +5,7 @@
 This repository contains **musvidgen**, a Python-based CLI tool for generating professional-quality music videos using FFmpeg. The video composition is driven by JSON configuration files that reference background images, audio files, and optional lyrics.
 
 ### Project Overview
-- **Primary Language**: Python 3.10+
+- **Primary Language**: Python 3.11+
 - **Main Dependency**: FFmpeg and ffprobe (must be available on PATH)
 - **Project Size**: Small to medium-sized codebase (~10 Python modules)
 - **Architecture**: Command-line interface with modular components for configuration, rendering, and audio processing
@@ -22,7 +22,7 @@ This repository contains **musvidgen**, a Python-based CLI tool for generating p
 
 ### Environment Setup
 1. **Prerequisites**:
-   - Python 3.10 or higher
+   - Python 3.11 or higher
    - FFmpeg and ffprobe installed and available on PATH
    - Poetry 2
    - Node.js for the studio frontend (`cd frontend && npm ci && npm run build`)
