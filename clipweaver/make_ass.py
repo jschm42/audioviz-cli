@@ -54,8 +54,7 @@ def ffprobe_duration_seconds(audio_path: Path, ffprobe_binary: str = "ffprobe") 
 
 
 def sec_to_ass_time(t: float) -> str:
-    if t < 0:
-        t = 0
+    t = max(t, 0)
     h = int(t // 3600)
     m = int((t % 3600) // 60)
     s = int(t % 60)

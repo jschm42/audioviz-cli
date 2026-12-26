@@ -359,7 +359,7 @@ def analyze_loudnorm_stats(
     ffmpeg_binary: str = "ffmpeg",
 ) -> dict[str, float] | None:
     cmd = build_loudnorm_analysis_command(mastering, input_path, ffmpeg_binary=ffmpeg_binary)
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         return None
     output = (proc.stdout or "") + "\n" + (proc.stderr or "")
@@ -458,7 +458,7 @@ def validate_mastered_audio(
         "null",
         "-",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     output = (proc.stdout or "") + "\n" + (proc.stderr or "")
 
     integrated, true_peak, lra = _extract_metrics_from_loudnorm_json(output)
@@ -481,6 +481,7 @@ def validate_mastered_audio(
             fallback_cmd,
             capture_output=True,
             text=True,
+            check=False,
         )
         fallback_output = (fallback_proc.stdout or "") + "\n" + (fallback_proc.stderr or "")
         fallback_integrated, fallback_true_peak, fallback_lra = _extract_metrics_from_text(fallback_output)

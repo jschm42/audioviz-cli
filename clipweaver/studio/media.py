@@ -94,7 +94,7 @@ class Media:
 
 def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
     try:
-        return subprocess.run(command, capture_output=True, text=True, errors="replace")
+        return subprocess.run(command, capture_output=True, text=True, errors="replace", check=False)
     except FileNotFoundError as exc:
         raise ProjectError(f"FFmpeg nicht gefunden: {command[0]}") from exc
 

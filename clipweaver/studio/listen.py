@@ -27,7 +27,7 @@ NOT_INSTALLED = (
 )
 
 
-class _Cancelled(Exception):
+class _Cancelled(Exception):  # noqa: N818 - not an error, the user stopped it
     pass
 
 
