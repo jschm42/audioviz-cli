@@ -16,7 +16,10 @@ if [ -z "${CLIPWEAVER_DATA_DIR:-}" ] && ! grep -qs '^ *CLIPWEAVER_DATA_DIR=.' .e
 fi
 
 # Files in the data folder belong to you, not to root. Docker would create the folder as root.
-export CLIPWEAVER_USER="$(id -u):$(id -g)"
+# Docker on Windows needs no user, and docker.ps1 sets none either.
+case "$(uname -s)" in
+  Linux | Darwin) export CLIPWEAVER_USER="$(id -u):$(id -g)" ;;
+esac
 config=$(docker compose config --format json)
 data_dir=$(printf '%s\n' "$config" | sed -n 's/^ *"source": "\(.*\)",*$/\1/p')
 mkdir -p "$data_dir"
@@ -26,7 +29,7 @@ if [ "$1" = update ]; then
 else
   docker compose build
 fi
-docker compose up -d
+docker compose up -d --wait --wait-timeout 60
 port=$(printf '%s\n' "$config" | sed -n 's/^ *"CLIPWEAVER_PORT": "\(.*\)",*$/\1/p')
-echo "Studio: http://127.0.0.1:$port/"
+echo "Studio: http://127.0.0.1:$port/?token=$(cat "$data_dir/studio-token")"
 echo "Data: $data_dir"

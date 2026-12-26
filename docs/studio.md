@@ -43,6 +43,9 @@ identical to the FFmpeg video.
 `docker compose logs -f` shows the output and `docker compose down` removes the container. Your data
 stays, because the data folder is mounted from your computer. Good to know:
 
+- The scripts print an address with an **access token**. Open it once, then your browser remembers the
+  token for a year. It is in `studio-token` in the data folder; to get a new one, delete the file and
+  run `docker compose restart`. The same applies whenever `--host` is not `127.0.0.1`.
 - The container always uses `projects` in the data folder, not projects stored elsewhere.
 - It has its own settings in `config.docker.json`, because paths differ from those on your computer.
   API keys are shared.
@@ -67,7 +70,7 @@ The **Admin** page chooses the service and stores API keys:
 Keys are saved unencrypted in `.env` next to the global config (`~/.clipweaver/.env`), never in
 `config.json`, and never sent to the browser. You can also write that file yourself, see
 `.env.example`. It is not the `.env` of the checkout, which sets port and data folder. It wins over variables of the environment. The page has no login, because the
-studio only answers your own computer.
+studio only answers your own computer, and in Docker requires an access token.
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart

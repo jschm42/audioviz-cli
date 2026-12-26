@@ -127,7 +127,7 @@ sh scripts/docker.sh create    # Windows: powershell -ExecutionPolicy Bypass -Fi
 sh scripts/docker.sh update    # pulls the latest version and rebuilds the container
 ```
 
-The studio then runs at `http://127.0.0.1:8765`. Details: [Docker](docs/studio.md#docker).
+Open the address that the script prints: it contains the access token your browser needs once. Details: [Docker](docs/studio.md#docker).
 
 ### Command line only
 

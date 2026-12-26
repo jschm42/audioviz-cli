@@ -11,11 +11,16 @@ services:
     environment:
       CLIPWEAVER_PORT: "${CLIPWEAVER_PORT:-8765}"
     ports:
-      # Only reachable from this computer, because the studio has no login.
+      # Only reachable from this computer, because the connection is not encrypted.
       - "127.0.0.1:${CLIPWEAVER_PORT:-8765}:${CLIPWEAVER_PORT:-8765}"
     volumes:
       - type: bind
         source: "${CLIPWEAVER_DATA_DIR:-~/.clipweaver}"
         target: /data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, socket; socket.create_connection(('127.0.0.1', int(os.environ['CLIPWEAVER_PORT'])), 3)"]
+      interval: 30s
+      start_period: 60s
+      start_interval: 1s
     extra_hosts:
       - "host.docker.internal:host-gateway"
