@@ -14,7 +14,7 @@ from clipweaver.studio.media import build_mux_command
 from clipweaver.studio.models import ClaudeModel
 from clipweaver.studio.projects import Effect, Project
 from clipweaver.studio.providers import AccessError
-from clipweaver.studio.server import create_app
+from clipweaver.studio.server import access_token, create_app, run_studio
 from clipweaver.studio.settings import Studio
 from tests.test_studio_ai import FakeClient, raw_effect
 
@@ -85,6 +85,32 @@ def tone(tmp_path, seconds=3):
         handle.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
         handle.writeframes(samples.tobytes())
     return file.read_bytes()
+
+
+def test_token_is_required_when_set(studio, tmp_path):
+    token = access_token(tmp_path)
+    assert access_token(tmp_path) == token
+    client = TestClient(create_app(studio, tmp_path, token), base_url="http://127.0.0.1:8765")
+    for url in ("/", "/api/settings", "/?token=", "/?token=falsch", "/?token=%C3%A4"):
+        assert client.get(url).status_code == 401
+    assert client.post(f"/api/projects?token={token}", json={"title": "x"}).status_code == 401
+    response = client.get("/", params={"token": token}, follow_redirects=False)
+    assert (response.status_code, response.headers["location"]) == (303, "/")
+    assert "HttpOnly" in response.headers["set-cookie"]
+    assert client.get("/api/settings").status_code == 200
+    assert client.get("/api/settings", headers={"host": "evil.example"}).status_code == 403
+
+
+@pytest.mark.parametrize(("host", "status"), [("127.0.0.1", 200), ("0.0.0.0", 401)])
+def test_only_a_reachable_studio_gets_a_token(studio, monkeypatch, host, status):
+    seen = []
+
+    def run(app, **_):
+        seen.append(TestClient(app, base_url="http://127.0.0.1:8765").get("/api/settings"))
+
+    monkeypatch.setattr("clipweaver.studio.server.uvicorn.run", run)
+    run_studio(studio, open_browser=False, host=host)
+    assert seen[0].status_code == status
 
 
 def test_rejects_foreign_host_and_origin(client):

@@ -1,11 +1,19 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from dotenv import dotenv_values
+
 from clipweaver.config import ConfigError
+
+# The .env of the checkout, which Docker Compose reads too. API keys are in another one,
+# in the data folder.
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+PORT, DATA_DIR = "CLIPWEAVER_PORT", "CLIPWEAVER_DATA_DIR"
 
 
 @dataclass
@@ -65,14 +73,35 @@ def _resolve_path(config_dir: Path, value: Any) -> Path | None:
     return config_dir / candidate
 
 
-def home_dir(name: str, old_name: str) -> Path:
-    """A folder in the home directory; one from before the renaming stays in use."""
-    path, old = Path.home() / name, Path.home() / old_name
+def env_setting(name: str) -> str | None:
+    """A setting from the environment, else from the .env file."""
+    if value := os.environ.get(name):
+        return value
+    return dotenv_values(ENV_FILE, encoding="utf-8").get(name) or None
+
+
+def data_dir() -> Path:
+    """The folder for settings, keys and projects."""
+    if value := env_setting(DATA_DIR):
+        # A relative path belongs to where it was written: the shell or the .env file.
+        base = Path.cwd() if os.environ.get(DATA_DIR) else ENV_FILE.parent
+        return base / Path(value).expanduser()
+    path, old = Path.home() / ".clipweaver", Path.home() / ".musvidgen"
+    # A folder from before the renaming stays in use.
     return old if old.is_dir() and not path.exists() else path
 
 
+def default_projects_dir() -> Path:
+    if not env_setting(DATA_DIR):
+        # Projects used to have a folder of their own, which stays in use.
+        for name in ("clipweaver-projects", "musvidgen-projects"):
+            if (old := Path.home() / name).is_dir():
+                return old
+    return data_dir() / "projects"
+
+
 def _default_config_path() -> Path:
-    return home_dir(".clipweaver", ".musvidgen") / "config.json"
+    return data_dir() / "config.json"
 
 
 def _resolve_config_path(path: Path | str | None) -> Path | None:
@@ -81,7 +110,7 @@ def _resolve_config_path(path: Path | str | None) -> Path | None:
     Search order:
     1) Explicit path (relative to cwd if not absolute)
     2) Same relative path inside the package directory (for bundled configs)
-    3) Default user config (~/.clipweaver/config.json) when no path is given
+    3) config.json in the data folder (~/.clipweaver) when no path is given
     """
     if path is None:
         default_path = _default_config_path()

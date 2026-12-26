@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from clipweaver.app_config import load_app_config
+from clipweaver.app_config import PORT, env_setting, load_app_config
 from clipweaver.batch import batch_master, batch_render, master_audio, render_config
 from clipweaver.config import ConfigError, MasteringConfig, load_mastering_config
 from clipweaver.make_ass import AssgenError, generate_ass
@@ -123,7 +123,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Folder with the studio projects (default: project_root_dir from the config)",
     )
-    studio.add_argument("--port", type=int, default=8765)
+    studio.add_argument(
+        "--port",
+        type=int,
+        default=env_setting(PORT) or 8765,
+        help=f"Port of the studio (default: {PORT} from the environment or .env, else 8765)",
+    )
+    studio.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Address to listen on. Others than 127.0.0.1 require the token in the printed address",
+    )
     studio.add_argument("--no-browser", action="store_true", help="Do not open a browser")
 
     return parser
@@ -138,7 +148,8 @@ def _run_studio(args: argparse.Namespace) -> None:
             f"The studio needs extra packages ({exc.name}). Run: poetry install --extras studio"
         ) from exc
     studio = Studio(args.app_config, args.projects)
-    run_studio(studio, port=args.port, open_browser=not args.no_browser)
+    studio.config_path.parent.mkdir(parents=True, exist_ok=True)
+    run_studio(studio, port=args.port, host=args.host, open_browser=not args.no_browser)
 
 
 def main() -> None:

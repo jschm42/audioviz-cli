@@ -1,12 +1,16 @@
 # The studio in detail
 
-Start it with `poetry run clipweaver studio`. The interface is in German. `--port` changes the port
-(default: 8765) and `--no-browser` only starts the server.
+Start it with `poetry run clipweaver studio`. The interface is in German. `--port` or
+`CLIPWEAVER_PORT` in `.env` changes the port (default: 8765) and `--no-browser` only starts the server.
 
 The studio only answers requests from your own computer.
 
+The **data folder** holds settings, API keys and projects. It is `~/.clipweaver`, unless you set
+`CLIPWEAVER_DATA_DIR` in the `.env` of the checkout (see `.env.example`) or in the environment, which
+wins. Projects in an existing `~/clipweaver-projects` stay there as long as nothing is set.
+
 - **Projects** are folders with a `studio.json` and copies of all files they need. They are in
-  `project_root_dir`, else in `~/clipweaver-projects`; `--projects DIR` chooses another folder.
+  `project_root_dir`, else in `projects` in the data folder; `--projects DIR` chooses another folder.
   Changes are saved automatically. Deleted projects and effects are moved to `.trash` in that folder.
 - **Import**: the projects page turns a JSON config of the command line into a project and lists
   what could not be taken over. The config itself is not changed.
@@ -28,6 +32,28 @@ The studio only answers requests from your own computer.
 The studio renders with its own WebGL renderer, so an imported config looks similar but not
 identical to the FFmpeg video.
 
+## Docker
+
+`scripts/docker.sh` (Linux, macOS) and `scripts/docker.ps1` (Windows) take a command:
+
+- `create` builds the image from your checkout and starts the container. Run it again after changing
+  `.env` or the code.
+- `update` runs `git pull`, fetches newer base images, then does the same.
+
+`docker compose logs -f` shows the output and `docker compose down` removes the container. Your data
+stays, because the data folder is mounted from your computer. Good to know:
+
+- The scripts print an address with an **access token**. Open it once, then your browser remembers the
+  token for a year. It is in `studio-token` in the data folder; to get a new one, delete the file and
+  run `docker compose restart`. The same applies whenever `--host` is not `127.0.0.1`.
+- The container always uses `projects` in the data folder, not projects stored elsewhere.
+- It has its own settings in `config.docker.json`, because paths differ from those on your computer.
+  API keys are shared.
+- Speech recognition models are stored in `models` in the data folder.
+- Claude needs a stored key, the sign-in on your computer is not available.
+- A server on your computer, such as Ollama, has the address `http://host.docker.internal:11434/v1`.
+  It has to accept connections from the container.
+
 ## Effects by AI
 
 Describe a look, choose one to four variants, and the model writes the shaders. Each one is compiled
@@ -43,8 +69,8 @@ The **Admin** page chooses the service and stores API keys:
 
 Keys are saved unencrypted in `.env` next to the global config (`~/.clipweaver/.env`), never in
 `config.json`, and never sent to the browser. You can also write that file yourself, see
-`.env.example`. It wins over variables of the environment. The page has no login, because the
-studio only answers your own computer.
+`.env.example`. It is not the `.env` of the checkout, which sets port and data folder. It wins over variables of the environment. The page has no login, because the
+studio only answers your own computer, and in Docker requires an access token.
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart

@@ -8,8 +8,11 @@ from clipweaver.app_config import (
     AppConfig,
     _default_config_path,
     _resolve_config_path,
+    data_dir,
+    default_projects_dir,
     load_app_config,
 )
+from clipweaver.cli import build_parser
 from clipweaver.config import ConfigError
 
 
@@ -41,6 +44,26 @@ class TestAppConfig:
         assert _default_config_path() == tmp_path / ".musvidgen" / "config.json"
         (tmp_path / ".clipweaver").mkdir()
         assert _default_config_path() == tmp_path / ".clipweaver" / "config.json"
+
+    def test_projects_are_in_the_data_folder(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+        assert default_projects_dir() == tmp_path / ".clipweaver" / "projects"
+        (tmp_path / "clipweaver-projects").mkdir()
+        assert default_projects_dir() == tmp_path / "clipweaver-projects"
+        monkeypatch.setenv("CLIPWEAVER_DATA_DIR", str(tmp_path / "data"))
+        assert default_projects_dir() == tmp_path / "data" / "projects"
+
+    def test_env_file_sets_port_and_data_folder(self, env_file, monkeypatch):
+        def port(*args):
+            return build_parser().parse_args(["studio", *args]).port
+
+        assert port() == 8765
+        env_file.write_text("CLIPWEAVER_PORT=9000\nCLIPWEAVER_DATA_DIR=data\n")
+        assert port() == 9000
+        assert data_dir() == env_file.parent / "data"
+        monkeypatch.setenv("CLIPWEAVER_PORT", "9001")
+        assert port() == 9001
+        assert port("--port", "9002") == 9002
 
     def test_load_custom_config(self):
         """Test loading a custom config file."""
