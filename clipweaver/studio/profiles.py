@@ -32,10 +32,10 @@ def _eq(*points: tuple[int, float]) -> dict[str, Any]:
 
 # Name, description and what differs from the defaults.
 _BUILT_IN: list[tuple[str, str, dict[str, Any]]] = [
-    ("Streaming", "Für Spotify und YouTube: Ziel −14 LUFS, kaum hörbarer Eingriff.", {}),
+    ("Streaming", "For Spotify and YouTube: target −14 LUFS, hardly audible changes.", {}),
     (
-        "Laut und dicht",
-        "Für Rock, Metal und Pop: Ziel −9 LUFS, kräftiger Kompressor.",
+        "Loud and dense",
+        "For rock, metal and pop: target −9 LUFS, strong compressor.",
         {
             "highpass": 28,
             "compressor": {
@@ -50,7 +50,7 @@ _BUILT_IN: list[tuple[str, str, dict[str, Any]]] = [
     ),
     (
         "Club",
-        "Für elektronische Musik: Ziel −8 LUFS, betonter Bass, klare Höhen.",
+        "For electronic music: target −8 LUFS, emphasized bass, clear treble.",
         {
             "highpass": 28,
             "compressor": {
@@ -65,8 +65,8 @@ _BUILT_IN: list[tuple[str, str, dict[str, Any]]] = [
         },
     ),
     (
-        "Akustisch und dynamisch",
-        "Für Singer-Songwriter, Jazz und Klassik: Ziel −16 LUFS, Dynamik bleibt erhalten.",
+        "Acoustic and dynamic",
+        "For singer-songwriters, jazz and classical: target −16 LUFS, keeps the dynamics.",
         {
             "compressor": {"threshold": -14, "ratio": 1.3, "attack": 30, "release": 250},
             "loudnorm": {"I": -16, "LRA": 18},
@@ -74,17 +74,17 @@ _BUILT_IN: list[tuple[str, str, dict[str, Any]]] = [
     ),
     (
         "Warm",
-        "Mehr Fülle unten, weichere Höhen. −14 LUFS.",
+        "Fuller lows, softer highs. −14 LUFS.",
         {"eq": _eq((20, 0), (120, 1.5), (300, 1), (1500, 0), (5000, -1), (12000, -2))},
     ),
     (
-        "Klar",
-        "Weniger Mulm, mehr Präsenz. −14 LUFS.",
+        "Clear",
+        "Less mud, more presence. −14 LUFS.",
         {"eq": _eq((20, 0), (120, 0), (300, -2), (1200, 0), (4000, 1.5), (12000, 2))},
     ),
     (
         "Lo-Fi",
-        "Begrenzter Frequenzumfang und spürbare Kompression. −14 LUFS.",
+        "Limited frequency range and noticeable compression. −14 LUFS.",
         {
             "highpass": 70,
             "lowpass": 9000,
@@ -112,7 +112,7 @@ class ProfileBody(BaseModel):
     @classmethod
     def _not_blank(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("Das Profil braucht einen Namen.")
+            raise ValueError("The profile needs a name.")
         return value.strip()
 
     @field_validator("settings")
@@ -133,7 +133,7 @@ def _built_in() -> list[Profile]:
         settings = default_mastering()
         for key, value in changes.items():
             settings[key] = settings[key] | value if isinstance(value, dict) else value
-        profile_id = f"builtin-{slugify(name, 'profil').lower()}"
+        profile_id = f"builtin-{slugify(name, 'profile').lower()}"
         profiles.append(
             Profile(
                 id=profile_id, name=name, description=description, settings=settings, built_in=True
@@ -169,13 +169,13 @@ class MasteringProfiles:
             same = [p for p in profiles if p.name.lower() == body.name.lower()]
             if any(profile.built_in for profile in same):
                 raise ProjectError(
-                    f"„{body.name}“ ist ein mitgeliefertes Profil. Bitte anders nennen."
+                    f"“{body.name}” is an included profile. Please choose another name."
                 )
             self.folder.mkdir(parents=True, exist_ok=True)
             file = (
                 self.folder / f"{same[0].id}.json"
                 if same
-                else unused_path(self.folder / f"{slugify(body.name, 'profil')}.json")
+                else unused_path(self.folder / f"{slugify(body.name, 'profile')}.json")
             )
             write_json(file, body.model_dump())
             return Profile(id=file.stem, **body.model_dump())
@@ -183,6 +183,6 @@ class MasteringProfiles:
     def remove(self, profile_id: str) -> None:
         file = self.folder / f"{profile_id}.json"
         if not re.fullmatch(r"[\w-]+", profile_id) or not file.is_file():
-            raise ProjectError(f"Profil nicht gefunden: {profile_id}")
+            raise ProjectError(f"Profile not found: {profile_id}")
         with self._lock:
             move_to_trash(file, self.root)

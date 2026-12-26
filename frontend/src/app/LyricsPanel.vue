@@ -13,7 +13,7 @@ const emit = defineEmits<{ seek: [seconds: number] }>();
 
 const STAMP = /^(?:\s*\[\d+:\d{2}(?:\.\d{1,3})?\]\s*)+/;
 const HEADING = /^\s*\[[^\]]*\]\s*$/;
-const PLACEHOLDER = 'Eine Zeile je Einblendung, mit oder ohne Zeit:\n[00:12.50] Erste Zeile';
+const PLACEHOLDER = 'One line at a time, with or without a time stamp:\n[00:12.50] First line';
 /** How long before a line the song continues after taking its time back. */
 const LEAD_SECONDS = 3;
 
@@ -61,29 +61,29 @@ const writeGuessed = () => { lyrics.text = lines.map((line) => `${stamp(line.sta
 
 <template>
   <div class="stack">
-    <CheckField v-model="lyrics.enabled" label="Lyrics einblenden" />
+    <CheckField v-model="lyrics.enabled" label="Show lyrics" />
     <FieldRow v-slot="{ id }" label="Text">
       <textarea :id="id" v-model="lyrics.text" rows="10" maxlength="100000" :readonly="tapping || aligning" :placeholder="PLACEHOLDER" />
     </FieldRow>
-    <FileButton label="Datei laden" accept=".lrc,.txt,.srt,.ass,.json" :disabled="busy || tapping || aligning" @files="importFile" />
+    <FileButton label="Load file" accept=".lrc,.txt,.srt,.ass,.json" :disabled="busy || tapping || aligning" @files="importFile" />
     <ProblemText :text="problem" />
-    <p v-if="lines.length && !tapping" class="note">{{ lines.length }} Zeilen{{ synced ? ' mit eigenen Zeiten.' : ', die Zeiten sind nur geschätzt.' }}</p>
+    <p v-if="lines.length && !tapping" class="note">{{ lines.length }} lines{{ synced ? ' with their own times.' : ', the times are only estimated.' }}</p>
     <div v-if="tapping" class="grid gap-3">
-      <p>Drücke bei jedem Zeilenanfang auf den Knopf oder die Leertaste.</p>
-      <p class="min-h-[2.7em] text-[1.3rem] leading-[1.35] text-accent">{{ next >= 0 ? rows[next].trim() : 'Alle Zeilen haben eine Zeit.' }}</p>
+      <p>Press the button or the space bar at the start of every line.</p>
+      <p class="min-h-[2.7em] text-[1.3rem] leading-[1.35] text-accent">{{ next >= 0 ? rows[next].trim() : 'All lines have a time.' }}</p>
       <div class="actions">
-        <button ref="tapButton" class="btn-primary" :disabled="next < 0" @click="tap">Zeile beginnt jetzt</button>
-        <button :disabled="last < 0" @click="takeBack">Letzte zurücknehmen</button>
-        <button @click="finish">Fertig</button>
+        <button ref="tapButton" class="btn-primary" :disabled="next < 0" @click="tap">Line starts now</button>
+        <button :disabled="last < 0" @click="takeBack">Undo last</button>
+        <button @click="finish">Done</button>
       </div>
     </div>
     <div v-else class="actions">
-      <button :disabled="!duration || !lines.length || aligning" @click="begin">Zeiten beim Hören setzen</button>
-      <button v-if="!synced && lines.length && !aligning" @click="writeGuessed">Geschätzte Zeiten in den Text schreiben</button>
+      <button :disabled="!duration || !lines.length || aligning" @click="begin">Set times while listening</button>
+      <button v-if="!synced && lines.length && !aligning" @click="writeGuessed">Write estimated times into the text</button>
     </div>
     <AlignLyrics v-if="!tapping" v-model:text="lyrics.text" v-model:running="aligning" :disabled="!duration" />
-    <SliderField v-model="lyrics.offset" label="Alle Zeiten verschieben" unit="s" :min="-5" :max="5" :step="0.05" hint="Negative Werte zeigen den Text früher." />
-    <SliderField v-model="lyrics.fade" label="Ein- und Ausblenden" unit="s" :min="0" :max="3" :step="0.05" />
-    <FieldGroup title="Aussehen" open><TextStyleFields v-model="lyrics.style" /></FieldGroup>
+    <SliderField v-model="lyrics.offset" label="Shift all times" unit="s" :min="-5" :max="5" :step="0.05" hint="Negative values show the text earlier." />
+    <SliderField v-model="lyrics.fade" label="Fade in and out" unit="s" :min="0" :max="3" :step="0.05" />
+    <FieldGroup title="Appearance" open><TextStyleFields v-model="lyrics.style" /></FieldGroup>
   </div>
 </template>

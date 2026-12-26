@@ -33,12 +33,12 @@ const add = async (setup: Setup) => {
     <ProblemText :text="problem" />
     <template v-if="overview">
       <section class="stack">
-        <h2>Wer schreibt die Effekte?</h2>
+        <h2>Who writes the effects?</h2>
         <div role="status" class="wrap-anywhere whitespace-pre-wrap" :class="{ 'text-alarm': status && !status.ready }">{{
-          !status ? 'Verbindung wird geprüft …' : status.ready ? `${status.provider} ist bereit, Modell ${status.model}.` : status.message
+          !status ? 'Checking the connection …' : status.ready ? `${status.provider} is ready, model ${status.model}.` : status.message
         }}</div>
         <p v-if="status" class="note">
-          Diesen Monat {{ dollars(status.spent) }} von {{ dollars(status.limit) }} verbraucht. Die Grenze steht unter <a href="#/einstellungen">Einstellungen</a>.
+          {{ dollars(status.spent) }} of {{ dollars(status.limit) }} used this month. You can change the limit in the <a href="#/settings">settings</a>.
         </p>
       </section>
       <ul class="grid gap-6">
@@ -46,13 +46,13 @@ const add = async (setup: Setup) => {
           @change="(changed) => { overview = changed; }" />
       </ul>
       <section v-if="adding" class="stack">
-        <h2>Neuer Endpunkt</h2>
-        <SetupForm :start="EMPTY_SETUP" button="Endpunkt anlegen" :save="add" @cancel="adding = false" />
+        <h2>New endpoint</h2>
+        <SetupForm :start="EMPTY_SETUP" button="Create endpoint" :save="add" @cancel="adding = false" />
       </section>
-      <div v-else class="actions"><button @click="adding = true">OpenAI-kompatiblen Endpunkt hinzufügen</button></div>
+      <div v-else class="actions"><button @click="adding = true">Add an OpenAI-compatible endpoint</button></div>
       <p class="note wrap-anywhere">
-        Die Schlüssel stehen unverschlüsselt in {{ overview.envPath }}. Du kannst die Datei auch selbst bearbeiten, Änderungen gelten sofort.
-        Diese Seite zeigt gespeicherte Schlüssel nie an.
+        The keys are stored unencrypted in {{ overview.envPath }}. You can also edit the file yourself, changes apply immediately.
+        This page never shows stored keys.
       </p>
     </template>
   </main>

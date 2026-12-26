@@ -11,8 +11,8 @@ const { provider, active } = defineProps<{ provider: Provider; active: boolean }
 const emit = defineEmits<{ change: [overview: Overview] }>();
 
 const ABOUT: Record<string, string> = {
-  anthropic: 'Direkt bei Anthropic. Ohne Schlüssel gilt die Anmeldung mit „ant auth login“.',
-  openrouter: 'Ein Schlüssel für Modelle vieler Hersteller. Abgerechnet wird, was OpenRouter meldet.',
+  anthropic: 'Directly from Anthropic. Without a key, the sign-in with “ant auth login” is used.',
+  openrouter: 'One key for models of many vendors. Costs are what OpenRouter reports.',
 };
 
 const url = computed(() => `${PROVIDERS_URL}/${provider.id}`);
@@ -32,14 +32,14 @@ const save = async (setup: Setup) => {
 };
 const storeKey = (key: string) => act(() => api.put(`${url.value}/key`, { key }));
 const forgetKey = () => {
-  if (confirm(`Schlüssel ${provider.env_name} aus der .env löschen?`)) act(() => api.remove(`${url.value}/key`));
+  if (confirm(`Delete the key ${provider.env_name} from .env?`)) act(() => api.remove(`${url.value}/key`));
 };
 const testConnection = () => run(async () => {
   check.value = null;
   check.value = await api.get(`${url.value}/check`);
 });
 const remove = () => {
-  if (confirm(`„${provider.name}“ entfernen? Der Schlüssel ${provider.env_name} wird dabei aus der .env gelöscht.`)) act(() => api.remove(url.value));
+  if (confirm(`Remove “${provider.name}”? This also deletes the key ${provider.env_name} from .env.`)) act(() => api.remove(url.value));
 };
 </script>
 
@@ -51,16 +51,16 @@ const remove = () => {
       <strong>{{ provider.name }}</strong>
     </label>
     <p class="note wrap-anywhere">{{ ABOUT[provider.id] ?? provider.base_url }}</p>
-    <SetupForm v-if="editing" :start="setupOf(provider)" :models-url="`${url}/models`" :only-model="provider.fixed" button="Speichern"
+    <SetupForm v-if="editing" :start="setupOf(provider)" :models-url="`${url}/models`" :only-model="provider.fixed" button="Save"
       :save="save" @cancel="editing = false" />
-    <p v-else class="wrap-anywhere">{{ provider.model ? `Modell: ${provider.model}` : 'Noch kein Modell gewählt.' }}</p>
+    <p v-else class="wrap-anywhere">{{ provider.model ? `Model: ${provider.model}` : 'No model chosen yet.' }}</p>
     <KeyFields :provider="provider" :busy="busy" @store="storeKey" @forget="forgetKey" />
     <div class="actions">
-      <button v-if="provider.id !== 'anthropic' && !editing" :disabled="busy" @click="editing = true">{{ provider.fixed ? 'Modell wählen' : 'Bearbeiten' }}</button>
-      <button :disabled="busy" @click="testConnection">Verbindung prüfen</button>
-      <button v-if="!provider.fixed" :disabled="busy" @click="remove">Entfernen</button>
+      <button v-if="provider.id !== 'anthropic' && !editing" :disabled="busy" @click="editing = true">{{ provider.fixed ? 'Choose model' : 'Edit' }}</button>
+      <button :disabled="busy" @click="testConnection">Test connection</button>
+      <button v-if="!provider.fixed" :disabled="busy" @click="remove">Remove</button>
     </div>
-    <p v-if="check?.ready" role="status">Verbindung steht.</p>
+    <p v-if="check?.ready" role="status">The connection works.</p>
     <ProblemText v-else :text="check?.message" />
     <ProblemText :text="problem" />
   </li>

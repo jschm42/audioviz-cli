@@ -178,7 +178,7 @@ def test_results_survive_a_restart_and_open_in_the_studio(tmp_path):
     _, again = open_test(tmp_path, FakeClient())
     done = [s["id"] for s in again.get("/api/shader-test").json()["styles"] if s["done"]]
     assert done == ["vhs"]
-    assert "| Lief auf Anhieb | 1 von 1 |" in (test.out_dir / "report.md").read_text(
+    assert "| Worked right away | 1 of 1 |" in (test.out_dir / "report.md").read_text(
         encoding="utf-8"
     )
 

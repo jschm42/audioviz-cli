@@ -280,7 +280,7 @@ class ProjectStore:
     def folder(self, project_id: str) -> Path:
         folder = self.root / project_id
         if not re.fullmatch(r"[\w-]+", project_id) or not (folder / PROJECT_FILE).is_file():
-            raise ProjectError(f"Projekt nicht gefunden: {project_id}")
+            raise ProjectError(f"Project not found: {project_id}")
         return folder
 
     def list(self) -> list[dict[str, Any]]:
@@ -307,7 +307,7 @@ class ProjectStore:
         try:
             return Project.model_validate_json(file.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
-            raise ProjectError(f"{file} ist beschädigt: {exc}") from exc
+            raise ProjectError(f"{file} is damaged: {exc}") from exc
 
     def save(self, project_id: str, project: Project) -> None:
         with self._lock:
@@ -316,7 +316,7 @@ class ProjectStore:
     def create(self, project: Project) -> str:
         with self._lock:
             self.root.mkdir(parents=True, exist_ok=True)
-            folder = unused_path(self.root / slugify(project.title, "projekt"))
+            folder = unused_path(self.root / slugify(project.title, "project"))
             for name in ("assets", "cache", "exports"):
                 (folder / name).mkdir(parents=True)
             write_json(folder / PROJECT_FILE, project.model_dump())
@@ -326,7 +326,7 @@ class ProjectStore:
         with self._lock:
             source = self.folder(project_id)
             project = self.load(project_id)
-            project.title = f"{project.title[:190]} Kopie"
+            project.title = f"{project.title[:190]} copy"
             copy_id = self.create(project)
             shutil.copytree(source / "assets", self.root / copy_id / "assets", dirs_exist_ok=True)
             thumbnail = source / "cache" / "thumbnail.jpg"
@@ -344,7 +344,7 @@ class ProjectStore:
         suffix = Path(name).suffix.lower()
         if suffix not in FILE_TYPES.get(kind, ()):
             allowed = ", ".join(sorted(FILE_TYPES.get(kind, ())))
-            raise ProjectError(f"{name}: Dateityp nicht möglich. Erlaubt sind {allowed}")
+            raise ProjectError(f"{name}: this file type is not possible. Allowed are {allowed}")
         assets = self.folder(project_id) / "assets"
         assets.mkdir(exist_ok=True)
         return unused_path(assets / f"{slugify(Path(name).stem, kind)}{suffix}")
@@ -355,7 +355,7 @@ class ProjectStore:
         path = (folder / relative).resolve()
         allowed = any(path.is_relative_to(folder / n) for n in ("assets", "cache", "exports"))
         if not allowed or not path.is_file():
-            raise ProjectError(f"Datei nicht gefunden: {relative}")
+            raise ProjectError(f"File not found: {relative}")
         return path
 
 
@@ -367,5 +367,5 @@ def move_to_trash(path: Path, root: Path) -> Path:
     try:
         path.rename(target)
     except OSError as exc:
-        raise ProjectError(f"{path.name} wird gerade benutzt: {exc.strerror}") from exc
+        raise ProjectError(f"{path.name} is in use: {exc.strerror}") from exc
     return target

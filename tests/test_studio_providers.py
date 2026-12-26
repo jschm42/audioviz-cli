@@ -233,16 +233,16 @@ def test_free_models_work_when_the_limit_is_reached(client, studio, server):
 def test_openrouter_uses_its_own_prices(client, studio, server, monkeypatch):
     monkeypatch.setattr("clipweaver.studio.providers.OPENROUTER_URL", server.url)
     client.put("/api/admin/active", json={"id": "openrouter"})
-    assert "kein Schlüssel" in client.get("/api/ai").json()["message"]
+    assert "No key" in client.get("/api/ai").json()["message"]
     client.put("/api/admin/providers/openrouter/key", json={"key": "k"})
-    assert "kein Modell" in client.get("/api/ai").json()["message"]
+    assert "No model" in client.get("/api/ai").json()["message"]
     models = client.get("/api/admin/providers/openrouter/models").json()
     assert [(m["id"], m["output_price"], m["images"]) for m in models] == [
         ("a/auto", 25, False),
         ("a/seeing", 2, True),
     ]
     client.put("/api/admin/providers/openrouter", json={"model": "a/fehlt"})
-    assert "gibt es bei OpenRouter nicht" in client.get("/api/ai").json()["message"]
+    assert "OpenRouter does not have" in client.get("/api/ai").json()["message"]
     client.put("/api/admin/providers/openrouter", json={"model": "a/seeing"})
     assert client.get("/api/ai").json()["images"]
     assert studio.providers.model().reserve == pytest.approx(0.02 + 0.064)
@@ -262,7 +262,7 @@ def test_wrong_key_is_explained(client, server):
     added = add_server(client, server)
     client.put(f"/api/admin/providers/{added}/key", json={"key": "falsch"})
     check = client.get(f"/api/admin/providers/{added}/check").json()
-    assert check == {"ready": False, "message": "Mein Server lehnt den Schlüssel ab."}
+    assert check == {"ready": False, "message": "Mein Server rejects the key."}
     assert client.post("/api/ai/effects", json={"wish": "Regen"}).status_code == 409
 
 

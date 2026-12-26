@@ -23,9 +23,9 @@ const pictureSeconds = computed({
   set: (seconds) => { for (const clip of pictures.value) clip.duration = seconds; },
 });
 const info = computed(() => {
-  if (busy.value) return 'Wird übernommen …';
-  if (!clips.value.length) return 'Noch keine Bilder oder Videos';
-  return clips.value.length > 1 ? 'Läuft der Reihe nach und beginnt von vorn, bis der Song endet.' : '';
+  if (busy.value) return 'Copying …';
+  if (!clips.value.length) return 'No pictures or videos yet';
+  return clips.value.length > 1 ? 'Plays in order and starts over until the song ends.' : '';
 });
 
 const nameOf = (clip: Clip) => clip.src.replace('assets/', '');
@@ -43,14 +43,14 @@ const move = (index: number, by: -1 | 1) => {
 </script>
 
 <template>
-  <section class="stack" aria-label="Hintergrund">
+  <section class="stack" aria-label="Background">
     <div class="grid gap-1.5">
-      <span class="font-semibold">Hintergrund</span>
+      <span class="font-semibold">Background</span>
       <span class="wrap-anywhere text-quiet">{{ info }}</span>
       <div class="actions">
-        <FileButton label="Bilder oder Videos hinzufügen" :accept="ACCEPT.background" multiple :disabled="busy" @files="upload" />
+        <FileButton label="Add pictures or videos" :accept="ACCEPT.background" multiple :disabled="busy" @files="upload" />
       </div>
-      <SharedFiles kind="background" label="Hintergrund aus dem Ordner hinzufügen" :disabled="busy" @choose="copy" />
+      <SharedFiles kind="background" label="Add background from the folder" :disabled="busy" @choose="copy" />
       <ProblemText :text="problem" />
     </div>
     <ol v-if="clips.length" class="grid gap-3.5">
@@ -59,25 +59,25 @@ const move = (index: number, by: -1 | 1) => {
         <img v-else class="aspect-video w-full bg-stage object-cover" :src="fileUrl(id, clip.src)" alt="" loading="lazy" />
         <div class="grid gap-2">
           <span class="wrap-anywhere text-quiet">{{ nameOf(clip) }}</span>
-          <CheckField v-if="isVideo(clip.src)" label="In voller Länge" :model-value="clip.duration === null"
+          <CheckField v-if="isVideo(clip.src)" label="Full length" :model-value="clip.duration === null"
             @update:model-value="(whole) => { clip.duration = whole ? null : NEW_EXCERPT_SECONDS; }" />
-          <NumberField v-if="hasSeconds(clip)" label="Sekunden" v-bind="SECONDS" :model-value="clip.duration ?? NEW_PICTURE_SECONDS"
+          <NumberField v-if="hasSeconds(clip)" label="Seconds" v-bind="SECONDS" :model-value="clip.duration ?? NEW_PICTURE_SECONDS"
             @update:model-value="(seconds) => { clip.duration = seconds; }" />
           <div class="actions">
-            <button :disabled="i === 0" :aria-label="`${nameOf(clip)} nach oben`" title="Nach oben" @click="move(i, -1)">↑</button>
-            <button :disabled="i === clips.length - 1" :aria-label="`${nameOf(clip)} nach unten`" title="Nach unten" @click="move(i, 1)">↓</button>
-            <button :aria-label="`${nameOf(clip)} entfernen`" @click="clips.splice(i, 1)">Entfernen</button>
+            <button :disabled="i === 0" :aria-label="`Move ${nameOf(clip)} up`" title="Move up" @click="move(i, -1)">↑</button>
+            <button :disabled="i === clips.length - 1" :aria-label="`Move ${nameOf(clip)} down`" title="Move down" @click="move(i, 1)">↓</button>
+            <button :aria-label="`Remove ${nameOf(clip)}`" @click="clips.splice(i, 1)">Remove</button>
           </div>
         </div>
       </li>
     </ol>
-    <NumberField v-if="pictures.length > 1" v-model="pictureSeconds" label="Alle Bilder so viele Sekunden zeigen" v-bind="SECONDS" />
-    <SliderField v-if="clips.length > 1 || clips.length > pictures.length" v-model="background.transition" label="Überblendung" unit="s" :min="0" :max="5" :step="0.1"
-      hint="0 schneidet hart. Eine Überblendung dauert höchstens halb so lang wie der kürzeste Teil." />
+    <NumberField v-if="pictures.length > 1" v-model="pictureSeconds" label="Show every picture for this many seconds" v-bind="SECONDS" />
+    <SliderField v-if="clips.length > 1 || clips.length > pictures.length" v-model="background.transition" label="Cross-fade" unit="s" :min="0" :max="5" :step="0.1"
+      hint="0 is a hard cut. A cross-fade takes at most half as long as the shortest part." />
     <template v-if="clips.length">
-      <SelectField v-model="background.fit" label="Einpassen" :options="[['cover', 'Fläche füllen, Rand abschneiden'], ['contain', 'Ganz zeigen, Rand einfärben']]" />
-      <SliderField v-model="background.brightness" label="Helligkeit" percent :min="0" :max="1" />
+      <SelectField v-model="background.fit" label="Fit" :options="[['cover', 'Fill the frame, crop the edges'], ['contain', 'Show all of it, color the border']]" />
+      <SliderField v-model="background.brightness" label="Brightness" percent :min="0" :max="1" />
     </template>
-    <ColorField v-model="background.color" label="Hintergrundfarbe" />
+    <ColorField v-model="background.color" label="Background color" />
   </section>
 </template>

@@ -46,16 +46,16 @@ export async function developEffect({ write, repair, review, probe, onStep }: De
     return reply.problems.length ? { error: reply.problems.join('\n') } : probe(reply.effect);
   };
   try {
-    onStep('Die KI schreibt den Shader …');
+    onStep('The AI is writing the shader …');
     let reply = await write();
     outcome.status = 'unusable';
-    onStep('Wird geprüft …');
+    onStep('Testing …');
     let answer = await check(reply);
     outcome.first_try = 'report' in answer;
     if ('error' in answer) outcome.first_error = answer.error;
     while ('error' in answer && outcome.repairs < MAX_REPAIRS) {
       outcome.repairs++;
-      onStep(`Korrektur ${outcome.repairs} …`);
+      onStep(`Correction ${outcome.repairs} …`);
       reply = await repair(answer.error);
       answer = await check(reply);
     }
@@ -65,7 +65,7 @@ export async function developEffect({ write, repair, review, probe, onStep }: De
     outcome.findings_before = answer.report.findings;
     if (!review) return outcome;
 
-    onStep('Die KI sieht sich das Ergebnis an …');
+    onStep('The AI is looking at the result …');
     const improved = await review(answer.report.stills, answer.report.findings);
     outcome.review = 'kept';
     if (!improved.effect) return outcome;

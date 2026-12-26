@@ -13,9 +13,9 @@ const report = defineModel<MasteringReport | null>('report', { required: true })
 const emit = defineEmits<{ listen: [on: boolean] }>();
 
 const VALUES = [
-  ['integrated', 'Lautheit', 'LUFS'],
-  ['true_peak', 'Spitzenpegel', 'dBTP'],
-  ['lra', 'Dynamikumfang', 'LU'],
+  ['integrated', 'Loudness', 'LUFS'],
+  ['true_peak', 'True peak', 'dBTP'],
+  ['lra', 'Loudness range', 'LU'],
 ] as const;
 const RATES = ['320k', '256k', '192k', '128k'].map((rate) => [rate, `${parseInt(rate)} kbit/s`] as const);
 const NEW_LOWPASS_HZ = 18000;
@@ -45,79 +45,79 @@ const start = () => run(async () => {
   await flush();
   report.value = await api.post<MasteringReport>(`/api/projects/${id}/master`);
 });
-const number = (value: number | null) => (value === null ? '–' : value.toLocaleString('de', { maximumFractionDigits: 1 }));
+const number = (value: number | null) => (value === null ? '–' : value.toLocaleString('en', { maximumFractionDigits: 1 }));
 </script>
 
 <template>
   <div class="stack">
-    <CheckField v-model="mastering.enabled" label="Im Video die gemasterte Fassung verwenden" />
+    <CheckField v-model="mastering.enabled" label="Use the mastered version in the video" />
     <MasteringProfiles />
-    <FieldGroup title="Ziel" open>
-      <NumberField v-model="mastering.loudnorm.I" label="Lautheit in LUFS" :min="-70" :max="-5" :step="0.5" hint="Spotify und YouTube spielen mit etwa −14 LUFS ab." />
+    <FieldGroup title="Target" open>
+      <NumberField v-model="mastering.loudnorm.I" label="Loudness in LUFS" :min="-70" :max="-5" :step="0.5" hint="Spotify and YouTube play at about −14 LUFS." />
       <div class="pair">
-        <NumberField v-model="mastering.loudnorm.TP" label="Spitzenpegel in dBTP" :min="-9" :max="0" :step="0.1" />
-        <NumberField v-model="mastering.loudnorm.LRA" label="Dynamikumfang in LU" :min="1" :max="50" :step="0.5" />
+        <NumberField v-model="mastering.loudnorm.TP" label="True peak in dBTP" :min="-9" :max="0" :step="0.1" />
+        <NumberField v-model="mastering.loudnorm.LRA" label="Range in LU" :min="1" :max="50" :step="0.5" />
       </div>
     </FieldGroup>
-    <FieldGroup title="Tiefen und Höhen beschneiden">
+    <FieldGroup title="Cut lows and highs">
       <div class="pair">
-        <NumberField v-model="mastering.highpass" label="Hochpass in Hz" :min="0" :max="500" />
-        <SelectField v-model="mastering.highpass_poles" label="Steilheit" :options="[[1, '6 dB je Oktave'], [2, '12 dB je Oktave']]" />
+        <NumberField v-model="mastering.highpass" label="High-pass in Hz" :min="0" :max="500" />
+        <SelectField v-model="mastering.highpass_poles" label="Slope" :options="[[1, '6 dB per octave'], [2, '12 dB per octave']]" />
       </div>
-      <CheckField v-model="lowpass" label="Tiefpass" />
-      <NumberField v-if="mastering.lowpass !== null" v-model="mastering.lowpass" label="Tiefpass in Hz" :min="1000" :max="22000" />
+      <CheckField v-model="lowpass" label="Low-pass" />
+      <NumberField v-if="mastering.lowpass !== null" v-model="mastering.lowpass" label="Low-pass in Hz" :min="1000" :max="22000" />
     </FieldGroup>
-    <FieldGroup title="Kompressor">
-      <SelectField label="Verfahren" :options="[['compand', 'Kennlinie (compand)'], ['acompressor', 'Klassisch (acompressor)']]"
+    <FieldGroup title="Compressor">
+      <SelectField label="Method" :options="[['compand', 'Transfer curve (compand)'], ['acompressor', 'Classic (acompressor)']]"
         :model-value="mastering.compressor.mode ?? 'compand'" @update:model-value="(mode) => { mastering.compressor.mode = mode; }" />
       <DynamicsFields v-model="mastering.compressor" />
     </FieldGroup>
     <FieldGroup title="Expander">
-      <CheckField label="Leise Stellen weiter absenken" :model-value="mastering.expander.enabled ?? false" @update:model-value="(on) => { mastering.expander.enabled = on; }" />
+      <CheckField label="Lower quiet passages further" :model-value="mastering.expander.enabled ?? false" @update:model-value="(on) => { mastering.expander.enabled = on; }" />
       <DynamicsFields v-if="mastering.expander.enabled" v-model="mastering.expander" />
     </FieldGroup>
     <FieldGroup title="Equalizer">
-      <CheckField v-model="equalizer" label="Equalizer verwenden" />
+      <CheckField v-model="equalizer" label="Use the equalizer" />
       <template v-if="equalizer">
         <div v-for="(point, i) in mastering.eq.curve" :key="i" class="pair grid-cols-[1fr_1fr_auto]">
-          <NumberField v-model="point.freq" label="Frequenz in Hz" :min="20" :max="MAX_HZ" />
-          <NumberField v-model="point.gain" label="Pegel in dB" :min="-24" :max="24" :step="0.5" />
-          <button :disabled="mastering.eq.curve.length === 1" :aria-label="`Punkt bei ${point.freq} Hz entfernen`" @click="mastering.eq.curve.splice(i, 1)">Entfernen</button>
+          <NumberField v-model="point.freq" label="Frequency in Hz" :min="20" :max="MAX_HZ" />
+          <NumberField v-model="point.gain" label="Gain in dB" :min="-24" :max="24" :step="0.5" />
+          <button :disabled="mastering.eq.curve.length === 1" :aria-label="`Remove point at ${point.freq} Hz`" @click="mastering.eq.curve.splice(i, 1)">Remove</button>
         </div>
-        <button @click="addPoint">Punkt hinzufügen</button>
+        <button @click="addPoint">Add point</button>
       </template>
     </FieldGroup>
     <FieldGroup title="Limiter">
-      <NumberField v-model="mastering.limiter.limit_db" label="Grenze in dB" :min="-24" :max="0" :step="0.1" />
+      <NumberField v-model="mastering.limiter.limit_db" label="Limit in dB" :min="-24" :max="0" :step="0.1" />
       <div class="pair">
-        <NumberField v-model="mastering.limiter.attack" label="Ansprechen in ms" :min="0.1" :max="80" :step="0.1" />
-        <NumberField v-model="mastering.limiter.release" label="Loslassen in ms" :min="1" :max="8000" />
+        <NumberField v-model="mastering.limiter.attack" label="Attack in ms" :min="0.1" :max="80" :step="0.1" />
+        <NumberField v-model="mastering.limiter.release" label="Release in ms" :min="1" :max="8000" />
       </div>
-      <CheckField v-model="mastering.limiter.auto_level" label="Pegel danach wieder anheben" />
+      <CheckField v-model="mastering.limiter.auto_level" label="Raise the level again afterwards" />
     </FieldGroup>
-    <FieldGroup title="Dateien">
-      <SelectField v-model="mastering.sample_rate" label="Abtastrate" :options="[[44100, '44,1 kHz'], [48000, '48 kHz'], [96000, '96 kHz']]" />
-      <SelectField v-model="mastering.wav.bit_depth" label="WAV-Auflösung" :options="[[16, '16 Bit'], [24, '24 Bit'], [32, '32 Bit']]" />
-      <SelectField v-model="mastering.bitrate" label="MP3-Bitrate" :options="RATES" />
+    <FieldGroup title="Files">
+      <SelectField v-model="mastering.sample_rate" label="Sample rate" :options="[[44100, '44.1 kHz'], [48000, '48 kHz'], [96000, '96 kHz']]" />
+      <SelectField v-model="mastering.wav.bit_depth" label="WAV bit depth" :options="[[16, '16 bit'], [24, '24 bit'], [32, '32 bit']]" />
+      <SelectField v-model="mastering.bitrate" label="MP3 bit rate" :options="RATES" />
     </FieldGroup>
-    <button class="btn-primary" :disabled="busy || !project.audio" @click="start">{{ busy ? 'Wird gemastert …' : 'Mastering ausführen' }}</button>
-    <p v-if="!project.audio" class="note">Dafür braucht das Projekt einen Song.</p>
+    <button class="btn-primary" :disabled="busy || !project.audio" @click="start">{{ busy ? 'Mastering …' : 'Run mastering' }}</button>
+    <p v-if="!project.audio" class="note">The project needs a song for this.</p>
     <ProblemText :text="problem" />
     <template v-if="report">
       <table>
-        <thead><tr><th scope="col">Messwert</th><th scope="col">Vorher</th><th scope="col">Nachher</th></tr></thead>
+        <thead><tr><th scope="col">Measurement</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
         <tbody>
           <tr v-for="[key, label, unit] in VALUES" :key="key">
             <th scope="row">{{ label }}</th>
             <td>{{ number(report.before[key]) }} {{ unit }}</td>
-            <td>{{ number(report.after[key]) }} {{ unit }}<span v-if="!report.after[`${key}_ok`]" class="text-alarm"> neben dem Ziel</span></td>
+            <td>{{ number(report.after[key]) }} {{ unit }}<span v-if="!report.after[`${key}_ok`]" class="text-alarm"> off target</span></td>
           </tr>
         </tbody>
       </table>
-      <CheckField label="In der Vorschau gemastert hören" :model-value="listenMastered" @update:model-value="(on) => emit('listen', on)" />
+      <CheckField label="Hear the mastered version in the preview" :model-value="listenMastered" @update:model-value="(on) => emit('listen', on)" />
       <div class="actions">
-        <a class="btn" :href="fileUrl(id, report.wav)" :download="`${project.title}.wav`">WAV herunterladen</a>
-        <a class="btn" :href="fileUrl(id, report.mp3)" :download="`${project.title}.mp3`">MP3 herunterladen</a>
+        <a class="btn" :href="fileUrl(id, report.wav)" :download="`${project.title}.wav`">Download WAV</a>
+        <a class="btn" :href="fileUrl(id, report.mp3)" :download="`${project.title}.mp3`">Download MP3</a>
       </div>
     </template>
   </div>

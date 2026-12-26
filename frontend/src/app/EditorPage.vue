@@ -18,18 +18,18 @@ import { useLyricLines, useSong } from './useSong';
 import VisualizerPanel from './VisualizerPanel.vue';
 
 const TABS = [
-  ['media', 'Song und Hintergrund'],
-  ['effect', 'Effekt'],
-  ['ai', 'Effekt mit KI'],
+  ['media', 'Song and background'],
+  ['effect', 'Effect'],
+  ['ai', 'Effect by AI'],
   ['visualizer', 'Visualizer'],
-  ['title', 'Titel'],
+  ['title', 'Title'],
   ['lyrics', 'Lyrics'],
   ['mastering', 'Mastering'],
   ['export', 'Export'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-const SAVE_TEXT = { saved: 'Gespeichert', saving: 'Wird gespeichert …', failed: 'Nicht gespeichert' };
+const SAVE_TEXT = { saved: 'Saved', saving: 'Saving …', failed: 'Not saved' };
 
 const { id } = defineProps<{ id: string }>();
 const { project, flush, saveState, problem } = useProject(id);
@@ -76,30 +76,30 @@ const rename = (event: Event) => {
   else input.value = project.value!.title;
 };
 const leave = (event: Event) => {
-  if (generating.value && !confirm('Es entstehen gerade Effekte. Trotzdem verlassen?')) event.preventDefault();
-  if (exporting.value && !confirm('Der Export läuft noch und wird abgebrochen. Trotzdem verlassen?')) event.preventDefault();
+  if (generating.value && !confirm('Effects are still being created. Leave anyway?')) event.preventDefault();
+  if (exporting.value && !confirm('The export is still running and will be cancelled. Leave anyway?')) event.preventDefault();
 };
 </script>
 
 <template>
   <main v-if="!project" class="page">
     <ProblemText :text="problem" />
-    <a href="#">Zu den Projekten</a>
+    <a href="#">Go to the projects</a>
   </main>
   <!-- Narrow windows show the preview on top, so the order differs from the reading order. -->
   <div v-else class="grid h-dvh grid-cols-1 grid-rows-[auto_38dvh_auto_auto_minmax(0,1fr)] *:min-w-0 wide:grid-cols-[158px_370px_minmax(0,1fr)] wide:grid-rows-[auto_minmax(0,1fr)_auto]">
     <header class="topbar wide:col-span-3">
-      <a class="topbar-link" href="#" @click="leave">Projekte</a>
+      <a class="topbar-link" href="#" @click="leave">Projects</a>
       <input class="min-w-0 flex-[0_1_420px]! border-transparent! bg-transparent! text-[1.1rem] font-semibold hover:border-line! hover:bg-ground! focus:border-line! focus:bg-ground!"
-        type="text" :value="project.title" maxlength="200" aria-label="Projekttitel" :disabled="exporting" @input="rename" />
+        type="text" :value="project.title" maxlength="200" aria-label="Project title" :disabled="exporting" @input="rename" />
       <span class="ml-auto text-[0.87rem]" :class="saveState === 'failed' ? 'text-alarm' : 'text-quiet'" role="status">{{ SAVE_TEXT[saveState] }}</span>
     </header>
-    <nav class="order-3 flex overflow-x-auto wide:order-none wide:flex-col wide:overflow-auto wide:py-3" aria-label="Bereiche">
+    <nav class="order-3 flex overflow-x-auto wide:order-none wide:flex-col wide:overflow-auto wide:py-3" aria-label="Sections">
       <button v-for="[key, label] in TABS" :key="key" :aria-current="tab === key ? 'true' : undefined"
         class="rounded-none border-0 border-b-3 border-transparent bg-transparent py-[9px] text-left whitespace-nowrap text-quiet focus-visible:-outline-offset-2 enabled:hover:border-transparent enabled:hover:text-text aria-[current]:border-accent! aria-[current]:bg-panel aria-[current]:text-text wide:border-b-0 wide:border-l-3 wide:pr-2 wide:pl-[17px] wide:whitespace-normal"
         @click="tab = key">
         {{ label }}
-        <span v-if="key === 'ai' && generating" class="ml-2 inline-block size-2 rounded-full bg-accent" title="Effekte entstehen" />
+        <span v-if="key === 'ai' && generating" class="ml-2 inline-block size-2 rounded-full bg-accent" title="Creating effects" />
       </button>
     </nav>
     <section class="order-4 overflow-y-auto bg-panel p-5 [scrollbar-gutter:stable] wide:order-none" :aria-label="TABS.find(([key]) => key === tab)![1]">

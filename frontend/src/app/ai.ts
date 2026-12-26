@@ -9,4 +9,4 @@ export interface AiStatus {
   message: string;
 }
 
-export const dollars = (value: number) => `${value.toLocaleString('de', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+export const dollars = (value: number) => `$${value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

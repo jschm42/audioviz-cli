@@ -41,8 +41,8 @@ const active = computed(() => {
 });
 const base = computed(() => profiles.value.find((profile) => profile.id === chosen.value));
 const groups = computed(() => [
-  { label: 'Mitgeliefert', profiles: profiles.value.filter((profile) => profile.built_in) },
-  { label: 'Von dir', profiles: profiles.value.filter((profile) => !profile.built_in) },
+  { label: 'Included', profiles: profiles.value.filter((profile) => profile.built_in) },
+  { label: 'Yours', profiles: profiles.value.filter((profile) => !profile.built_in) },
 ].filter((group) => group.profiles.length));
 
 const store = (label: string, description: string) => run(async () => {
@@ -54,7 +54,7 @@ const store = (label: string, description: string) => run(async () => {
 const saveNew = () => {
   const label = name.value.trim();
   const same = profiles.value.find((profile) => !profile.built_in && profile.name.toLowerCase() === label.toLowerCase());
-  if (same && !confirm(`Dein Profil „${same.name}“ mit den jetzigen Werten überschreiben?`)) return;
+  if (same && !confirm(`Overwrite your profile “${same.name}” with the current values?`)) return;
   store(label, same?.description ?? '');
 };
 const choose = (event: Event) => {
@@ -64,7 +64,7 @@ const choose = (event: Event) => {
   Object.assign(mastering, plain(profile.settings));
 };
 const remove = (profile: Profile) => {
-  if (!confirm(`Profil „${profile.name}“ löschen? Die Werte in deinen Projekten bleiben.`)) return;
+  if (!confirm(`Delete the profile “${profile.name}”? The values in your projects stay.`)) return;
   run(async () => {
     await api.remove(`${URL}/${profile.id}`);
     await load();
@@ -73,20 +73,20 @@ const remove = (profile: Profile) => {
 </script>
 
 <template>
-  <section class="stack" aria-label="Mastering-Profile">
-    <FieldRow v-slot="{ id }" label="Profil" :hint="active ? active.description : 'Die Werte unten passen zu keinem Profil. Du kannst sie als eigenes speichern.'">
+  <section class="stack" aria-label="Mastering profiles">
+    <FieldRow v-slot="{ id }" label="Profile" :hint="active ? active.description : 'The values below match no profile. You can save them as your own.'">
       <select :id="id" :value="active?.id ?? ''" :disabled="busy" @change="choose">
-        <option v-if="!active" value="">{{ base ? `${base.name}, geändert` : 'Eigene Einstellungen' }}</option>
+        <option v-if="!active" value="">{{ base ? `${base.name}, changed` : 'Custom settings' }}</option>
         <optgroup v-for="group in groups" :key="group.label" :label="group.label">
           <option v-for="profile in group.profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
         </optgroup>
       </select>
     </FieldRow>
-    <button v-if="active && !active.built_in" :disabled="busy" @click="remove(active)">Profil löschen</button>
-    <button v-if="!active && base && !base.built_in" :disabled="busy" @click="store(base.name, base.description)">„{{ base.name }}“ aktualisieren</button>
+    <button v-if="active && !active.built_in" :disabled="busy" @click="remove(active)">Delete profile</button>
+    <button v-if="!active && base && !base.built_in" :disabled="busy" @click="store(base.name, base.description)">Update “{{ base.name }}”</button>
     <form v-if="!active" class="inline-form" @submit.prevent="saveNew">
-      <input v-model="name" type="text" maxlength="60" placeholder="Name des Profils" aria-label="Name des Profils" />
-      <button :disabled="busy || !name.trim()">Als Profil speichern</button>
+      <input v-model="name" type="text" maxlength="60" placeholder="Profile name" aria-label="Profile name" />
+      <button :disabled="busy || !name.trim()">Save as profile</button>
     </form>
     <ProblemText :text="problem" />
   </section>

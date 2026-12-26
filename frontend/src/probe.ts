@@ -91,12 +91,12 @@ async function probe({ effect, info, analysis, cover }: ProbeRequest): Promise<P
   const flashes = measureFlashes(small.renderer, moments.loud, info);
 
   const findings: string[] = [];
-  if (visible < VISIBLE_SHARE) findings.push('Über dem Cover ist nichts vom Effekt zu sehen.');
-  if (contrast < 4) findings.push('Das Bild ist fast einfarbig.');
-  if (motion < VISIBLE_SHARE) findings.push('An einer lauten Stelle bewegt sich nichts.');
-  if (reacts < VISIBLE_SHARE) findings.push('Das Bild sieht mit und ohne Musik gleich aus.');
-  if (ms > 16) findings.push(`Ein Bild in 1920x1080 dauert ${ms.toFixed(0)} ms, erlaubt sind 16 ms.`);
-  if (flashes > 3) findings.push(`Eine große Fläche blitzt ${flashes}-mal pro Sekunde, erlaubt sind 3.`);
+  if (visible < VISIBLE_SHARE) findings.push('Nothing of the effect is visible above the cover.');
+  if (contrast < 4) findings.push('The picture is almost a single color.');
+  if (motion < VISIBLE_SHARE) findings.push('Nothing moves in a loud passage.');
+  if (reacts < VISIBLE_SHARE) findings.push('The picture looks the same with and without music.');
+  if (ms > 16) findings.push(`One 1920x1080 frame takes ${ms.toFixed(0)} ms, the limit is 16 ms.`);
+  if (flashes > 3) findings.push(`A large area flashes ${flashes} times per second, the limit is 3.`);
   return {
     findings,
     metrics: { ms, compileMs, visible, contrast, motion, reacts, flashes },

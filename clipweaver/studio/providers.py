@@ -58,10 +58,10 @@ class ProviderBody(BaseModel):
         if value:
             parts = urlsplit(value)
             if parts.scheme not in ("http", "https") or not parts.hostname:
-                raise ValueError("Die Adresse muss mit http:// oder https:// beginnen.")
+                raise ValueError("The address must start with http:// or https://.")
             # The address is stored in config.json and shown, so it must not carry a key.
             if "@" in parts.netloc or parts.query or parts.fragment:
-                raise ValueError("Die Adresse darf keine Zugangsdaten und kein ? oder # enthalten.")
+                raise ValueError("The address must not contain credentials, ? or #.")
         return value.rstrip("/")
 
 
@@ -107,14 +107,14 @@ class Providers:
         try:
             found += [Provider.model_validate(item) for item in section.get("endpoints") or []]
         except ValidationError as exc:
-            raise ProjectError(f"{self.config_path}: {CONFIG_KEY} ist ungültig: {exc}") from exc
+            raise ProjectError(f"{self.config_path}: {CONFIG_KEY} is invalid: {exc}") from exc
         return found
 
     def get(self, provider_id: str) -> Provider:
         for provider in self.list():
             if provider.id == provider_id:
                 return provider
-        raise ProjectError(f"Anbieter nicht gefunden: {provider_id}")
+        raise ProjectError(f"Provider not found: {provider_id}")
 
     def active(self) -> Provider:
         wanted = self._section().get("active")
@@ -137,8 +137,8 @@ class Providers:
     def add(self, body: ProviderBody) -> Provider:
         with self._lock:
             providers = self.list()
-            base = slugify(body.name, "endpunkt").lower().replace("-", "_").lstrip("_0123456789")
-            base = base or "endpunkt"
+            base = slugify(body.name, "endpoint").lower().replace("-", "_").lstrip("_0123456789")
+            base = base or "endpoint"
             taken = {provider.id for provider in providers}
             provider_id, number = base, 2
             while provider_id in taken:
@@ -151,7 +151,7 @@ class Providers:
         with self._lock:
             before = self.get(provider_id)
             if provider_id == ANTHROPIC:
-                raise ProjectError("Das Modell von Claude ist fest eingestellt.")
+                raise ProjectError("The model of Claude is fixed.")
             if provider_id == OPENROUTER:
                 self._change(openrouter_model=body.model)
                 return
@@ -164,7 +164,7 @@ class Providers:
         with self._lock:
             provider = self.get(provider_id)
             if provider.fixed:
-                raise ProjectError(f"{provider.name} lässt sich nicht entfernen.")
+                raise ProjectError(f"{provider.name} cannot be removed.")
             self.forget_key(provider_id)
             self._save_endpoints([p for p in self.list() if p.id != provider_id])
 
@@ -187,7 +187,9 @@ class Providers:
     def store_key(self, provider_id: str, key: str) -> None:
         key = key.strip()
         if not re.fullmatch(r"[\x21-\x7e]+", key):
-            raise ProjectError("Der Schlüssel darf keine Leerzeichen oder Umlaute enthalten.")
+            raise ProjectError(
+                "The key must not contain spaces or special characters such as umlauts."
+            )
         with self._lock:
             provider = self.get(provider_id)
             self.env_path.parent.mkdir(parents=True, exist_ok=True)
@@ -226,7 +228,7 @@ class Providers:
     def _client(self, provider: Provider) -> openai.OpenAI:
         key, _ = self.key(provider)
         if not key and provider.id == OPENROUTER:
-            raise AccessError("Für OpenRouter ist kein Schlüssel hinterlegt.")
+            raise AccessError("No key is stored for OpenRouter.")
         # The library insists on a key, but local servers such as Ollama need none.
         return openai.OpenAI(api_key=key or "none", base_url=provider.base_url)
 
@@ -244,13 +246,13 @@ class Providers:
         except openai.NotFoundError:
             pass  # the server answers, it just has no list of its models
         except TypeError as exc:  # raised by the Claude library when it finds no credentials
-            raise AccessError("Es ist kein Zugang zur Claude API eingerichtet.") from exc
+            raise AccessError("Access to the Claude API is not set up.") from exc
         except (anthropic.AuthenticationError, openai.AuthenticationError) as exc:
-            raise AccessError(f"{provider.name} lehnt den Schlüssel ab.") from exc
+            raise AccessError(f"{provider.name} rejects the key.") from exc
         except (anthropic.APIError, openai.APIError) as exc:
-            raise AccessError(f"{provider.name} antwortet nicht: {exc.message}") from exc
+            raise AccessError(f"{provider.name} does not answer: {exc.message}") from exc
         if not provider.model:
-            raise AccessError(f"Für {provider.name} ist noch kein Modell gewählt.")
+            raise AccessError(f"No model is chosen for {provider.name} yet.")
 
     def _openrouter_models(self) -> list[dict[str, Any]]:
         fetched, models = self._catalog
@@ -265,11 +267,11 @@ class Providers:
         try:
             models = self._openrouter_models()
         except openai.APIError as exc:
-            raise AccessError(f"OpenRouter antwortet nicht: {exc.message}") from exc
+            raise AccessError(f"OpenRouter does not answer: {exc.message}") from exc
         for model in models:
             if model["id"] == name:
                 return model
-        raise AccessError(f"Das Modell {name} gibt es bei OpenRouter nicht.")
+        raise AccessError(f"OpenRouter does not have the model {name}.")
 
     def models(self, provider_id: str) -> list[dict[str, Any]]:
         """The models to choose from, with prices per million tokens where they are known."""
@@ -294,7 +296,7 @@ class Providers:
                     )
             return sorted(found, key=lambda m: m["id"])
         except openai.APIError as exc:
-            raise AccessError(f"{provider.name} liefert keine Modellliste: {exc.message}") from exc
+            raise AccessError(f"{provider.name} provides no list of models: {exc.message}") from exc
 
     def sees_images(self, provider: Provider) -> bool:
         if provider.id == OPENROUTER:
@@ -323,7 +325,7 @@ def _server(provider: Provider) -> tuple[str, str]:
 
 def _complete(body: ProviderBody) -> dict[str, Any]:
     if not body.name or not body.base_url:
-        raise ProjectError("Ein Endpunkt braucht einen Namen und eine Adresse.")
+        raise ProjectError("An endpoint needs a name and an address.")
     return body.model_dump()
 
 

@@ -7,9 +7,9 @@ import ProjectsPage from './ProjectsPage.vue';
 import SettingsPage from './SettingsPage.vue';
 
 const PAGES = [
-  { route: '', label: 'Projekte', page: ProjectsPage },
-  { route: '/effekte', label: 'Effekte', page: LibraryPage },
-  { route: '/einstellungen', label: 'Einstellungen', page: SettingsPage },
+  { route: '', label: 'Projects', page: ProjectsPage },
+  { route: '/effects', label: 'Effects', page: LibraryPage },
+  { route: '/settings', label: 'Settings', page: SettingsPage },
   { route: '/admin', label: 'Admin', page: AdminPage },
 ];
 
@@ -18,7 +18,7 @@ const update = () => { route.value = location.hash.slice(1); };
 addEventListener('hashchange', update);
 onUnmounted(() => removeEventListener('hashchange', update));
 
-const project = computed(() => route.value.match(/^\/projekt\/([\w-]+)$/)?.[1]);
+const project = computed(() => route.value.match(/^\/project\/([\w-]+)$/)?.[1]);
 const current = computed(() => PAGES.find((entry) => entry.route === route.value) ?? PAGES[0]);
 </script>
 

@@ -9,14 +9,14 @@ defineProps<{ songState: string }>();
 const { project } = useOpenProject();
 
 const FORMATS = [
-  ['1920x1080', 'Querformat 1920 × 1080'],
-  ['1280x720', 'Querformat 1280 × 720'],
-  ['2560x1440', 'Querformat 2560 × 1440'],
-  ['3840x2160', 'Querformat 3840 × 2160 (4K)'],
-  ['1080x1920', 'Hochformat 1080 × 1920'],
-  ['1080x1350', 'Hochformat 1080 × 1350'],
-  ['1080x1080', 'Quadrat 1080 × 1080'],
-  ['', 'Eigene Größe'],
+  ['1920x1080', 'Landscape 1920 × 1080'],
+  ['1280x720', 'Landscape 1280 × 720'],
+  ['2560x1440', 'Landscape 2560 × 1440'],
+  ['3840x2160', 'Landscape 3840 × 2160 (4K)'],
+  ['1080x1920', 'Portrait 1080 × 1920'],
+  ['1080x1350', 'Portrait 1080 × 1350'],
+  ['1080x1080', 'Square 1080 × 1080'],
+  ['', 'Custom size'],
 ] as const;
 type Format = (typeof FORMATS)[number][0];
 const RATES = [24, 25, 30, 50, 60].map((fps) => [fps, String(fps)] as const);
@@ -35,14 +35,14 @@ const format = computed<Format>({
 
 <template>
   <div class="stack">
-    <MediaField v-model="project.audio" kind="audio" label="Song" empty="Noch kein Song" />
+    <MediaField v-model="project.audio" kind="audio" label="Song" empty="No song yet" />
     <p v-if="songState" class="note" role="status">{{ songState }}</p>
     <BackgroundFields />
     <SelectField v-model="format" label="Format" :options="FORMATS" />
     <div v-if="custom" class="pair">
-      <NumberField v-model="project.canvas.width" label="Breite" :min="128" :max="3840" :step="2" />
-      <NumberField v-model="project.canvas.height" label="Höhe" :min="128" :max="3840" :step="2" />
+      <NumberField v-model="project.canvas.width" label="Width" :min="128" :max="3840" :step="2" />
+      <NumberField v-model="project.canvas.height" label="Height" :min="128" :max="3840" :step="2" />
     </div>
-    <SelectField v-model="project.canvas.fps" label="Bilder pro Sekunde" :options="RATES" />
+    <SelectField v-model="project.canvas.fps" label="Frames per second" :options="RATES" />
   </div>
 </template>

@@ -83,13 +83,13 @@ class Studio:
         for name in ("cover_images_dir", "ttf_fonts_dir"):
             value = getattr(body, name).strip()
             if value and not (base / value).is_dir():
-                raise ProjectError(f"Ordner nicht gefunden: {value}")
+                raise ProjectError(f"Folder not found: {value}")
         for name in ("ffmpeg", "ffprobe"):
             value = getattr(body, name).strip()
             if is_network_path(value):
-                raise ProjectError(f"Programme von Netzlaufwerken sind nicht erlaubt: {value}")
+                raise ProjectError(f"Programs on network drives are not allowed: {value}")
             if value and not (base / value).is_file():
-                raise ProjectError(f"Programm nicht gefunden: {value}")
+                raise ProjectError(f"Program not found: {value}")
         data = self._read()
         for name, value in body.model_dump().items():
             value = value.strip() if isinstance(value, str) else value

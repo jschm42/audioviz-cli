@@ -19,7 +19,7 @@ const choose = (event: Event) => {
 
 <template>
   <select v-if="names.length" :disabled="disabled" :aria-label="label" @change="choose">
-    <option value="">Aus dem eingestellten Ordner …</option>
+    <option value="">From the folder in the settings …</option>
     <option v-for="name in names" :key="name">{{ name }}</option>
   </select>
 </template>

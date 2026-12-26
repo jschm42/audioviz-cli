@@ -137,13 +137,13 @@ async function openVideo(url: string, path: string): Promise<Video> {
   const input = new Input({ source: new UrlSource(new URL(url, location.origin)), formats: ALL_FORMATS });
   try {
     const track = await input.getPrimaryVideoTrack().catch(() => null);
-    if (!track) throw new Error(`„${name}“ enthält kein lesbares Video.`);
+    if (!track) throw new Error(`“${name}” contains no readable video.`);
     if (!(await track.canDecode())) {
-      throw new Error(`Dieser Browser kann „${name}“ nicht abspielen (${await track.getCodec() ?? 'unbekannter Codec'}). MP4 mit H.264 geht immer.`);
+      throw new Error(`This browser cannot play “${name}” (${await track.getCodec() ?? 'unknown codec'}). MP4 with H.264 always works.`);
     }
     const first = await track.getFirstTimestamp();
     const duration = (await track.computeDuration()) - first;
-    if (!(duration > 0)) throw new Error(`„${name}“ enthält kein lesbares Video.`);
+    if (!(duration > 0)) throw new Error(`“${name}” contains no readable video.`);
     return { input, track, first, duration, width: await track.getDisplayWidth(), height: await track.getDisplayHeight() };
   } catch (error) {
     input.dispose();
@@ -160,7 +160,7 @@ function pictureSource(url: string, path: string): Source {
     bitmap = loaded;
     Object.assign(layer, { texture: pictureTexture(loaded), width: loaded.width, height: loaded.height });
   }, () => {
-    throw new Error(`Das Bild „${path.replace('assets/', '')}“ ist nicht lesbar.`);
+    throw new Error(`The picture “${path.replace('assets/', '')}” is not readable.`);
   });
   return {
     layer,

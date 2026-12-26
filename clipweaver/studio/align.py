@@ -176,7 +176,7 @@ def align(text: str, heard: list[Heard], duration: float, offset: float = 0) -> 
     lines = [rows[place] for place in places]
     starts, ends = _line_starts(lines, heard, duration)
     if lines and not any(start is not None for start in starts):
-        raise ValueError("Der Text passt nicht zu dem, was im Song zu hören ist.")
+        raise ValueError("The text does not match what is heard in the song.")
     times = _fill_gaps(lines, starts, ends, duration)
     latest = duration - _MIN_STEP * len(times)
     previous = -_MIN_STEP

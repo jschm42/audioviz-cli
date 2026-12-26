@@ -72,7 +72,7 @@ class Media:
             result = _run(command)
             if result.returncode != 0:
                 tail = "\n".join(result.stderr.strip().splitlines()[-4:])
-                raise ProjectError(f"Mastering fehlgeschlagen: {tail}")
+                raise ProjectError(f"Mastering failed: {tail}")
             before = validate_mastered_audio(config, audio, self.ffmpeg)
             after = validate_mastered_audio(config, wav, self.ffmpeg)
             report = {"wav": f"cache/{wav.name}", "mp3": f"cache/{mp3.name}"}
@@ -98,7 +98,7 @@ def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
             command, capture_output=True, text=True, errors="replace", check=False
         )
     except FileNotFoundError as exc:
-        raise ProjectError(f"FFmpeg nicht gefunden: {command[0]}") from exc
+        raise ProjectError(f"FFmpeg not found: {command[0]}") from exc
 
 
 def build_mux_command(

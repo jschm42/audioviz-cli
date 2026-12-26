@@ -38,22 +38,22 @@ const save = () => run(async () => {
 
 <template>
   <main class="page-narrow">
-    <h1>Einstellungen</h1>
+    <h1>Settings</h1>
     <form v-if="settings && values" class="stack" @submit.prevent="save" @input="saved = false">
-      <h2>Ordner und Programme</h2>
-      <p v-if="settings.rootIsFixed" class="note">Die Projekte liegen in {{ settings.projectsRoot }}. Das wurde beim Start mit --projects festgelegt.</p>
-      <TextField v-else v-model="values.project_root_dir" label="Projektordner" :hint="`Zurzeit ${settings.projectsRoot}`" />
-      <TextField v-model="values.cover_images_dir" label="Ordner mit Bildern und Videos" hint="Sie stehen in jedem Projekt als Hintergrund zur Auswahl." />
-      <TextField v-model="values.ttf_fonts_dir" label="Ordner mit Schriften" hint="Seine Schriften stehen in jedem Projekt zur Auswahl." />
-      <TextField v-model="values.ffmpeg" label="FFmpeg" placeholder="ffmpeg" hint="Leer lassen, wenn FFmpeg im Suchpfad liegt." />
+      <h2>Folders and programs</h2>
+      <p v-if="settings.rootIsFixed" class="note">The projects are in {{ settings.projectsRoot }}. This was set at the start with --projects.</p>
+      <TextField v-else v-model="values.project_root_dir" label="Projects folder" :hint="`Currently ${settings.projectsRoot}`" />
+      <TextField v-model="values.cover_images_dir" label="Folder with pictures and videos" hint="Every project can use them as a background." />
+      <TextField v-model="values.ttf_fonts_dir" label="Folder with fonts" hint="Every project can use these fonts." />
+      <TextField v-model="values.ffmpeg" label="FFmpeg" placeholder="ffmpeg" hint="Leave empty if FFmpeg is on the search path." />
       <TextField v-model="values.ffprobe" label="FFprobe" placeholder="ffprobe" />
-      <ProblemText v-if="!settings.ffmpegFound" text="FFmpeg wurde nicht gefunden. Ohne FFmpeg gehen weder Analyse noch Export." />
-      <h2>Kostengrenze</h2>
-      <p class="note">Schlüssel und Anbieter stehen unter <a href="#/admin">Admin</a>.</p>
-      <NumberField v-model="values.studio_ai_limit_usd" label="Höchstens pro Monat für KI, in US-Dollar" :min="0" :max="10000" :step="0.5" />
+      <ProblemText v-if="!settings.ffmpegFound" text="FFmpeg was not found. Without it, neither analysis nor export works." />
+      <h2>Cost limit</h2>
+      <p class="note">You find keys and providers under <a href="#/admin">Admin</a>.</p>
+      <NumberField v-model="values.studio_ai_limit_usd" label="At most per month for AI, in US dollars" :min="0" :max="10000" :step="0.5" />
       <div class="actions">
-        <button class="btn-primary" :disabled="busy">Einstellungen speichern</button>
-        <span v-if="saved" class="min-w-0 wrap-anywhere" role="status">Gespeichert in {{ settings.configPath }}</span>
+        <button class="btn-primary" :disabled="busy">Save settings</button>
+        <span v-if="saved" class="min-w-0 wrap-anywhere" role="status">Saved in {{ settings.configPath }}</span>
       </div>
     </form>
     <ProblemText :text="problem" />

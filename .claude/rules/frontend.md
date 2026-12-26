@@ -23,7 +23,7 @@ Vue 3, TypeScript, Tailwind CSS 4, Vite. There is no router and no store library
 - Colors, breakpoints (`tablet`, `wide`) and shared utilities (`stack`, `pair`, `actions`, `btn`, `btn-primary`, `note`) are in `src/style.css`. Use the names, never a hex color in a component.
 - Plain elements are already styled there. Use the components in `app/fields/` for controls with a label.
 - Every control has a label, state is announced with `role="status"` or `role="alert"`, and everything works with the keyboard.
-- Texts are in German, address the user with "du" and say what to do next.
+- Texts are in simple English, address the user with "you" and say what to do next. Format numbers and dates with the locale `en`.
 
 ## TypeScript
 

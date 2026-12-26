@@ -18,7 +18,7 @@ const importFiles = (files: File[]) => run(async () => {
     try {
       await api.post('/api/effects', JSON.parse(await file.text()));
     } catch (error) {
-      failed.push(`${file.name}: ${error instanceof SyntaxError ? 'Das ist kein gültiges JSON.' : messageOf(error)}`);
+      failed.push(`${file.name}: ${error instanceof SyntaxError ? 'This is not valid JSON.' : messageOf(error)}`);
     }
   }
   await load();
@@ -30,7 +30,7 @@ const exportFile = (entry: LibraryEntry) => {
   URL.revokeObjectURL(url);
 };
 const remove = ({ effect }: LibraryEntry) => {
-  if (!confirm(`„${effect.name}“ löschen? Projekte, die ihn verwenden, behalten ihn.`)) return;
+  if (!confirm(`Delete “${effect.name}”? Projects that use it keep it.`)) return;
   run(async () => {
     await api.remove(`/api/effects/${effect.id}`);
     await load();
@@ -41,22 +41,22 @@ const remove = ({ effect }: LibraryEntry) => {
 <template>
   <main class="page">
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1>Effekte</h1>
-      <FileButton label="Effektdateien laden" accept=".json" multiple :disabled="busy" @files="importFiles" />
+      <h1>Effects</h1>
+      <FileButton label="Load effect files" accept=".json" multiple :disabled="busy" @files="importFiles" />
     </div>
     <ProblemText :text="problem" />
     <p v-if="entries?.length === 0" class="max-w-[60ch] text-quiet">
-      Noch keine eigenen Effekte. Sie entstehen im Projekt unter „Effekt mit KI“ und stehen danach allen Projekten zur Verfügung.
+      No effects of your own yet. Create them in a project under “Effect by AI”, then every project can use them.
     </p>
     <ul class="cards">
       <li v-for="entry in entries" :key="entry.effect.id" class="grid min-w-0 content-start gap-1.5">
         <div class="cover"><EffectCover :effect="entry.effect" :thumbnail="entry.thumbnail" /></div>
         <strong class="text-[1.1rem] font-semibold wrap-anywhere">{{ entry.effect.name }}</strong>
-        <details v-if="entry.prompt"><summary>Beschreibung</summary><p>{{ entry.prompt }}</p><p v-if="entry.comment">{{ entry.comment }}</p></details>
+        <details v-if="entry.prompt"><summary>Description</summary><p>{{ entry.prompt }}</p><p v-if="entry.comment">{{ entry.comment }}</p></details>
         <small v-if="entry.cost > 0">{{ dollars(entry.cost) }}</small>
         <div class="actions mt-1">
-          <button @click="exportFile(entry)">Als Datei sichern</button>
-          <button :disabled="busy" @click="remove(entry)">Löschen</button>
+          <button @click="exportFile(entry)">Save as file</button>
+          <button :disabled="busy" @click="remove(entry)">Delete</button>
         </div>
       </li>
     </ul>
