@@ -111,11 +111,11 @@ def base_app() -> FastAPI:
 
     @app.middleware("http")
     async def only_local(request: Request, call_next):
-        # Stops other websites from reaching this server (CSRF, DNS rebinding).
+        # Stops other websites from reaching this server (CSRF, DNS rebinding), also those
+        # that another program serves on this computer: the settings name programs to run.
         origin = request.headers.get("origin")
-        if not _is_local(request.headers.get("host", "")) or (
-            origin is not None and not _is_local(urlsplit(origin).netloc)
-        ):
+        host = request.headers.get("host", "")
+        if not _is_local(host) or origin not in (None, f"http://{host}"):
             return JSONResponse({"detail": "Only local access is allowed"}, status_code=403)
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"

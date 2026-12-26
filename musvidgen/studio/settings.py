@@ -18,7 +18,7 @@ from musvidgen.studio.ai import MODEL
 from musvidgen.studio.budget import Budget
 from musvidgen.studio.library import LIBRARY_DIR, EffectLibrary
 from musvidgen.studio.media import Media
-from musvidgen.studio.projects import ProjectError, ProjectStore, write_json
+from musvidgen.studio.projects import ProjectError, ProjectStore, is_network_path, write_json
 
 LIMIT_KEY = "studio_ai_limit_usd"
 DEFAULT_LIMIT = 10.0
@@ -88,6 +88,8 @@ class Studio:
                 raise ProjectError(f"Ordner nicht gefunden: {value}")
         for name in ("ffmpeg", "ffprobe"):
             value = getattr(body, name).strip()
+            if is_network_path(value):
+                raise ProjectError(f"Programme von Netzlaufwerken sind nicht erlaubt: {value}")
             if value and not (base / value).is_file():
                 raise ProjectError(f"Programm nicht gefunden: {value}")
         data = self._read()

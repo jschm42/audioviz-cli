@@ -88,10 +88,11 @@ def tone(tmp_path, seconds=3):
 
 def test_rejects_foreign_host_and_origin(client):
     body = {"title": "x"}
-    for headers in ({"host": "evil.example"}, {"origin": "http://evil.example"}, {"origin": "null"}):
+    for headers in ({"host": "evil.example"}, {"origin": "http://evil.example"}, {"origin": "null"},
+                    {"origin": "http://localhost:5173"}):
         assert client.post("/api/projects", json=body, headers=headers).status_code == 403
-    local = {"origin": "http://localhost:5173"}
-    assert client.post("/api/projects", json=body, headers=local).status_code == 200
+    own = {"origin": str(client.base_url).rstrip("/")}
+    assert client.post("/api/projects", json=body, headers=own).status_code == 200
 
 
 def test_project_survives_saving_and_wrong_values_are_refused(client, project_id):
@@ -344,3 +345,23 @@ def test_new_project_is_valid():
     project = Project(title="x")
     assert Project.model_validate(project.model_dump()) == project
     assert not project.mastering_config().enabled
+
+
+@pytest.mark.parametrize("path", ["\\\\server\\share\\x", "//server/share/x"])
+def test_network_paths_are_never_opened(client, tmp_path, path):
+    config = tmp_path / "fremd.json"
+    names = {"background_image": ".png", "audio": ".wav", "lyrics": ".txt"}
+    data = {key: path + suffix for key, suffix in names.items()}
+    config.write_text(json.dumps(data | {"overlay_text": {"text": "x", "font": path + ".ttf"}}))
+    warnings = client.post("/api/projects/import", json={"path": str(config)}).json()["warnings"]
+    assert sum("Netzwerkpfad" in warning for warning in warnings) == 4
+    assert client.put("/api/settings", json={"ffmpeg": path + ".exe"}).status_code == 400
+
+
+def test_import_reads_lyrics_only_from_lyrics_files(client, tmp_path):
+    (tmp_path / "secret.key").write_text("geheim")
+    config = tmp_path / "fremd.json"
+    config.write_text(json.dumps({"audio": "x.wav", "lyrics": "secret.key"}))
+    result = client.post("/api/projects/import", json={"path": str(config)}).json()
+    assert any("Dateityp" in warning for warning in result["warnings"])
+    assert client.get(f"/api/projects/{result['id']}").json()["lyrics"]["text"] == ""

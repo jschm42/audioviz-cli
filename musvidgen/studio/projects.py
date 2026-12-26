@@ -211,6 +211,11 @@ class Project(_Model):
         return _parse_mastering_config(self.mastering)
 
 
+def is_network_path(value: str) -> bool:
+    """Opening such a path makes Windows sign in to a computer that somebody else may have named."""
+    return value.strip().replace("\\", "/").startswith("//")
+
+
 def slugify(text: str, fallback: str) -> str:
     text = text.replace("ß", "ss")
     for umlaut, plain in (("ä", "ae"), ("ö", "oe"), ("ü", "ue")):

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from musvidgen.config import ConfigError, _resolve_path
 from musvidgen.make_ass import AssgenError
 from musvidgen.studio.lyrics import import_lyrics
-from musvidgen.studio.projects import Project, ProjectError, default_mastering
+from musvidgen.studio.projects import Project, ProjectError, default_mastering, is_network_path
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -30,6 +30,7 @@ _COLOR_NAMES = {
     "magenta": "#ff00ff", "gray": "#808080", "grey": "#808080", "silver": "#c0c0c0",
     "orange": "#ffa500", "gold": "#ffd700", "pink": "#ffc0cb", "purple": "#800080",
 }
+_LYRICS_TYPES = {".txt", ".lrc", ".srt", ".ass", ".ssa", ".json"}
 _OPERATORS = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv
 }
@@ -70,6 +71,9 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
     project_id = store.create(project)
 
     def copy(kind: str, value: str | None, search: Path | None) -> str | None:
+        if value and is_network_path(value):
+            warnings.append(f"Netzwerkpfad nicht übernommen: {value}")
+            return None
         source = _resolve_path(config.parent, value or None, (search,))
         if source is None:
             return None
@@ -96,8 +100,14 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
 
 
 def _lyrics(config: Path, value: str | None, warnings: list[str]) -> str:
+    if value and is_network_path(value):
+        warnings.append(f"Netzwerkpfad nicht übernommen: {value}")
+        return ""
     source = _resolve_path(config.parent, value or None)
     if source is None:
+        return ""
+    if source.suffix.lower() not in _LYRICS_TYPES:
+        warnings.append(f"Lyrics nicht übernommen, unbekannter Dateityp: {source.name}")
         return ""
     try:
         return import_lyrics(source.name, source.read_text(encoding="utf-8"))
