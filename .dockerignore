@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!poetry.lock
+!clipweaver
+!frontend
+**/__pycache__
+**/.env*
+clipweaver/studio/static
+frontend/node_modules

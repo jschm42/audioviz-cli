@@ -582,7 +582,9 @@ def _add_ai_routes(app: FastAPI, studio: Studio) -> None:
         return ask(session, "review", lambda writer: writer.review(body.stills, body.findings))
 
 
-def run_studio(studio: Studio, port: int = 8765, open_browser: bool = True) -> None:
+def run_studio(
+    studio: Studio, port: int = 8765, open_browser: bool = True, host: str = "127.0.0.1"
+) -> None:
     url = f"http://127.0.0.1:{port}/"
     if not STATIC_DIR.is_dir():
         print("Frontend is not built. Run: cd frontend && npm install && npm run build")
@@ -591,6 +593,6 @@ def run_studio(studio: Studio, port: int = 8765, open_browser: bool = True) -> N
     if open_browser and STATIC_DIR.is_dir():
         threading.Timer(1.0, webbrowser.open, [url]).start()
     try:
-        uvicorn.run(create_app(studio, work_dir), host="127.0.0.1", port=port, log_level="warning")
+        uvicorn.run(create_app(studio, work_dir), host=host, port=port, log_level="warning")
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)

@@ -1,0 +1,35 @@
+# Creates or updates the Docker container of the studio.
+param([Parameter(Mandatory)][ValidateSet('create', 'update')][string]$Command)
+
+function Invoke-Checked([string]$Program) {
+    & $Program @args
+    if ($LASTEXITCODE -ne 0) { throw "$Program $args failed" }
+}
+
+$ErrorActionPreference = 'Stop'
+$oldDataDir = $env:CLIPWEAVER_DATA_DIR
+Push-Location (Split-Path $PSScriptRoot)
+try {
+    if ($Command -eq 'update') { Invoke-Checked git pull --ff-only }
+
+    # Like the studio itself: a data folder with the old name stays in use.
+    $isSet = $env:CLIPWEAVER_DATA_DIR -or
+        ((Test-Path .env) -and (Select-String -Path .env -Pattern '^ *CLIPWEAVER_DATA_DIR=.' -Quiet))
+    if (-not $isSet -and (Test-Path "$HOME\.musvidgen") -and -not (Test-Path "$HOME\.clipweaver")) {
+        $env:CLIPWEAVER_DATA_DIR = "$HOME\.musvidgen"
+    }
+
+    $studio = (Invoke-Checked docker compose config --format json | Out-String | ConvertFrom-Json).services.studio
+    $dataDir = $studio.volumes[0].source
+    New-Item -ItemType Directory -Force $dataDir | Out-Null
+
+    if ($Command -eq 'update') { Invoke-Checked docker compose build --pull }
+    else { Invoke-Checked docker compose build }
+    Invoke-Checked docker compose up -d
+    Write-Host "Studio: http://127.0.0.1:$($studio.environment.CLIPWEAVER_PORT)/"
+    Write-Host "Data: $dataDir"
+}
+finally {
+    $env:CLIPWEAVER_DATA_DIR = $oldDataDir
+    Pop-Location
+}

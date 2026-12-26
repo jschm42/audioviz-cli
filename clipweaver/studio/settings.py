@@ -1,4 +1,4 @@
-"""The studio's global settings; shares ~/.clipweaver/config.json with the command line."""
+"""The studio's global settings; shares config.json in the data folder with the command line."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from clipweaver.app_config import _default_config_path, home_dir, load_app_config
+from clipweaver.app_config import _default_config_path, default_projects_dir, load_app_config
 from clipweaver.studio.budget import Budget
 from clipweaver.studio.library import LIBRARY_DIR, EffectLibrary
 from clipweaver.studio.listen import Listener
@@ -50,7 +50,7 @@ class Studio:
     def reload(self) -> None:
         self.app_config = load_app_config(self.config_path if self.config_path.exists() else None)
         root = self._fixed_root or self.app_config.project_root_dir
-        root = root or home_dir("clipweaver-projects", "musvidgen-projects")
+        root = root or default_projects_dir()
         self.store = ProjectStore(root.resolve())
         self.library = EffectLibrary(self.store.root)
         self.profiles = MasteringProfiles(self.store.root)

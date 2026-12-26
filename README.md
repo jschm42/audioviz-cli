@@ -111,11 +111,23 @@ More about projects, lyrics, backgrounds and effects: [The studio in detail](doc
 
 ### Studio
 
-Install and start it as shown in [Try it](#-try-it). Projects are stored in `~/clipweaver-projects`, unless you choose another folder:
+Install and start it as shown in [Try it](#-try-it). Settings, API keys and projects are stored in `~/.clipweaver`. To change the folder or the port, copy `.env.example` to `.env` and edit it:
+
+```ini
+CLIPWEAVER_PORT=8765
+CLIPWEAVER_DATA_DIR=/path/to/data
+```
+
+### Studio with Docker
+
+This needs only Docker with Compose, and uses the same `.env`:
 
 ```bash
-poetry run clipweaver studio --projects /path/to/projects
+sh scripts/docker.sh create    # Windows: powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 create
+sh scripts/docker.sh update    # pulls the latest version and rebuilds the container
 ```
+
+The studio then runs at `http://127.0.0.1:8765`. Details: [Docker](docs/studio.md#docker).
 
 ### Command line only
 
@@ -154,7 +166,7 @@ Put `poetry run` in front of the commands, or activate the environment first (`p
 | `clipweaver lyrics song.mp3 lyrics.txt lyrics.ass` | Creates an ASS subtitle file |
 | `clipweaver studio` | Starts the browser studio |
 
-ClipWeaver used to be called `musvidgen`. The old command still works, and an existing `~/.musvidgen` or `~/musvidgen-projects` folder stays in use.
+ClipWeaver used to be called `musvidgen`. The old command still works, and existing `~/.musvidgen`, `~/musvidgen-projects` and `~/clipweaver-projects` folders stay in use, unless you set `CLIPWEAVER_DATA_DIR`.
 
 - **Batch template:** `audio` can be left out. The video is named after the WAV file, and `{filename}` in `overlay_text.text` is replaced with that name.
 - **Mastering config:** `master` and `master-batch` accept `--config`, either a project file with a `mastering` block or a file with just that block.

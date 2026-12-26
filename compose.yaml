@@ -1,0 +1,21 @@
+# Reads CLIPWEAVER_PORT and CLIPWEAVER_DATA_DIR from .env, see .env.example.
+name: clipweaver
+services:
+  studio:
+    build: .
+    image: clipweaver
+    container_name: clipweaver
+    init: true
+    restart: unless-stopped
+    user: "${CLIPWEAVER_USER:-1000:1000}"
+    environment:
+      CLIPWEAVER_PORT: "${CLIPWEAVER_PORT:-8765}"
+    ports:
+      # Only reachable from this computer, because the studio has no login.
+      - "127.0.0.1:${CLIPWEAVER_PORT:-8765}:${CLIPWEAVER_PORT:-8765}"
+    volumes:
+      - type: bind
+        source: "${CLIPWEAVER_DATA_DIR:-~/.clipweaver}"
+        target: /data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1420,10 +1420,9 @@ dev = ["pre-commit", "pytest-asyncio", "tox"]
 name = "python-dotenv"
 version = "1.2.5"
 description = "Read key-value pairs from a .env file and set them as environment variables"
-optional = true
+optional = false
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "extra == \"studio\""
 files = [
     {file = "python_dotenv-1.2.5-py3-none-any.whl", hash = "sha256:073c49d7fb901a4825ab4a42bb8c4b18e1a13b7b920344888a6f40dc1f9ae300"},
     {file = "python_dotenv-1.2.5.tar.gz", hash = "sha256:1167a9181eac99aaee333b23145ef2c9c4f616bb079738aa7f4ccd2bbcaac245"},
@@ -1871,9 +1870,9 @@ standard = ["httptools (>=0.8.0)", "python-dotenv (>=0.13)", "pyyaml (>=5.1)", "
 
 [extras]
 lyrics = ["faster-whisper"]
-studio = ["anthropic", "fastapi", "jsonschema", "numpy", "openai", "python-dotenv", "uvicorn"]
+studio = ["anthropic", "fastapi", "jsonschema", "numpy", "openai", "uvicorn"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<4.0"
-content-hash = "8706a35fe7cc9c20b69647b11190e818031d41f834b723345a3750a54f6358b1"
+content-hash = "7d0f189500e04a164ed34a333aaedc79062137001b873e004b0190b9a34bf47c"
