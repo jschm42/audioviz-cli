@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KI-Shader-Test</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      body main { display: block; padding: 20px; }
+      header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+      #styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 24px; }
+      h2 { margin: 0; font-size: 1rem; }
+      article p { margin: 4px 0; overflow-wrap: anywhere; }
+      .stills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0; }
+      .stills img { width: 100%; display: block; }
+      .note { color: #9aa3b2; font-size: 0.85rem; }
+      .bad, .error { color: var(--alarm); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>KI-Shader-Test</h1>
+        <button id="start" class="primary" disabled>Test starten</button>
+        <p id="status" role="status">Song wird analysiert …</p>
+      </header>
+      <section id="styles"></section>
+    </main>
+    <script type="module" src="/src/shader-test.ts"></script>
+  </body>
+</html>

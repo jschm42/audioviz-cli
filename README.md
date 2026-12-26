@@ -20,40 +20,29 @@ https://github.com/user-attachments/assets/89d1d8e4-15a1-4c4d-9c7d-4c8e4c8e4c8e
 
 ## Installation
 
-Create a virtual environment and install the package in editable mode:
+Install [Poetry](https://python-poetry.org/docs/#installation) 2, then:
 
 ```bash
-python -m venv .venv
+poetry install                # command line only
+poetry install --all-extras   # command line and browser studio
 ```
 
-Activate the environment:
-
-```bash
-# Windows (PowerShell)
-.venv\Scripts\Activate.ps1
-
-# macOS/Linux
-source .venv/bin/activate
-```
-
-Install the project:
-
-```bash
-pip install -e .
-```
+Poetry creates the virtual environment itself. Put `poetry run` in front of the commands in
+this document, for example `poetry run musvidgen render examples/config.json`, or activate the
+environment first (`poetry env activate` prints the command for your shell).
 
 ## Linting
 
 This project uses [Ruff](https://github.com/astral-sh/ruff) for linting and code formatting. To run the linter:
 
 ```bash
-ruff check .
+poetry run ruff check .
 ```
 
 To automatically fix linting issues:
 
 ```bash
-ruff check . --fix
+poetry run ruff check . --fix
 ```
 
 The linting configuration is defined in `pyproject.toml` and includes checks for:
@@ -67,14 +56,11 @@ The linting configuration is defined in `pyproject.toml` and includes checks for
 This project uses pytest for unit testing. To run the tests:
 
 ```bash
-# Install test dependencies
-pip install -e .[test]
-
 # Run all tests
-pytest
+poetry run pytest
 
 # Run tests with coverage
-pytest --cov=musvidgen
+poetry run pytest --cov=musvidgen
 ```
 
 Tests are located in the `tests/` directory and follow the naming convention `test_*.py`.
@@ -157,6 +143,67 @@ Then reference it from your project config:
   "lyrics": "lyrics.ass"
 }
 ```
+
+## Studio (experimental)
+
+Create music videos in the browser, without editing JSON: manage projects, set up every part of
+the video with a live preview, let Claude write new effects, master the song and export an MP4.
+The build needs Node.js. The studio was tested in Chrome.
+
+```bash
+poetry install --all-extras
+cd frontend && npm ci && npm run build && cd ..
+poetry run musvidgen studio
+```
+
+The studio only answers requests from your own computer.
+
+- **Projects** are folders with a `studio.json` and copies of all files they need. They are in
+  `project_root_dir`, else in `~/musvidgen-projects`; `--projects DIR` chooses another folder.
+  Changes are saved automatically. Deleted projects and effects are moved to `.trash` in that folder.
+- **Import**: the projects page turns a JSON config of the command line into a project and lists
+  what could not be taken over. The config itself is not changed.
+- **Lyrics** can be typed in, loaded (`.lrc`, `.txt`, `.srt`, `.ass`, aeneas `.json`) or timed by
+  pressing a button while the song plays. Lines are stored with their start time only: each
+  is shown until the next one starts, for at most 8 seconds.
+- **Export** writes H.264 MP4 files to `exports/` in the project. Keep the tab in the
+  foreground meanwhile.
+
+The studio renders with its own WebGL renderer, so an imported config looks similar but not
+identical to the FFmpeg video.
+
+### Effects by Claude
+
+Describe a look, choose one to four variants, and Claude writes the shaders. Each one is compiled
+and measured with your song; errors go back to Claude for up to two corrections. Working effects
+are saved to your library and can be used in every project.
+
+This makes paid Claude API calls. Sign in, or store an API key on the settings page (it is saved
+unencrypted next to the global config):
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+A monthly limit applies, 10 dollars unless you change it in the settings. Your description, the
+shader and, if you want Claude to check the result, three pictures of it are sent. The pictures
+show a drawn test image unless you choose your own background. The song is never sent.
+
+### AI effect test
+
+Lets Claude write effects for 20 styles and measures how many work, how many corrections they
+need and what they cost. This makes paid Claude API calls.
+
+```bash
+poetry run python -m musvidgen.studio.shader_test /path/to/song.wav --max-cost 6
+```
+
+Results go to `shader-test/` (report, pictures, effects). An interrupted test continues there
+on the next start. To use the effects, load the files from `shader-test/effects` on the Effekte page.
+
+### Frontend development
+
+Run `npm run dev` in `frontend/` next to the studio server.
 
 ## Global Configuration
 

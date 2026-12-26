@@ -117,7 +117,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional aeneas map.json file with timings",
     )
 
+    studio = subparsers.add_parser("studio", help="Open the browser studio")
+    studio.add_argument(
+        "--projects",
+        type=Path,
+        help="Folder with the studio projects (default: project_root_dir from the config)",
+    )
+    studio.add_argument("--port", type=int, default=8765)
+    studio.add_argument("--no-browser", action="store_true", help="Do not open a browser")
+
     return parser
+
+
+def _run_studio(args: argparse.Namespace) -> None:
+    try:
+        from musvidgen.studio.server import run_studio
+        from musvidgen.studio.settings import Studio
+    except ModuleNotFoundError as exc:
+        raise ConfigError(
+            f"The studio needs extra packages ({exc.name}). Run: poetry install --extras studio"
+        ) from exc
+    studio = Studio(args.app_config, args.projects)
+    run_studio(studio, port=args.port, open_browser=not args.no_browser)
 
 
 def main() -> None:
@@ -179,6 +200,8 @@ def main() -> None:
                 mastering_config=args.mastering_config,
                 validate=args.validate,
             )
+        elif args.command == "studio":
+            _run_studio(args)
     except (AssgenError, ConfigError, RunnerError, TimelineError) as exc:
         parser.error(str(exc))
 

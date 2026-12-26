@@ -18,8 +18,10 @@ class TestAppConfig:
         assert config.ttf_fonts_dir is None
         assert config.project_root_dir is None
 
-    def test_load_default_config_no_file(self):
+    def test_load_default_config_no_file(self, tmp_path, monkeypatch):
         """Test loading config when no default file exists."""
+        # Otherwise the test would read the real config of whoever runs it.
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
         # This should return a default config when no file exists
         config = load_app_config(None)
         assert isinstance(config, AppConfig)

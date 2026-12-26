@@ -201,14 +201,13 @@ def estimate_line_weight(line: str) -> float:
     return length * punct_bonus
 
 
-def make_dialogues(
+def schedule_lines(
     sections,
     total_duration,
     min_line_sec=1.4,
     section_gap_sec=0.30,
-    center_x=960,
-    center_y=540,
-):
+) -> list[tuple[float, float, str]]:
+    """Spreads lines without timestamps over the song; returns (start, end, line)."""
     # Flatten lines with multipliers
     items = []
     for sec_name, lines in sections:
@@ -246,7 +245,7 @@ def make_dialogues(
 
     durations = [mins[i] + extras[i] for i in range(n)]
 
-    dialogues = []
+    schedule = []
     t = 0.0
     current_section = items[0][0]
 
@@ -259,6 +258,23 @@ def make_dialogues(
         end = t + dur
         t = end
 
+        schedule.append((start, end, line))
+
+    return schedule
+
+
+def make_dialogues(
+    sections,
+    total_duration,
+    min_line_sec=1.4,
+    section_gap_sec=0.30,
+    center_x=960,
+    center_y=540,
+):
+    dialogues = []
+    for start, end, line in schedule_lines(
+        sections, total_duration, min_line_sec, section_gap_sec
+    ):
         safe = line.replace("{", r"\{").replace("}", r"\}")
         # Centered, wrapped text
         override = rf"{{\an5\pos({center_x},{center_y})}}"

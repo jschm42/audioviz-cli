@@ -1,0 +1,483 @@
+"""Local HTTP server for the studio: projects, media, exports and settings."""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+import threading
+import uuid
+import webbrowser
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
+
+import anthropic
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from musvidgen.make_ass import AssgenError
+from musvidgen.studio.ai import MODEL, AiError, EffectWriter, call_cost, propose_directions
+from musvidgen.studio.analysis import AnalysisError
+from musvidgen.studio.budget import BudgetError
+from musvidgen.studio.legacy import find_configs, import_config
+from musvidgen.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
+from musvidgen.studio.lyrics import import_lyrics, timed_lines
+from musvidgen.studio.media import song_info
+from musvidgen.studio.projects import (
+    FILE_TYPES,
+    Effect,
+    Project,
+    ProjectError,
+    slugify,
+    unused_path,
+)
+from musvidgen.studio.settings import AccessError, SettingsBody, Studio
+
+if TYPE_CHECKING:
+    from musvidgen.studio.analysis import Analysis
+
+STATIC_DIR = Path(__file__).parent / "static"
+LOCAL_HOSTS = {"127.0.0.1", "localhost"}
+MAX_CHUNK_BYTES = 64 * 1024 * 1024
+ALLOWED_FPS = (24, 25, 30, 50, 60)
+MAX_SESSIONS = 100
+# 424 tells the browser that Claude answered, but not usably.
+ERROR_CODES: dict[type[Exception], int] = {
+    ProjectError: 400,
+    AssgenError: 400,
+    AnalysisError: 400,
+    BudgetError: 402,
+    AccessError: 409,
+    AiError: 424,
+}
+
+
+class NewProject(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class ImportBody(BaseModel):
+    path: str
+
+
+class LibraryFile(BaseModel):
+    kind: str
+    name: str
+
+
+class LyricsBody(BaseModel):
+    text: str = Field(max_length=100_000)
+    duration: float = Field(gt=0)
+
+
+class LyricsFile(BaseModel):
+    name: str
+    content: str
+
+
+class KeyBody(BaseModel):
+    key: str = Field(min_length=10, max_length=500)
+
+
+class DirectionsBody(BaseModel):
+    wish: str = Field(min_length=3, max_length=4000)
+    count: int = Field(ge=2, le=4)
+
+
+class EffectBody(BaseModel):
+    wish: str = Field(min_length=3, max_length=6000)
+    effect: Effect | None = None  # set to change an existing effect
+
+
+class RepairBody(BaseModel):
+    error: str
+
+
+class ReviewBody(BaseModel):
+    stills: list[tuple[str, str]]  # caption, base64 JPEG
+    findings: list[str]
+
+
+def _is_local(netloc: str) -> bool:
+    return urlsplit(f"//{netloc}").hostname in LOCAL_HOSTS
+
+
+def base_app() -> FastAPI:
+    """An app that only answers this computer and turns known errors into messages."""
+    app = FastAPI(title="musvidgen studio", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware("http")
+    async def only_local(request: Request, call_next):
+        # Stops other websites from reaching this server (CSRF, DNS rebinding).
+        origin = request.headers.get("origin")
+        if not _is_local(request.headers.get("host", "")) or (
+            origin is not None and not _is_local(urlsplit(origin).netloc)
+        ):
+            return JSONResponse({"detail": "Only local access is allowed"}, status_code=403)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    for error, code in ERROR_CODES.items():
+        app.add_exception_handler(
+            error,
+            lambda _, exc, code=code: JSONResponse({"detail": str(exc)}, status_code=code),
+        )
+    app.add_exception_handler(
+        anthropic.APIError,
+        lambda _, exc: JSONResponse({"detail": f"Claude API: {exc.message}"}, status_code=502),
+    )
+    return app
+
+
+def add_static_files(app: FastAPI) -> None:
+    """Comes last, because it matches every path."""
+    if STATIC_DIR.is_dir():
+        app.mount("/", StaticFiles(directory=STATIC_DIR, html=True))
+
+
+def create_app(studio: Studio, work_dir: Path) -> FastAPI:
+    app = base_app()
+    _add_project_routes(app, studio)
+    _add_media_routes(app, studio)
+    _add_export_routes(app, studio, work_dir)
+    _add_lyrics_routes(app)
+    _add_settings_routes(app, studio)
+    _add_library_routes(app, studio)
+    _add_ai_routes(app, studio)
+    add_static_files(app)
+    return app
+
+
+def check_fps(fps: int) -> None:
+    if fps not in ALLOWED_FPS:
+        raise HTTPException(400, f"fps must be one of {ALLOWED_FPS}")
+
+
+def analysis_bytes(analysis: Analysis) -> Response:
+    data = analysis.frames.astype("<f4").tobytes()
+    return Response(data, media_type="application/octet-stream")
+
+
+async def _read_chunk(request: Request) -> bytes:
+    data = bytearray()
+    async for part in request.stream():
+        data += part
+        if len(data) > MAX_CHUNK_BYTES:
+            raise HTTPException(413, "Chunk too large")
+    return bytes(data)
+
+
+def _add_project_routes(app: FastAPI, studio: Studio) -> None:
+    @app.get("/api/projects")
+    def list_projects() -> list[dict]:
+        return studio.store.list()
+
+    @app.post("/api/projects")
+    def create_project(body: NewProject) -> dict:
+        return {"id": studio.store.create(Project(title=body.title))}
+
+    @app.get("/api/configs")
+    def list_configs() -> list[str]:
+        return find_configs(studio.store.root)
+
+    @app.post("/api/projects/import")
+    def import_project(body: ImportBody) -> dict:
+        path = Path(body.path.strip().strip('"'))
+        project_id, warnings = import_config(studio.store, path, studio.app_config)
+        return {"id": project_id, "warnings": warnings}
+
+    @app.get("/api/projects/{project_id}")
+    def get_project(project_id: str) -> Project:
+        return studio.store.load(project_id)
+
+    @app.put("/api/projects/{project_id}")
+    def save_project(project_id: str, project: Project) -> dict:
+        studio.store.save(project_id, project)
+        return {"saved": True}
+
+    @app.post("/api/projects/{project_id}/duplicate")
+    def duplicate_project(project_id: str) -> dict:
+        return {"id": studio.store.duplicate(project_id)}
+
+    @app.delete("/api/projects/{project_id}")
+    def delete_project(project_id: str) -> dict:
+        return {"movedTo": str(studio.store.trash(project_id))}
+
+
+def _add_media_routes(app: FastAPI, studio: Studio) -> None:
+    def song(project_id: str) -> tuple[Project, Path, Path]:
+        project = studio.store.load(project_id)
+        if project.audio is None:
+            raise ProjectError("Das Projekt hat noch keinen Song.")
+        cache = studio.store.folder(project_id) / "cache"
+        return project, studio.store.file(project_id, project.audio), cache
+
+    @app.get("/api/projects/{project_id}/files/{path:path}")
+    def get_file(project_id: str, path: str) -> FileResponse:
+        return FileResponse(studio.store.file(project_id, path))
+
+    @app.put("/api/projects/{project_id}/upload/{kind}")
+    async def upload(project_id: str, kind: str, name: str, request: Request) -> dict:
+        target = studio.store.new_asset(project_id, kind, name)
+        partial = target.with_name(f".{uuid.uuid4().hex}.partial")
+        try:
+            with partial.open("wb") as handle:
+                async for part in request.stream():
+                    handle.write(part)
+            if partial.stat().st_size == 0:
+                raise ProjectError(f"{name} ist leer.")
+            partial.rename(target)
+        finally:
+            partial.unlink(missing_ok=True)
+        return {"path": f"assets/{target.name}"}
+
+    def shared_folder(kind: str) -> Path | None:
+        config = studio.app_config
+        return {"background": config.cover_images_dir, "font": config.ttf_fonts_dir}.get(kind)
+
+    @app.get("/api/shared/{kind}")
+    def list_shared(kind: str) -> list[str]:
+        folder = shared_folder(kind)
+        if folder is None or not folder.is_dir():
+            return []
+        files = (file for file in folder.iterdir() if file.suffix.lower() in FILE_TYPES[kind])
+        return sorted((file.name for file in files), key=str.lower)
+
+    @app.post("/api/projects/{project_id}/shared")
+    def copy_shared(project_id: str, body: LibraryFile) -> dict:
+        if body.name not in list_shared(body.kind):
+            raise ProjectError(f"Datei nicht gefunden: {body.name}")
+        target = studio.store.new_asset(project_id, body.kind, body.name)
+        shutil.copy2(shared_folder(body.kind) / body.name, target)
+        return {"path": f"assets/{target.name}"}
+
+    @app.put("/api/projects/{project_id}/thumbnail")
+    async def save_thumbnail(project_id: str, request: Request) -> dict:
+        cache = studio.store.folder(project_id) / "cache"
+        cache.mkdir(exist_ok=True)
+        (cache / "thumbnail.jpg").write_bytes(await _read_chunk(request))
+        return {"saved": True}
+
+    @app.get("/api/projects/{project_id}/song")
+    def get_song(project_id: str, fps: int = 30) -> dict:
+        check_fps(fps)
+        _, audio, cache = song(project_id)
+        return song_info(studio.media.analysis(audio, fps, cache))
+
+    @app.get("/api/projects/{project_id}/analysis")
+    def get_analysis(project_id: str, fps: int = 30) -> Response:
+        check_fps(fps)
+        _, audio, cache = song(project_id)
+        return analysis_bytes(studio.media.analysis(audio, fps, cache))
+
+    @app.post("/api/projects/{project_id}/master")
+    def master(project_id: str) -> dict:
+        project, audio, cache = song(project_id)
+        return studio.media.master(project, audio, cache)
+
+
+def _add_export_routes(app: FastAPI, studio: Studio, work_dir: Path) -> None:
+    exports: dict[str, tuple[Path, str]] = {}  # export id -> video without sound, project id
+
+    def running(export_id: str) -> tuple[Path, str]:
+        if export_id not in exports:
+            raise HTTPException(404, "Unknown export")
+        return exports[export_id]
+
+    @app.get("/api/projects/{project_id}/exports")
+    def list_exports(project_id: str) -> list[dict]:
+        files = list((studio.store.folder(project_id) / "exports").glob("[!.]*.mp4"))
+        files.sort(key=lambda file: file.stat().st_mtime, reverse=True)
+        return [
+            {"name": f.name, "path": str(f), "bytes": f.stat().st_size, "created": f.stat().st_mtime}
+            for f in files
+        ]
+
+    @app.delete("/api/projects/{project_id}/exports/{name}")
+    def delete_export(project_id: str, name: str) -> dict:
+        try:
+            studio.store.file(project_id, f"exports/{name}").unlink()
+        except OSError as exc:
+            raise ProjectError(f"{name} wird gerade benutzt.") from exc
+        return {"deleted": True}
+
+    @app.post("/api/projects/{project_id}/exports")
+    def start_export(project_id: str) -> dict:
+        if studio.store.load(project_id).audio is None:
+            raise ProjectError("Das Projekt hat noch keinen Song.")
+        export_id = uuid.uuid4().hex
+        path = work_dir / f"{export_id}.mp4"
+        path.touch()
+        exports[export_id] = (path, project_id)
+        return {"id": export_id}
+
+    @app.put("/api/exports/{export_id}/chunk")
+    async def put_chunk(export_id: str, position: int, request: Request) -> dict:
+        path, _ = running(export_id)
+        # Chunks arrive in order; only already written bytes may be patched.
+        if not 0 <= position <= path.stat().st_size:
+            raise HTTPException(400, "Chunk position leaves a gap")
+        data = await _read_chunk(request)
+        with path.open("r+b") as handle:
+            handle.seek(position)
+            handle.write(data)
+        return {"written": len(data)}
+
+    @app.post("/api/exports/{export_id}/finish")
+    def finish_export(export_id: str) -> dict:
+        video, project_id = running(export_id)
+        try:
+            project = studio.store.load(project_id)
+            folder = studio.store.folder(project_id)
+            audio = studio.store.file(project_id, project.audio)
+            if project.mastering_config().enabled:
+                audio = folder / studio.media.master(project, audio, folder / "cache")["wav"]
+            name = slugify(project.export.filename or project.title, "video")
+            (folder / "exports").mkdir(exist_ok=True)
+            output = unused_path(folder / "exports" / f"{name}.mp4")
+            studio.media.mux(video, audio, output, project.export.audio_kbps)
+        finally:
+            video.unlink(missing_ok=True)
+            exports.pop(export_id, None)
+        return {"name": output.name, "path": str(output), "bytes": output.stat().st_size}
+
+    @app.delete("/api/exports/{export_id}")
+    def cancel_export(export_id: str) -> dict:
+        path, _ = running(export_id)
+        path.unlink(missing_ok=True)
+        exports.pop(export_id, None)
+        return {"cancelled": True}
+
+
+def _add_lyrics_routes(app: FastAPI) -> None:
+    @app.post("/api/lyrics/lines")
+    def lyrics_lines(body: LyricsBody) -> dict:
+        lines, synced = timed_lines(body.text, body.duration)
+        return {"lines": lines, "synced": synced}
+
+    @app.post("/api/lyrics/import")
+    def lyrics_import(body: LyricsFile) -> dict:
+        return {"text": import_lyrics(body.name, body.content)}
+
+
+def _add_settings_routes(app: FastAPI, studio: Studio) -> None:
+    @app.get("/api/settings")
+    def get_settings() -> dict:
+        return studio.settings()
+
+    @app.put("/api/settings")
+    def save_settings(body: SettingsBody) -> dict:
+        studio.update(body)
+        return studio.settings()
+
+    @app.put("/api/settings/key")
+    def save_key(body: KeyBody) -> dict:
+        studio.store_key(body.key)
+        return studio.settings()
+
+    @app.delete("/api/settings/key")
+    def delete_key() -> dict:
+        studio.forget_key()
+        return studio.settings()
+
+
+def _add_library_routes(app: FastAPI, studio: Studio) -> None:
+    @app.get("/api/effects")
+    def list_effects() -> list[LibraryEntry]:
+        return studio.library.list()
+
+    @app.post("/api/effects")
+    def add_effect(data: dict[str, Any]) -> LibraryEntry:
+        return studio.library.add_file(data)
+
+    @app.delete("/api/effects/{effect_id}")
+    def delete_effect(effect_id: str) -> dict:
+        studio.library.remove(effect_id)
+        return {"deleted": True}
+
+
+def _add_ai_routes(app: FastAPI, studio: Studio) -> None:
+    writers: dict[str, EffectWriter] = {}
+
+    @app.get("/api/ai")
+    def ai_status() -> dict:
+        status = {"model": MODEL, "spent": studio.budget.spent(), "limit": studio.budget.max_cost}
+        try:
+            studio.check_claude()
+        except AccessError as exc:
+            return {**status, "ready": False, "message": str(exc)}
+        return {**status, "ready": True, "message": ""}
+
+    def ask(session: str, kind: str, call) -> dict:
+        writer = writers.get(session)
+        if writer is None:
+            raise HTTPException(404, "Unknown session")
+
+        cost = 0.0
+
+        def run(remember):
+            def on_usage(usage: dict[str, int]) -> None:
+                nonlocal cost
+                remember(usage)
+                cost = call_cost(usage)
+
+            writer.on_usage = on_usage
+            return call(writer)
+
+        reply = studio.budget.run({"kind": kind}, run)
+        return {
+            "session": session,
+            "comment": reply.comment,
+            "effect": reply.effect,
+            "problems": reply.problems,
+            "cost": cost,
+        }
+
+    @app.post("/api/ai/directions")
+    def directions(body: DirectionsBody) -> dict:
+        studio.check_claude()
+        client = studio.claude()
+        return {
+            "directions": studio.budget.run(
+                {"kind": "directions"},
+                lambda remember: propose_directions(client, body.wish, body.count, remember),
+            )
+        }
+
+    @app.post("/api/ai/effects")
+    def write(body: EffectBody) -> dict:
+        studio.check_claude()
+        session = uuid.uuid4().hex
+        while len(writers) >= MAX_SESSIONS:
+            writers.pop(next(iter(writers)))
+        writers[session] = EffectWriter(studio.claude(), session, on_usage=lambda usage: None)
+        if body.effect is None:
+            return ask(session, "write", lambda writer: writer.write(body.wish))
+        effect = body.effect.model_dump()
+        return ask(session, "change", lambda writer: writer.change(effect, body.wish))
+
+    @app.post("/api/ai/effects/{session}/repair")
+    def repair(session: str, body: RepairBody) -> dict:
+        return ask(session, "repair", lambda writer: writer.repair(body.error))
+
+    @app.post("/api/ai/effects/{session}/review")
+    def review(session: str, body: ReviewBody) -> dict:
+        return ask(session, "review", lambda writer: writer.review(body.stills, body.findings))
+
+
+def run_studio(studio: Studio, port: int = 8765, open_browser: bool = True) -> None:
+    url = f"http://127.0.0.1:{port}/"
+    if not STATIC_DIR.is_dir():
+        print("Frontend is not built. Run: cd frontend && npm install && npm run build")
+    work_dir = Path(tempfile.mkdtemp(prefix="musvidgen-studio-"))
+    print(f"Studio: {url}\nProjects: {studio.store.root}")
+    if open_browser and STATIC_DIR.is_dir():
+        threading.Timer(1.0, webbrowser.open, [url]).start()
+    try:
+        uvicorn.run(create_app(studio, work_dir), host="127.0.0.1", port=port, log_level="warning")
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)

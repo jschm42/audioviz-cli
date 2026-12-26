@@ -24,45 +24,38 @@ This repository contains **musvidgen**, a Python-based CLI tool for generating p
 1. **Prerequisites**:
    - Python 3.10 or higher
    - FFmpeg and ffprobe installed and available on PATH
-   - Virtual environment (recommended)
+   - Poetry 2
+   - Node.js for the studio frontend (`cd frontend && npm ci && npm run build`)
 
 2. **Installation Steps**:
    ```bash
-   # Create and activate virtual environment
-   python -m venv .venv
-   
-   # Windows (PowerShell)
-   .venv\Scripts\Activate.ps1
-   
-   # macOS/Linux
-   source .venv/bin/activate
-   
-   # Install package in editable mode
-   pip install -e .
+   # Needs Poetry 2; creates the virtual environment itself
+   poetry install --all-extras
    ```
 
 ### Running the Application
-- **Direct module execution**: `python -m musvidgen [command] [arguments]`
-- **Installed script**: `musvidgen [command] [arguments]`
+- **Direct module execution**: `poetry run python -m musvidgen [command] [arguments]`
+- **Installed script**: `poetry run musvidgen [command] [arguments]`
 
 #### Common Commands
-- Render a video: `python -m musvidgen render examples/config.json`
-- Generate lyrics: `python -m musvidgen lyrics song.mp3 lyrics.txt lyrics.ass`
-- Master audio: `python -m musvidgen master song.wav`
-- Batch processing: `python -m musvidgen batch /path/to/configs`
+- Render a video: `poetry run python -m musvidgen render examples/config.json`
+- Generate lyrics: `poetry run python -m musvidgen lyrics song.mp3 lyrics.txt lyrics.ass`
+- Master audio: `poetry run python -m musvidgen master song.wav`
+- Browser studio: `poetry run musvidgen studio`
+- Batch processing: `poetry run python -m musvidgen batch /path/to/configs`
 
 ### Testing
 This project uses pytest for unit testing. To run the tests:
 
 ```bash
 # Run all tests
-pytest
+poetry run pytest
 
 # Run tests with coverage report
-pytest --cov=musvidgen --cov-report=html
+poetry run pytest --cov=musvidgen --cov-report=html
 
 # Run specific test file
-pytest tests/test_config.py
+poetry run pytest tests/test_config.py
 ```
 
 #### Test Structure
@@ -82,12 +75,12 @@ When adding new features or fixing bugs, please include appropriate unit tests:
 The project uses Ruff for linting with a comprehensive set of rules including code style, import organization, bug detection, and code simplification:
 
 ```bash
-ruff check .
+poetry run ruff check .
 ```
 
 To auto-fix linting issues:
 ```bash
-ruff check . --fix
+poetry run ruff check . --fix
 ```
 
 The linting configuration in `pyproject.toml` includes:
@@ -105,6 +98,7 @@ The linting configuration in `pyproject.toml` includes:
 .
 ├── .github/                 # GitHub configurations
 ├── examples/                # Sample configuration files
+├── frontend/                # Browser studio (React, Three.js, Vite)
 ├── musvidgen/               # Main source code
 │   ├── __init__.py          # Package initialization
 │   ├── __main__.py          # Entry point for python -m execution
@@ -116,6 +110,7 @@ The linting configuration in `pyproject.toml` includes:
 │   ├── make_ass.py          # ASS subtitle file generation
 │   ├── mastering.py         # Audio mastering functionality
 │   ├── runner.py            # Process execution utilities
+│   ├── studio/              # Server of the browser studio (FastAPI)
 │   └── timeline.py          # Timeline-related utilities
 ├── .gitignore               # Git ignore rules
 ├── LICENSE                  # License information

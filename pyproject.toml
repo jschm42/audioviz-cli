@@ -1,13 +1,40 @@
 [project]
 name = "musvidgen"
 version = "0.1.0"
-description = "CLI tool to generate music videos with FFmpeg."
+description = "Create music videos with FFmpeg on the command line or in a browser studio."
 readme = "README.md"
-requires-python = ">=3.10"
-license = { file = "LICENSE" }
+requires-python = ">=3.10,<4.0"
+license = "MIT"
+license-files = ["LICENSE"]
 
 [project.scripts]
 musvidgen = "musvidgen.cli:main"
+
+[project.optional-dependencies]
+studio = [
+    "anthropic>=2.25",
+    "fastapi>=0.115",
+    "numpy>=1.26",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "pytest-mock>=3.12",
+    "ruff>=0.8",
+]
+
+[tool.poetry]
+packages = [{ include = "musvidgen" }]
+# The built frontend is ignored by git, so Poetry would leave it out.
+include = [{ path = "musvidgen/studio/static/**/*", format = ["sdist", "wheel"] }]
+
+[build-system]
+requires = ["poetry-core>=2.2"]
+build-backend = "poetry.core.masonry.api"
 
 [tool.ruff]
 line-length = 100
@@ -26,15 +53,12 @@ extend-ignore = [
     "E501",  # line too long (handled by line-length)
 ]
 
+[tool.ruff.per-file-ignores]
+# The rule adds up all routes that are registered in one function.
+"musvidgen/studio/server.py" = ["C901"]
+
 [tool.ruff.isort]
 known-first-party = ["musvidgen"]
-
-[project.optional-dependencies]
-test = [
-    "pytest>=6.0",
-    "pytest-cov",
-    "pytest-mock",
-]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
