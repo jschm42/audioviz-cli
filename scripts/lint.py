@@ -32,13 +32,18 @@ def lint_python(targets: list[str], fix: bool) -> bool:
 
 
 def lint_frontend(targets: list[str], fix: bool) -> bool:
-    npx = shutil.which("npx")
-    if npx is None or not (FRONTEND / "node_modules").is_dir():
+    node = shutil.which("node")
+    packages = FRONTEND / "node_modules"
+    if node is None or not packages.is_dir():
         print("The frontend packages are missing. Run: npm --prefix frontend ci", file=sys.stderr)
         return False
     fixing = ["--fix"] if fix else []
-    linted = run(npx, "eslint", "--max-warnings", "0", *fixing, *targets, cwd=FRONTEND)
-    return run(npx, "vue-tsc", "--noEmit", cwd=FRONTEND) and linted
+    # Not through npx: on Windows that is a batch file, and cmd would run parts of a file name
+    # such as "a&b.ts" as a command.
+    eslint = str(packages / "eslint/bin/eslint.js")
+    vue_tsc = str(packages / "vue-tsc/bin/vue-tsc.js")
+    linted = run(node, eslint, "--max-warnings", "0", *fixing, *targets, cwd=FRONTEND)
+    return run(node, vue_tsc, "--noEmit", cwd=FRONTEND) and linted
 
 
 def main() -> int:
