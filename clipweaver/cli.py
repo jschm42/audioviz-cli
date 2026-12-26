@@ -3,12 +3,12 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from musvidgen.app_config import load_app_config
-from musvidgen.batch import batch_master, batch_render, master_audio, render_config
-from musvidgen.config import ConfigError, MasteringConfig, load_mastering_config
-from musvidgen.make_ass import AssgenError, generate_ass
-from musvidgen.runner import RunnerError
-from musvidgen.timeline import TimelineError
+from clipweaver.app_config import load_app_config
+from clipweaver.batch import batch_master, batch_render, master_audio, render_config
+from clipweaver.config import ConfigError, MasteringConfig, load_mastering_config
+from clipweaver.make_ass import AssgenError, generate_ass
+from clipweaver.runner import RunnerError
+from clipweaver.timeline import TimelineError
 
 
 def _resolve_input_path(path: Path, project_root_dir: Path | None) -> Path:
@@ -31,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--app-config",
         type=Path,
-        help="Optional path to musvidgen config (default: ~/.musvidgen/config.json)",
+        help="Optional path to the ClipWeaver config (default: ~/.clipweaver/config.json)",
     )
     parser.add_argument(
         "--print-command",
@@ -131,8 +131,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _run_studio(args: argparse.Namespace) -> None:
     try:
-        from musvidgen.studio.server import run_studio
-        from musvidgen.studio.settings import Studio
+        from clipweaver.studio.server import run_studio
+        from clipweaver.studio.settings import Studio
     except ModuleNotFoundError as exc:
         raise ConfigError(
             f"The studio needs extra packages ({exc.name}). Run: poetry install --extras studio"

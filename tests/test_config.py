@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from musvidgen.config import ConfigError, ProjectConfig, load_config
+from clipweaver.config import ConfigError, ProjectConfig, load_config
 
 
 class TestConfig:

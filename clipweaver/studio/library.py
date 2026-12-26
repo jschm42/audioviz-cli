@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from musvidgen.studio.projects import (
+from clipweaver.studio.projects import (
     Effect,
     ProjectError,
     move_to_trash,

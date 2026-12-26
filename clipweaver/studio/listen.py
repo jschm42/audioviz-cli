@@ -8,10 +8,10 @@ import threading
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from musvidgen.studio.align import Heard, align
-from musvidgen.studio.analysis import AnalysisError, decode_mono
-from musvidgen.studio.media import fingerprint, remove_others
-from musvidgen.studio.projects import ProjectError, write_json
+from clipweaver.studio.align import Heard, align
+from clipweaver.studio.analysis import AnalysisError, decode_mono
+from clipweaver.studio.media import fingerprint, remove_others
+from clipweaver.studio.projects import ProjectError, write_json
 
 if TYPE_CHECKING:
     from pathlib import Path

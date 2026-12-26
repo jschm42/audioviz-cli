@@ -19,18 +19,18 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from musvidgen.make_ass import AssgenError
-from musvidgen.studio.ai import EffectWriter, propose_directions
-from musvidgen.studio.analysis import AnalysisError
-from musvidgen.studio.budget import BudgetError
-from musvidgen.studio.legacy import find_configs, import_config
-from musvidgen.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
-from musvidgen.studio.listen import available_models
-from musvidgen.studio.lyrics import import_lyrics, timed_lines
-from musvidgen.studio.media import song_info
-from musvidgen.studio.models import AiError
-from musvidgen.studio.profiles import Profile, ProfileBody  # noqa: TC001 - FastAPI reads it
-from musvidgen.studio.projects import (
+from clipweaver.make_ass import AssgenError
+from clipweaver.studio.ai import EffectWriter, propose_directions
+from clipweaver.studio.analysis import AnalysisError
+from clipweaver.studio.budget import BudgetError
+from clipweaver.studio.legacy import find_configs, import_config
+from clipweaver.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
+from clipweaver.studio.listen import available_models
+from clipweaver.studio.lyrics import import_lyrics, timed_lines
+from clipweaver.studio.media import song_info
+from clipweaver.studio.models import AiError
+from clipweaver.studio.profiles import Profile, ProfileBody  # noqa: TC001 - FastAPI reads it
+from clipweaver.studio.projects import (
     FILE_TYPES,
     Effect,
     Project,
@@ -38,11 +38,11 @@ from musvidgen.studio.projects import (
     slugify,
     unused_path,
 )
-from musvidgen.studio.providers import AccessError, ProviderBody  # noqa: TC001 - FastAPI reads it
-from musvidgen.studio.settings import SettingsBody, Studio  # noqa: TC001 - FastAPI reads it
+from clipweaver.studio.providers import AccessError, ProviderBody  # noqa: TC001 - FastAPI reads it
+from clipweaver.studio.settings import SettingsBody, Studio  # noqa: TC001 - FastAPI reads it
 
 if TYPE_CHECKING:
-    from musvidgen.studio.analysis import Analysis
+    from clipweaver.studio.analysis import Analysis
 
 STATIC_DIR = Path(__file__).parent / "static"
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
@@ -122,7 +122,7 @@ def _is_local(netloc: str) -> bool:
 
 def base_app() -> FastAPI:
     """An app that only answers this computer and turns known errors into messages."""
-    app = FastAPI(title="musvidgen studio", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="ClipWeaver Studio", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
     async def only_local(request: Request, call_next):
@@ -586,7 +586,7 @@ def run_studio(studio: Studio, port: int = 8765, open_browser: bool = True) -> N
     url = f"http://127.0.0.1:{port}/"
     if not STATIC_DIR.is_dir():
         print("Frontend is not built. Run: cd frontend && npm install && npm run build")
-    work_dir = Path(tempfile.mkdtemp(prefix="musvidgen-studio-"))
+    work_dir = Path(tempfile.mkdtemp(prefix="clipweaver-studio-"))
     print(f"Studio: {url}\nProjects: {studio.store.root}")
     if open_browser and STATIC_DIR.is_dir():
         threading.Timer(1.0, webbrowser.open, [url]).start()

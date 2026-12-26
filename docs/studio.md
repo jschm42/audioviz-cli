@@ -1,12 +1,12 @@
 # The studio in detail
 
-Start it with `poetry run musvidgen studio`. The interface is in German. `--port` changes the port
+Start it with `poetry run clipweaver studio`. The interface is in German. `--port` changes the port
 (default: 8765) and `--no-browser` only starts the server.
 
 The studio only answers requests from your own computer.
 
 - **Projects** are folders with a `studio.json` and copies of all files they need. They are in
-  `project_root_dir`, else in `~/musvidgen-projects`; `--projects DIR` chooses another folder.
+  `project_root_dir`, else in `~/clipweaver-projects`; `--projects DIR` chooses another folder.
   Changes are saved automatically. Deleted projects and effects are moved to `.trash` in that folder.
 - **Import**: the projects page turns a JSON config of the command line into a project and lists
   what could not be taken over. The config itself is not changed.
@@ -41,7 +41,7 @@ The **Admin** page chooses the service and stores API keys:
 - **OpenAI-compatible endpoints**, for example OpenAI, Ollama or LM Studio. Costs are calculated
   from the token prices you enter; a price of 0 means free.
 
-Keys are saved unencrypted in `.env` next to the global config (`~/.musvidgen/.env`), never in
+Keys are saved unencrypted in `.env` next to the global config (`~/.clipweaver/.env`), never in
 `config.json`, and never sent to the browser. You can also write that file yourself, see
 `.env.example`. It wins over variables of the environment. The page has no login, because the
 studio only answers your own computer.
@@ -60,7 +60,7 @@ Lets Claude write effects for 20 styles and measures how many work, how many cor
 need and what they cost. This makes paid Claude API calls.
 
 ```bash
-poetry run python -m musvidgen.studio.shader_test /path/to/song.wav --max-cost 6
+poetry run python -m clipweaver.studio.shader_test /path/to/song.wav --max-cost 6
 ```
 
 Results go to `shader-test/` (report, pictures, effects). An interrupted test continues there

@@ -1,4 +1,4 @@
-from musvidgen.cli import build_parser
+from clipweaver.cli import build_parser
 
 
 class TestCLI:

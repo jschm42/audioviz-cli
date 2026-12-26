@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from musvidgen.config import ConfigError
+from clipweaver.config import ConfigError
 
 
 @dataclass
@@ -65,8 +65,14 @@ def _resolve_path(config_dir: Path, value: Any) -> Path | None:
     return config_dir / candidate
 
 
+def home_dir(name: str, old_name: str) -> Path:
+    """A folder in the home directory; one from before the renaming stays in use."""
+    path, old = Path.home() / name, Path.home() / old_name
+    return old if old.is_dir() and not path.exists() else path
+
+
 def _default_config_path() -> Path:
-    return Path.home() / ".musvidgen" / "config.json"
+    return home_dir(".clipweaver", ".musvidgen") / "config.json"
 
 
 def _resolve_config_path(path: Path | str | None) -> Path | None:
@@ -75,7 +81,7 @@ def _resolve_config_path(path: Path | str | None) -> Path | None:
     Search order:
     1) Explicit path (relative to cwd if not absolute)
     2) Same relative path inside the package directory (for bundled configs)
-    3) Default user config (~/.musvidgen/config.json) when no path is given
+    3) Default user config (~/.clipweaver/config.json) when no path is given
     """
     if path is None:
         default_path = _default_config_path()

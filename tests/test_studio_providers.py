@@ -5,8 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from fastapi.testclient import TestClient
 
-from musvidgen.studio.server import create_app
-from musvidgen.studio.settings import Studio
+from clipweaver.studio.server import create_app
+from clipweaver.studio.settings import Studio
 from tests.test_studio_ai import raw_effect
 
 CATALOG = [
@@ -225,7 +225,7 @@ def test_free_models_work_when_the_limit_is_reached(client, studio, server):
 
 
 def test_openrouter_uses_its_own_prices(client, studio, server, monkeypatch):
-    monkeypatch.setattr("musvidgen.studio.providers.OPENROUTER_URL", server.url)
+    monkeypatch.setattr("clipweaver.studio.providers.OPENROUTER_URL", server.url)
     client.put("/api/admin/active", json={"id": "openrouter"})
     assert "kein Schlüssel" in client.get("/api/ai").json()["message"]
     client.put("/api/admin/providers/openrouter/key", json={"key": "k"})

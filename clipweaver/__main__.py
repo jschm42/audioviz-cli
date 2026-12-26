@@ -1,4 +1,4 @@
-from musvidgen.cli import main
+from clipweaver.cli import main
 
 if __name__ == "__main__":
     main()

@@ -32,7 +32,7 @@ function App() {
   return (
     <div className="pages">
       <header className="topbar">
-        <strong className="brand">musvidgen</strong>
+        <strong className="brand">ClipWeaver</strong>
         <nav>
           {PAGES.map(({ route: target, label }) => (
             <a key={target} href={`#${target}`} aria-current={target === current ? 'page' : undefined}>{label}</a>

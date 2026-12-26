@@ -4,8 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from musvidgen.app_config import AppConfig, _resolve_config_path, load_app_config
-from musvidgen.config import ConfigError
+from clipweaver.app_config import (
+    AppConfig,
+    _default_config_path,
+    _resolve_config_path,
+    load_app_config,
+)
+from clipweaver.config import ConfigError
 
 
 class TestAppConfig:
@@ -27,6 +32,15 @@ class TestAppConfig:
         assert isinstance(config, AppConfig)
         assert config.ffmpeg == "ffmpeg"
         assert config.ffprobe == "ffprobe"
+
+    def test_folder_with_the_old_name_stays_in_use(self, tmp_path, monkeypatch):
+        """Keys and settings from before the renaming must still be found."""
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+        assert _default_config_path() == tmp_path / ".clipweaver" / "config.json"
+        (tmp_path / ".musvidgen").mkdir()
+        assert _default_config_path() == tmp_path / ".musvidgen" / "config.json"
+        (tmp_path / ".clipweaver").mkdir()
+        assert _default_config_path() == tmp_path / ".clipweaver" / "config.json"
 
     def test_load_custom_config(self):
         """Test loading a custom config file."""

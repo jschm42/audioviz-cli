@@ -7,12 +7,12 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from musvidgen.studio import shader_test
-from musvidgen.studio.ai import find_problems, from_frontend, to_frontend
-from musvidgen.studio.library import EffectLibrary
-from musvidgen.studio.media import Media
-from musvidgen.studio.models import PRICES, ClaudeModel
-from musvidgen.studio.shader_test import ShaderTest, create_test_app
+from clipweaver.studio import shader_test
+from clipweaver.studio.ai import find_problems, from_frontend, to_frontend
+from clipweaver.studio.library import EffectLibrary
+from clipweaver.studio.media import Media
+from clipweaver.studio.models import PRICES, ClaudeModel
+from clipweaver.studio.shader_test import ShaderTest, create_test_app
 
 
 def raw_effect(**changes):

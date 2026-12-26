@@ -6,7 +6,7 @@ import type { Project } from '../project';
 import { Problem, Select, Slider, TextInput, useAction } from './fields';
 import type { Change } from './useProject';
 
-/** Mirrors LibraryEntry in musvidgen/studio/library.py. */
+/** Mirrors LibraryEntry in clipweaver/studio/library.py. */
 export interface LibraryEntry {
   effect: Effect;
   prompt: string;

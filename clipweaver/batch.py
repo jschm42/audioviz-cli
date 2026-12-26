@@ -4,8 +4,8 @@ from dataclasses import replace
 from pathlib import Path
 from subprocess import list2cmdline
 
-from musvidgen.app_config import AppConfig, load_app_config
-from musvidgen.config import (
+from clipweaver.app_config import AppConfig, load_app_config
+from clipweaver.config import (
     ConfigError,
     MasteringConfig,
     OutputConfig,
@@ -13,8 +13,8 @@ from musvidgen.config import (
     load_config,
     load_mastering_config,
 )
-from musvidgen.ffmpeg_builder import build_command
-from musvidgen.mastering import (
+from clipweaver.ffmpeg_builder import build_command
+from clipweaver.mastering import (
     analyze_loudnorm_stats,
     build_loudnorm_analysis_command,
     build_mastering_command,
@@ -25,8 +25,8 @@ from musvidgen.mastering import (
     mastered_wav_path,
     validate_mastered_audio,
 )
-from musvidgen.runner import RunnerError, run_command
-from musvidgen.timeline import TimelineError, build_timeline
+from clipweaver.runner import RunnerError, run_command
+from clipweaver.timeline import TimelineError, build_timeline
 
 
 def render_project_config(

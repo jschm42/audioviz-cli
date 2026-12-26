@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from musvidgen.config import MasteringConfig, _parse_mastering_config
+from clipweaver.config import MasteringConfig, _parse_mastering_config
 
 # Not project.json: older command line projects already use that name.
 PROJECT_FILE = "studio.json"
