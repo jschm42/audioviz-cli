@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import shutil
 import tempfile
 import threading
@@ -27,6 +28,7 @@ from clipweaver.studio.budget import BudgetError
 from clipweaver.studio.legacy import find_configs, import_config
 from clipweaver.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
 from clipweaver.studio.listen import available_models
+from clipweaver.studio.loopback import open_sockets
 from clipweaver.studio.lyrics import import_lyrics, timed_lines
 from clipweaver.studio.media import song_info
 from clipweaver.studio.models import AiError
@@ -601,6 +603,8 @@ def run_studio(
     url = f"http://{STUDIO_HOST}:{port}/?token={token}" if token else f"http://127.0.0.1:{port}/"
     if not STATIC_DIR.is_dir():
         print("Frontend is not built. Run: cd frontend && npm install && npm run build")
+    # Before the address is printed, so that nobody else can answer there.
+    sockets = open_sockets(host, port) if token else None
     work_dir = Path(tempfile.mkdtemp(prefix="clipweaver-studio-"))
     print(f"Studio: {url}\nProjects: {studio.store.root}")
     if token:
@@ -610,6 +614,8 @@ def run_studio(
         threading.Timer(1.0, webbrowser.open, [url]).start()
     try:
         app = create_app(studio, work_dir, token)
-        uvicorn.run(app, host=host, port=port, log_level="warning")
+        config = uvicorn.Config(app, host=host, port=port, log_level="warning")
+        with contextlib.suppress(KeyboardInterrupt):
+            uvicorn.Server(config).run(sockets=sockets)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)

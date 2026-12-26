@@ -50,7 +50,8 @@ stays, because the data folder is mounted from your computer. Good to know:
   on `127.0.0.1`. Chrome, Edge and Firefox know such names. If your browser does not find it, add the
   line `127.0.0.1 clipweaver.localhost` to the `hosts` file of your computer.
 - Token and address apply whenever `--host` is not `127.0.0.1`. The studio then does not open the
-  browser itself, because other users of the computer could see the token.
+  browser itself, because other users of the computer could see the token. It uses the port on
+  `127.0.0.1` and `::1` and does not start if another program has one of them.
 - The container always uses `projects` in the data folder, not projects stored elsewhere.
 - It has its own settings in `config.docker.json`, because paths differ from those on your computer.
   API keys are shared.

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import socket
 from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
 
-from clipweaver.studio import access, server
+from clipweaver.config import ConfigError
+from clipweaver.studio import access, loopback, server
 from clipweaver.studio.settings import Studio
 
 if TYPE_CHECKING:
@@ -23,6 +25,12 @@ def studio(tmp_path: Path) -> Studio:
     config = tmp_path / "config.json"
     config.write_text(json.dumps({"project_root_dir": str(tmp_path / "root")}), encoding="utf-8")
     return Studio(config)
+
+
+@pytest.fixture
+def port() -> int:
+    with socket.create_server(("127.0.0.1", 0)) as free:
+        return free.getsockname()[1]
 
 
 @pytest.fixture
@@ -82,7 +90,7 @@ def test_sessions_expire_and_cannot_be_forged(token: str, monkeypatch: pytest.Mo
 
 
 @pytest.mark.parametrize(
-    ("host", "status", "opened"), [("127.0.0.1", 200, [f"{OLD}/"]), ("0.0.0.0", 401, [])]
+    ("host", "status", "opens"), [("127.0.0.1", 200, True), ("0.0.0.0", 401, False)]
 )
 def test_only_a_reachable_studio_needs_a_token_and_opens_no_browser(
     studio: Studio,
@@ -90,7 +98,8 @@ def test_only_a_reachable_studio_needs_a_token_and_opens_no_browser(
     monkeypatch: pytest.MonkeyPatch,
     host: str,
     status: int,
-    opened: list[str],
+    opens: bool,
+    port: int,
 ) -> None:
     answers: list[int] = []
     addresses: list[str] = []
@@ -103,11 +112,65 @@ def test_only_a_reachable_studio_needs_a_token_and_opens_no_browser(
         def start(self) -> None:
             pass
 
-    def run(app: FastAPI, **_: object) -> None:
-        answers.append(TestClient(app, base_url=OLD).get("/api/settings").status_code)
+    def run(self: server.uvicorn.Server, sockets: list[socket.socket] | None) -> None:
+        client = TestClient(self.config.app, base_url=OLD)
+        answers.append(client.get("/api/settings").status_code)
+        assert bool(sockets) == (status == 401)
+        for sock in sockets or []:
+            sock.close()
 
     monkeypatch.setattr(server, "STATIC_DIR", tmp_path)
     monkeypatch.setattr(server.threading, "Timer", Now)
-    monkeypatch.setattr(server.uvicorn, "run", run)
-    server.run_studio(studio, host=host)
-    assert (answers, addresses) == ([status], opened)
+    monkeypatch.setattr(server.uvicorn.Server, "run", run)
+    server.run_studio(studio, host=host, port=port)
+    assert (answers, addresses) == ([status], [f"http://127.0.0.1:{port}/"] if opens else [])
+
+
+def has_ipv6() -> bool:
+    try:
+        with socket.create_server(("::1", 0), family=socket.AF_INET6):
+            return True
+    except OSError:
+        return False
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "::", "127.0.0.2"])
+def test_studio_owns_the_port_on_both_loopback_addresses(host: str, port: int) -> None:
+    if not has_ipv6():
+        pytest.skip("needs IPv6")
+    sockets = loopback.open_sockets(host, port)
+    try:
+        for address in ("127.0.0.1", "::1"):
+            socket.create_connection((address, port), 3).close()
+    finally:
+        for sock in sockets:
+            sock.close()
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "::1"])
+def test_studio_does_not_start_if_another_program_has_the_port(address: str, port: int) -> None:
+    if address == "::1" and not has_ipv6():
+        pytest.skip("needs IPv6")
+    family = socket.AF_INET6 if ":" in address else socket.AF_INET
+    with (
+        socket.create_server((address, port), family=family),
+        pytest.raises(ConfigError, match=f"Cannot listen on .*{port}"),
+    ):
+        loopback.open_sockets("0.0.0.0", port)
+    # Nothing stays open after the error.
+    for sock in loopback.open_sockets("0.0.0.0", port):
+        sock.close()
+
+
+def test_studio_starts_without_ipv6(port: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    listen = loopback._listen
+
+    def without_ipv6(family: int, address: str, number: int) -> socket.socket:
+        if family == socket.AF_INET6:
+            raise OSError(loopback.errno.EADDRNOTAVAIL, "not available")
+        return listen(family, address, number)
+
+    monkeypatch.setattr(loopback, "_listen", without_ipv6)
+    sockets = loopback.open_sockets("0.0.0.0", port)
+    assert len(sockets) == 1
+    sockets[0].close()
