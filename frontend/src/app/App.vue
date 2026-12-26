@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue';
 import AdminPage from './AdminPage.vue';
+import AppFooter from './AppFooter.vue';
 import EditorPage from './EditorPage.vue';
 import LibraryPage from './LibraryPage.vue';
 import ProjectsPage from './ProjectsPage.vue';
@@ -24,7 +25,7 @@ const current = computed(() => PAGES.find((entry) => entry.route === route.value
 
 <template>
   <EditorPage v-if="project" :id="project" :key="project" />
-  <div v-else>
+  <div v-else class="flex min-h-screen flex-col">
     <header class="topbar">
       <strong class="flex items-center gap-2.5 text-[1.1rem]"><img class="size-8" src="/logo.svg" alt="" />ClipWeaver</strong>
       <nav class="flex gap-[18px]">
@@ -32,6 +33,7 @@ const current = computed(() => PAGES.find((entry) => entry.route === route.value
           :aria-current="target === current.route ? 'page' : undefined">{{ label }}</a>
       </nav>
     </header>
-    <component :is="current.page" />
+    <component :is="current.page" class="w-full" />
+    <AppFooter />
   </div>
 </template>

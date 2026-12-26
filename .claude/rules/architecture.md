@@ -10,6 +10,7 @@
 ## Studio server `clipweaver/studio/`
 
 - `server.py` has the routes and turns known errors into messages (`ERROR_CODES`). The work happens in the other modules.
+- `about.py` names the version and the Python packages for the About dialog.
 - `access.py` checks the access token and the sessions of a studio that others could reach.
 - `loopback.py` opens the sockets of such a studio on all local addresses.
 - `settings.py` holds `Studio`, everything the routes share.
@@ -28,4 +29,6 @@
 
 - A new project field needs: the model in `studio/projects.py` with a default (old projects lack it), the interface in `frontend/src/project.ts`, `toScene` if it is drawn, a control in the panel, and `docs/studio.md`.
 - Preview and export must look the same, so nothing may depend on real time, only on the frame number.
+- A new dependency belongs in the About dialog: `PACKAGES` in `studio/about.py` for Python, `BUNDLED` in `frontend/src/app/licenses.ts` for everything that ends up in the built frontend.
+- A new version number goes into `pyproject.toml` and `clipweaver/__init__.py`.
 - A new command line option for videos needs `config.py`, `examples/config.json` and `docs/configuration.md`. If the studio can show it, `studio/legacy.py` imports it.
