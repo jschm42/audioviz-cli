@@ -43,9 +43,14 @@ identical to the FFmpeg video.
 `docker compose logs -f` shows the output and `docker compose down` removes the container. Your data
 stays, because the data folder is mounted from your computer. Good to know:
 
-- The scripts print an address with an **access token**. Open it once, then your browser remembers the
-  token for a year. It is in `studio-token` in the data folder; to get a new one, delete the file and
-  run `docker compose restart`. The same applies whenever `--host` is not `127.0.0.1`.
+- The scripts print an address with an **access token**. Open it once, then your browser stays signed
+  in for 30 days; after that, open it again. The token is in `studio-token` in the data folder. To get
+  a new one and end all sessions, delete the file and run `docker compose restart`.
+- The address is `http://clipweaver.localhost:8765`, so that the sign-in is not sent to other programs
+  on `127.0.0.1`. Chrome, Edge and Firefox know such names. If your browser does not find it, add the
+  line `127.0.0.1 clipweaver.localhost` to the `hosts` file of your computer.
+- Token and address apply whenever `--host` is not `127.0.0.1`. The studio then does not open the
+  browser itself, because other users of the computer could see the token.
 - The container always uses `projects` in the data folder, not projects stored elsewhere.
 - It has its own settings in `config.docker.json`, because paths differ from those on your computer.
   API keys are shared.

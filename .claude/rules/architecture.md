@@ -10,6 +10,7 @@
 ## Studio server `clipweaver/studio/`
 
 - `server.py` has the routes and turns known errors into messages (`ERROR_CODES`). The work happens in the other modules.
+- `access.py` checks the access token and the sessions of a studio that others could reach.
 - `settings.py` holds `Studio`, everything the routes share.
 - `projects.py` defines the project file with Pydantic (`extra="forbid"`) and stores projects as folders.
 - `ai.py`, `models.py`, `providers.py` and `budget.py` write effects with an AI service and limit the costs.

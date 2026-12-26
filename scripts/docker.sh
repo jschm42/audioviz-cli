@@ -31,5 +31,5 @@ else
 fi
 docker compose up -d --wait --wait-timeout 60
 port=$(printf '%s\n' "$config" | sed -n 's/^ *"CLIPWEAVER_PORT": "\(.*\)",*$/\1/p')
-echo "Studio: http://127.0.0.1:$port/?token=$(cat "$data_dir/studio-token")"
+echo "Studio: http://clipweaver.localhost:$port/?token=$(cat "$data_dir/studio-token")"
 echo "Data: $data_dir"
