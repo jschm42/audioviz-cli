@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.svg" alt="ClipWeaver logo" width="100" height="100" />
+<img src="frontend/public/logo.svg" alt="ClipWeaver logo" width="100" height="100" />
 
 # ClipWeaver
 

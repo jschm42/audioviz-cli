@@ -80,7 +80,8 @@ thead th { color: var(--quiet); }
 .topbar nav { display: flex; gap: 18px; }
 .topbar a { color: var(--text); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
 .topbar a:hover, .topbar a[aria-current] { border-color: var(--accent); }
-.brand { font-size: 1.1rem; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+.brand img { width: 32px; height: 32px; }
 .page { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; display: grid; gap: 28px; }
 .page.narrow { max-width: 640px; }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
