@@ -216,95 +216,104 @@ def _parse_eq_curve(value: Any) -> list[tuple[float, float]] | None:
     return curve
 
 
+def _mastering_section(mastering_data: dict[str, Any], name: str) -> dict[str, Any]:
+    section = mastering_data.get(name) or {}
+    if not isinstance(section, dict):
+        raise ConfigError(f"mastering.{name} must be an object")
+    return section
+
+
+def _parse_compressor_mode(
+    compressor_data: dict[str, Any],
+    mastering_data: dict[str, Any],
+) -> str:
+    mode = (
+        compressor_data.get("mode")
+        or compressor_data.get("type")
+        or mastering_data.get("compressor_mode")
+        or "compand"
+    )
+    mode = str(mode).lower()
+    if mode not in ("compand", "acompressor"):
+        raise ConfigError("mastering.compressor.mode must be compand or acompressor")
+    return mode
+
+
+def _parse_eq(eq_data: dict[str, Any]) -> tuple[bool, list[tuple[float, float]], str]:
+    """Return whether the EQ is on, its curve and its filter."""
+    if not eq_data:
+        return False, _default_eq_curve(), "firequalizer"
+    curve = _parse_eq_curve(eq_data.get("curve"))
+    eq_filter = str(eq_data.get("filter", "firequalizer")).lower()
+    if eq_filter != "firequalizer":
+        raise ConfigError("mastering.eq.filter must be firequalizer")
+    return (
+        bool(eq_data.get("enabled", True)),
+        curve if curve is not None else _default_eq_curve(),
+        eq_filter,
+    )
+
+
+def _parse_limiter_release(limiter_data: dict[str, Any]) -> float:
+    release = _parse_optional_float(limiter_data.get("release"))
+    hold = _parse_optional_float(limiter_data.get("hold"))
+    if release is not None:
+        return release
+    return hold if hold is not None else 10.0
+
+
+def _parse_dynamics(
+    section: dict[str, Any],
+    name: str,
+    threshold_db: float,
+    noise_floor_db: float,
+    ratio: float,
+) -> tuple[float, float, float]:
+    """Return threshold, noise floor and ratio; the numbers passed in are the defaults."""
+    threshold_db = _parse_db_or_linear(section.get("threshold"), threshold_db)
+    noise_floor_db = _parse_db(section.get("noise_floor"), noise_floor_db)
+    ratio = _parse_float(section.get("ratio"), ratio)
+    if ratio < 1:
+        raise ConfigError(f"mastering.{name}.ratio must be >= 1")
+    if noise_floor_db > threshold_db:
+        raise ConfigError(f"mastering.{name}.noise_floor must be <= threshold")
+    return threshold_db, noise_floor_db, ratio
+
+
 def _parse_mastering_config(mastering_data: dict[str, Any]) -> MasteringConfig:
-    compressor_data = mastering_data.get("compressor") or {}
-    expander_data = mastering_data.get("expander") or {}
-    limiter_data = mastering_data.get("limiter") or {}
-    loudnorm_data = mastering_data.get("loudnorm") or {}
-    wav_data = mastering_data.get("wav") or {}
-    eq_data = mastering_data.get("eq") or {}
-    if not isinstance(compressor_data, dict):
-        raise ConfigError("mastering.compressor must be an object")
-    if not isinstance(expander_data, dict):
-        raise ConfigError("mastering.expander must be an object")
-    if not isinstance(limiter_data, dict):
-        raise ConfigError("mastering.limiter must be an object")
-    if not isinstance(loudnorm_data, dict):
-        raise ConfigError("mastering.loudnorm must be an object")
-    if not isinstance(wav_data, dict):
-        raise ConfigError("mastering.wav must be an object")
-    if not isinstance(eq_data, dict):
-        raise ConfigError("mastering.eq must be an object")
+    compressor_data = _mastering_section(mastering_data, "compressor")
+    expander_data = _mastering_section(mastering_data, "expander")
+    limiter_data = _mastering_section(mastering_data, "limiter")
+    loudnorm_data = _mastering_section(mastering_data, "loudnorm")
+    wav_data = _mastering_section(mastering_data, "wav")
+    eq_data = _mastering_section(mastering_data, "eq")
 
     wav_codec = wav_data.get("codec") or None
     wav_bit_depth = _parse_int(wav_data.get("bit_depth"), 24)
     if wav_bit_depth not in (16, 24, 32):
         raise ConfigError("mastering.wav.bit_depth must be 16, 24, or 32")
 
-    compressor_mode = (
-        compressor_data.get("mode")
-        or compressor_data.get("type")
-        or mastering_data.get("compressor_mode")
-        or "compand"
-    )
-    compressor_mode = str(compressor_mode).lower()
-    if compressor_mode not in ("compand", "acompressor"):
-        raise ConfigError("mastering.compressor.mode must be compand or acompressor")
-
-    eq_enabled = False
-    eq_curve = None
-    eq_filter = "firequalizer"
-    if isinstance(eq_data, dict) and eq_data:
-        eq_enabled = bool(eq_data.get("enabled", True))
-        eq_curve = _parse_eq_curve(eq_data.get("curve"))
-        eq_filter = str(eq_data.get("filter", eq_filter)).lower()
-        if eq_filter not in ("firequalizer",):
-            raise ConfigError("mastering.eq.filter must be firequalizer")
+    compressor_mode = _parse_compressor_mode(compressor_data, mastering_data)
+    eq_enabled, eq_curve, eq_filter = _parse_eq(eq_data)
 
     limiter_limit_db = _parse_db_or_linear(
         limiter_data.get("limit_db", limiter_data.get("limit")),
         -1.0,
     )
     limiter_attack_ms = _parse_float(limiter_data.get("attack"), 5.0)
-    limiter_release_ms = _parse_optional_float(limiter_data.get("release"))
-    limiter_hold_ms = _parse_optional_float(limiter_data.get("hold"))
-    if limiter_release_ms is None and limiter_hold_ms is not None:
-        limiter_release_ms = limiter_hold_ms
-    if limiter_release_ms is None:
-        limiter_release_ms = 10.0
+    limiter_release_ms = _parse_limiter_release(limiter_data)
     limiter_auto_level = bool(limiter_data.get("auto_level", limiter_data.get("level", False)))
 
     highpass_poles = _parse_int(mastering_data.get("highpass_poles"), 2)
     if highpass_poles not in (1, 2):
         raise ConfigError("mastering.highpass_poles must be 1 or 2")
 
-    compressor_threshold_db = _parse_db_or_linear(
-        compressor_data.get("threshold"),
-        -18.0,
+    compressor_threshold_db, compressor_noise_floor_db, compressor_ratio = _parse_dynamics(
+        compressor_data, "compressor", threshold_db=-18.0, noise_floor_db=-60.0, ratio=2.0
     )
-    compressor_noise_floor_db = _parse_db(
-        compressor_data.get("noise_floor"),
-        -60.0,
+    expander_threshold_db, expander_noise_floor_db, expander_ratio = _parse_dynamics(
+        expander_data, "expander", threshold_db=-32.0, noise_floor_db=-70.0, ratio=1.25
     )
-    compressor_ratio = _parse_float(compressor_data.get("ratio"), 2.0)
-    if compressor_ratio < 1:
-        raise ConfigError("mastering.compressor.ratio must be >= 1")
-    if compressor_noise_floor_db > compressor_threshold_db:
-        raise ConfigError("mastering.compressor.noise_floor must be <= threshold")
-
-    expander_threshold_db = _parse_db_or_linear(
-        expander_data.get("threshold"),
-        -32.0,
-    )
-    expander_noise_floor_db = _parse_db(
-        expander_data.get("noise_floor"),
-        -70.0,
-    )
-    expander_ratio = _parse_float(expander_data.get("ratio"), 1.25)
-    if expander_ratio < 1:
-        raise ConfigError("mastering.expander.ratio must be >= 1")
-    if expander_noise_floor_db > expander_threshold_db:
-        raise ConfigError("mastering.expander.noise_floor must be <= threshold")
 
     sample_rate = _parse_int(mastering_data.get("sample_rate"), 44100)
     if sample_rate <= 0:
@@ -330,7 +339,7 @@ def _parse_mastering_config(mastering_data: dict[str, Any]) -> MasteringConfig:
         expander_attack_ms=_parse_float(expander_data.get("attack"), 5.0),
         expander_release_ms=_parse_float(expander_data.get("release"), 120.0),
         eq_enabled=eq_enabled,
-        eq_curve=eq_curve if eq_curve is not None else _default_eq_curve(),
+        eq_curve=eq_curve,
         eq_filter=eq_filter,
         limiter_limit_db=limiter_limit_db,
         limiter_attack_ms=limiter_attack_ms,
@@ -345,6 +354,7 @@ def _parse_mastering_config(mastering_data: dict[str, Any]) -> MasteringConfig:
         wav_bit_depth=wav_bit_depth,
     )
 
+
 def _parse_optional_int(value: Any) -> int | None:
     if value is None:
         return None
@@ -355,6 +365,80 @@ def _parse_optional_bool(data: dict[str, Any], key: str) -> bool | None:
     if key not in data:
         return None
     return bool(data.get(key))
+
+
+def _parse_overlay_effects(effects_data: Any) -> OverlayTextEffects | None:
+    if not isinstance(effects_data, dict):
+        return None
+    return OverlayTextEffects(
+        shadow_color=effects_data.get("shadow_color"),
+        shadow_x=_parse_optional_int(effects_data.get("shadow_x")),
+        shadow_y=_parse_optional_int(effects_data.get("shadow_y")),
+        border_color=effects_data.get("border_color"),
+        border_width=_parse_optional_int(effects_data.get("border_width")),
+        box=_parse_optional_bool(effects_data, "box"),
+        box_color=effects_data.get("box_color"),
+        box_border=_parse_optional_int(effects_data.get("box_border")),
+    )
+
+
+def _parse_overlay_text(
+    overlay_data: Any,
+    config_dir: Path,
+    ttf_fonts_dir: Path | None,
+) -> OverlayTextConfig | None:
+    if not isinstance(overlay_data, dict):
+        return None
+    text = overlay_data.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    font_value = overlay_data.get("font")
+    font_path = None
+    if isinstance(font_value, str) and font_value.strip():
+        font_path = _resolve_path(config_dir, font_value, search_dirs=(ttf_fonts_dir,))
+    return OverlayTextConfig(
+        text=text,
+        font=font_path,
+        effects=_parse_overlay_effects(overlay_data.get("effects")),
+        fontsize=int(overlay_data.get("fontsize", 48)),
+        color=overlay_data.get("color", "white"),
+        position=overlay_data.get("position", "(w-text_w)/2:(h-text_h)-40"),
+    )
+
+
+def _parse_spectrum(spectrum_data: dict[str, Any]) -> SpectrumConfig:
+    return SpectrumConfig(
+        waves_samples=_parse_optional_int(spectrum_data.get("waves_samples")),
+        waves_width=_parse_optional_int(spectrum_data.get("waves_width")),
+        waves_height=_parse_optional_int(spectrum_data.get("waves_height")),
+        waves_thickness=max(1, int(spectrum_data.get("waves_thickness", 1))),
+        enabled=bool(spectrum_data.get("enabled", True)),
+        mode=spectrum_data.get("mode", "spectrum"),
+        size=spectrum_data.get("size", "1280x200"),
+        color=spectrum_data.get("color", "intensity"),
+        slide=spectrum_data.get("slide", "scroll"),
+        waves_mode=spectrum_data.get("waves_mode", "line"),
+        waves_rate=int(spectrum_data.get("waves_rate", 30)),
+        waves_color=spectrum_data.get("waves_color"),
+        waves_transparent=bool(spectrum_data.get("waves_transparent", True)),
+        waves_centered=bool(spectrum_data.get("waves_centered", False)),
+        waves_draw=spectrum_data.get("waves_draw"),
+        waves_scale=spectrum_data.get("waves_scale"),
+        waves_legacy=bool(spectrum_data.get("waves_legacy", False)),
+        position=spectrum_data.get("position", "0:520"),
+    )
+
+
+def _parse_output(output_data: Any, config_dir: Path) -> OutputConfig | None:
+    if not output_data:
+        return None
+    return OutputConfig(
+        path=_resolve_path(config_dir, _require_field(output_data, "path")),
+        codec=output_data.get("codec", "libx264"),
+        fps=int(output_data.get("fps", 30)),
+        bitrate=output_data.get("bitrate", "4000k"),
+        audio_codec=output_data.get("audio_codec", "aac"),
+    )
 
 
 def load_config(
@@ -381,86 +465,9 @@ def load_config(
     audio = _resolve_path(config_dir, audio_value) if audio_value is not None else None
     lyrics = _resolve_path(config_dir, data.get("lyrics"))
 
-    overlay = None
-    overlay_data = data.get("overlay_text")
-    if isinstance(overlay_data, dict):
-        text_value = overlay_data.get("text")
-        if isinstance(text_value, str) and text_value.strip():
-            font_value = overlay_data.get("font")
-            font_path = None
-            if isinstance(font_value, str) and font_value.strip():
-                font_path = _resolve_path(
-                    config_dir,
-                    font_value,
-                    search_dirs=(ttf_fonts_dir,),
-                )
-            effects = None
-            effects_data = overlay_data.get("effects")
-            if isinstance(effects_data, dict):
-                effects = OverlayTextEffects(
-                    shadow_color=effects_data.get("shadow_color"),
-                    shadow_x=_parse_optional_int(effects_data.get("shadow_x")),
-                    shadow_y=_parse_optional_int(effects_data.get("shadow_y")),
-                    border_color=effects_data.get("border_color"),
-                    border_width=_parse_optional_int(effects_data.get("border_width")),
-                    box=_parse_optional_bool(effects_data, "box"),
-                    box_color=effects_data.get("box_color"),
-                    box_border=_parse_optional_int(effects_data.get("box_border")),
-                )
-            overlay = OverlayTextConfig(
-                text=text_value,
-                font=font_path,
-                fontsize=int(overlay_data.get("fontsize", 48)),
-                color=overlay_data.get("color", "white"),
-                position=overlay_data.get("position", "(w-text_w)/2:(h-text_h)-40"),
-                effects=effects,
-            )
-
-    spectrum_data = data.get("spectrum", {})
-    waves_samples = spectrum_data.get("waves_samples")
-    if waves_samples is not None:
-        waves_samples = int(waves_samples)
-    waves_width = spectrum_data.get("waves_width")
-    if waves_width is not None:
-        waves_width = int(waves_width)
-    waves_height = spectrum_data.get("waves_height")
-    if waves_height is not None:
-        waves_height = int(waves_height)
-    waves_thickness = int(spectrum_data.get("waves_thickness", 1))
-    if waves_thickness < 1:
-        waves_thickness = 1
-    spectrum = SpectrumConfig(
-        enabled=bool(spectrum_data.get("enabled", True)),
-        mode=spectrum_data.get("mode", "spectrum"),
-        size=spectrum_data.get("size", "1280x200"),
-        color=spectrum_data.get("color", "intensity"),
-        slide=spectrum_data.get("slide", "scroll"),
-        waves_mode=spectrum_data.get("waves_mode", "line"),
-        waves_rate=int(spectrum_data.get("waves_rate", 30)),
-        waves_samples=waves_samples,
-        waves_color=spectrum_data.get("waves_color"),
-        waves_transparent=bool(spectrum_data.get("waves_transparent", True)),
-        waves_width=waves_width,
-        waves_height=waves_height,
-        waves_thickness=waves_thickness,
-        waves_centered=bool(spectrum_data.get("waves_centered", False)),
-        waves_draw=spectrum_data.get("waves_draw"),
-        waves_scale=spectrum_data.get("waves_scale"),
-        waves_legacy=bool(spectrum_data.get("waves_legacy", False)),
-        position=spectrum_data.get("position", "0:520"),
-    )
-
-    output_data = data.get("output")
-    output = None
-    if output_data:
-        output_path = _resolve_path(config_dir, _require_field(output_data, "path"))
-        output = OutputConfig(
-            path=output_path,
-            codec=output_data.get("codec", "libx264"),
-            fps=int(output_data.get("fps", 30)),
-            bitrate=output_data.get("bitrate", "4000k"),
-            audio_codec=output_data.get("audio_codec", "aac"),
-        )
+    overlay = _parse_overlay_text(data.get("overlay_text"), config_dir, ttf_fonts_dir)
+    spectrum = _parse_spectrum(data.get("spectrum", {}))
+    output = _parse_output(data.get("output"), config_dir)
 
     if background_image is None or (audio is None and not allow_missing_audio):
         raise ConfigError("background_image and audio must be set")
