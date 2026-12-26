@@ -77,8 +77,10 @@ def match_words(lyrics: list[str], heard: list[str]) -> dict[int, int]:
                 step[column] |= 1 if along >= across else 0
             # Where a skipped word came from: 0 above, 1 left; plus whether that was a match.
             options = (
-                skipped[column], matched[column] - _DETOUR,
-                new_skipped[column - 1], new_matched[column - 1] - _DETOUR,
+                skipped[column],
+                matched[column] - _DETOUR,
+                new_skipped[column - 1],
+                new_matched[column - 1] - _DETOUR,
             )
             best = max(options)
             new_skipped[column] = best

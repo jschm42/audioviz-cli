@@ -381,7 +381,12 @@ def _add_export_routes(app: FastAPI, studio: Studio, work_dir: Path) -> None:
         files = list((studio.store.folder(project_id) / "exports").glob("[!.]*.mp4"))
         files.sort(key=lambda file: file.stat().st_mtime, reverse=True)
         return [
-            {"name": f.name, "path": str(f), "bytes": f.stat().st_size, "created": f.stat().st_mtime}
+            {
+                "name": f.name,
+                "path": str(f),
+                "bytes": f.stat().st_size,
+                "created": f.stat().st_mtime,
+            }
             for f in files
         ]
 

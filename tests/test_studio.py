@@ -71,7 +71,9 @@ def project_id(client):
 
 def with_song(client, project_id, content=b"RIFF"):
     url = f"/api/projects/{project_id}"
-    path = client.put(f"{url}/upload/audio", params={"name": "s.wav"}, content=content).json()["path"]
+    path = client.put(f"{url}/upload/audio", params={"name": "s.wav"}, content=content).json()[
+        "path"
+    ]
     project = client.get(url).json() | {"audio": path}
     assert client.put(url, json=project).status_code == 200
     return project
@@ -79,7 +81,9 @@ def with_song(client, project_id, content=b"RIFF"):
 
 def tone(tmp_path, seconds=3):
     time = np.arange(seconds * SAMPLE_RATE) / SAMPLE_RATE
-    samples = (np.sin(time * 2 * np.pi * 220) * (0.2 + 0.1 * np.sin(time * 4)) * 32767).astype("<i2")
+    samples = (np.sin(time * 2 * np.pi * 220) * (0.2 + 0.1 * np.sin(time * 4)) * 32767).astype(
+        "<i2"
+    )
     file = tmp_path / "tone.wav"
     with wave.open(str(file), "wb") as handle:
         handle.setparams((1, 2, SAMPLE_RATE, 0, "NONE", ""))
@@ -115,8 +119,12 @@ def test_only_a_reachable_studio_gets_a_token(studio, monkeypatch, host, status)
 
 def test_rejects_foreign_host_and_origin(client):
     body = {"title": "x"}
-    for headers in ({"host": "evil.example"}, {"origin": "http://evil.example"}, {"origin": "null"},
-                    {"origin": "http://localhost:5173"}):
+    for headers in (
+        {"host": "evil.example"},
+        {"origin": "http://evil.example"},
+        {"origin": "null"},
+        {"origin": "http://localhost:5173"},
+    ):
         assert client.post("/api/projects", json=body, headers=headers).status_code == 403
     own = {"origin": str(client.base_url).rstrip("/")}
     assert client.post("/api/projects", json=body, headers=own).status_code == 200
@@ -168,7 +176,9 @@ def test_uploads_check_the_type_and_never_overwrite(client, project_id):
     assert client.put(f"{url}/audio", params={"name": "a.exe"}, content=b"x").status_code == 400
     assert client.put(f"{url}/audio", params={"name": "a.wav"}, content=b"").status_code == 400
     names = [
-        client.put(f"{url}/background", params={"name": "../Bild ä.PNG"}, content=b"x").json()["path"]
+        client.put(f"{url}/background", params={"name": "../Bild ä.PNG"}, content=b"x").json()[
+            "path"
+        ]
         for _ in range(2)
     ]
     assert names == ["assets/Bild-ae.png", "assets/Bild-ae-2.png"]
@@ -233,7 +243,10 @@ def test_mastering_reaches_the_target_and_is_reused(client, project_id, tmp_path
 def test_lyrics_with_and_without_times():
     lines, synced = timed_lines("[00:01.50] eins\n[00:20.00] zwei", 30)
     assert synced
-    assert [(x["start"], x["end"], x["text"]) for x in lines] == [(1.5, 9.5, "eins"), (20, 28, "zwei")]
+    assert [(x["start"], x["end"], x["text"]) for x in lines] == [
+        (1.5, 9.5, "eins"),
+        (20, 28, "zwei"),
+    ]
     lines, synced = timed_lines("[Verse]\neins\nzwei", 30)
     assert not synced
     assert [x["text"] for x in lines] == ["eins", "zwei"]
@@ -244,7 +257,9 @@ def test_lyrics_with_and_without_times():
 def test_subtitle_formats_become_lrc(tmp_path, mocker):
     srt = "1\n00:00:01,500 --> 00:00:03,000\n<i>eins</i>\nweiter\n\n2\n00:01:05,000 --> 00:01:06,000\nzwei"
     assert import_lyrics("a.srt", srt) == "[00:01.50] eins weiter\n[01:05.00] zwei"
-    fragments = {"fragments": [{"begin": "2.0", "end": "3", "lines": ["eins"]}, {"begin": "3", "lines": []}]}
+    fragments = {
+        "fragments": [{"begin": "2.0", "end": "3", "lines": ["eins"]}, {"begin": "3", "lines": []}]
+    }
     assert import_lyrics("map.json", json.dumps(fragments)) == "[00:02.00] eins"
 
     mocker.patch("clipweaver.make_ass.ffprobe_duration_seconds", return_value=30.0)
@@ -264,8 +279,12 @@ def test_import_of_a_command_line_config(client, studio, tmp_path):
         "background_image": "bild.png",
         "audio": "song.wav",
         "overlay_text": {
-            "text": "{filename}", "font": "fehlt.ttf", "fontsize": 72, "color": "#8A2A2A",
-            "position": "(w-text_w)/2:20", "effects": {"box_color": "black@0.4", "shadow_x": 3},
+            "text": "{filename}",
+            "font": "fehlt.ttf",
+            "fontsize": 72,
+            "color": "#8A2A2A",
+            "position": "(w-text_w)/2:20",
+            "effects": {"box_color": "black@0.4", "shadow_x": 3},
         },
         "spectrum": {"mode": "waves", "waves_color": "red", "waves_width": 640, "waves_height": 72},
         "output": {"path": "x.mp4", "fps": 25, "bitrate": "4000k"},
@@ -284,7 +303,12 @@ def test_import_of_a_command_line_config(client, studio, tmp_path):
     assert style["x"] == 0.5 and style["y"] < 0.12
     assert style["box"] and style["box_opacity"] == 0.4
     look = project["visualizer"]
-    assert (look["style"], look["color"], look["width"], look["y"]) == ("line", "#ff0000", 0.5, 0.95)
+    assert (look["style"], look["color"], look["width"], look["y"]) == (
+        "line",
+        "#ff0000",
+        0.5,
+        0.95,
+    )
     assert project["export"]["video_mbit"] == 4
     mastering = project["mastering"]
     assert mastering["enabled"] and not mastering["eq"]["enabled"]
@@ -295,7 +319,9 @@ def test_import_of_a_command_line_config(client, studio, tmp_path):
 def test_position_expressions_cannot_run_code():
     assert _center("0:520", 1280, 200) == (0.5, pytest.approx(620 / 720))
     assert _center("(W-w)/2:(H-h)", 700, 100) == (0.5, pytest.approx(670 / 720))
-    assert _center("__import__('os'):exit()", 100, 50) == _center("(w-text_w)/2:(h-text_h)-40", 100, 50)
+    assert _center("__import__('os'):exit()", 100, 50) == _center(
+        "(w-text_w)/2:(h-text_h)-40", 100, 50
+    )
 
 
 def test_settings_keep_unknown_values_and_check_folders(client, studio, tmp_path):
@@ -320,8 +346,14 @@ def test_settings_keep_unknown_values_and_check_folders(client, studio, tmp_path
 
 def test_effect_library(client, studio):
     effect = {
-        "id": "x", "name": "Mein Effekt", "type": "fullscreen", "blend": "screen",
-        "historySeconds": 0, "palette": ["#000000"] * 5, "params": {}, "shader": "vec4 effect(...)",
+        "id": "x",
+        "name": "Mein Effekt",
+        "type": "fullscreen",
+        "blend": "screen",
+        "historySeconds": 0,
+        "palette": ["#000000"] * 5,
+        "params": {},
+        "shader": "vec4 effect(...)",
     }
     first = client.post("/api/effects", json=effect).json()
     second = client.post("/api/effects", json=first | {"prompt": "Wunsch"}).json()
@@ -333,7 +365,9 @@ def test_effect_library(client, studio):
 
 def test_effect_can_be_written_changed_and_reviewed(client, studio, mocker):
     reply = {"comment": "ok", "effect": raw_effect()}
-    fake = FakeClient({"directions": ["A", "B", "C"]}, reply, {"comment": "gut", "effect": None}, reply)
+    fake = FakeClient(
+        {"directions": ["A", "B", "C"]}, reply, {"comment": "gut", "effect": None}, reply
+    )
     mocker.patch.object(studio.providers, "model", return_value=ClaudeModel(fake))
     body = {"wish": "Regen", "count": 2}
     assert client.post("/api/ai/directions", json=body).json() == {"directions": ["A", "B"]}
@@ -389,7 +423,9 @@ def test_old_single_picture_becomes_a_clip(client, studio, project_id):
     file = studio.store.folder(project_id) / "studio.json"
     data = json.loads(file.read_text("utf-8"))
     del data["background"]["clips"], data["background"]["transition"]
-    file.write_text(json.dumps(data | {"background": data["background"] | {"image": "assets/a.png"}}))
+    file.write_text(
+        json.dumps(data | {"background": data["background"] | {"image": "assets/a.png"}})
+    )
     project = client.get(url).json()
     assert project["background"]["clips"] == [{"src": "assets/a.png", "duration": None}]
     project["background"]["clips"].append({"src": "assets/b.mp4", "duration": 4.5})
@@ -421,4 +457,6 @@ def test_every_built_in_profile_reaches_its_loudness(client, studio, project_id,
     for profile in client.get("/api/mastering/profiles").json():
         client.put(f"/api/projects/{project_id}", json=project | {"mastering": profile["settings"]})
         after = client.post(f"/api/projects/{project_id}/master").json()["after"]
-        assert abs(after["integrated"] - profile["settings"]["loudnorm"]["I"]) < 1.5, profile["name"]
+        assert abs(after["integrated"] - profile["settings"]["loudnorm"]["I"]) < 1.5, profile[
+            "name"
+        ]

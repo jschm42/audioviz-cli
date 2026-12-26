@@ -31,14 +31,29 @@ if TYPE_CHECKING:
 WIDTH, HEIGHT = 1280, 720
 _CONFIG_KEYS = {"background_image", "audio", "spectrum", "overlay_text", "output"}
 _COLOR_NAMES = {
-    "white": "#ffffff", "black": "#000000", "red": "#ff0000", "green": "#008000",
-    "lime": "#00ff00", "blue": "#0000ff", "yellow": "#ffff00", "cyan": "#00ffff",
-    "magenta": "#ff00ff", "gray": "#808080", "grey": "#808080", "silver": "#c0c0c0",
-    "orange": "#ffa500", "gold": "#ffd700", "pink": "#ffc0cb", "purple": "#800080",
+    "white": "#ffffff",
+    "black": "#000000",
+    "red": "#ff0000",
+    "green": "#008000",
+    "lime": "#00ff00",
+    "blue": "#0000ff",
+    "yellow": "#ffff00",
+    "cyan": "#00ffff",
+    "magenta": "#ff00ff",
+    "gray": "#808080",
+    "grey": "#808080",
+    "silver": "#c0c0c0",
+    "orange": "#ffa500",
+    "gold": "#ffd700",
+    "pink": "#ffc0cb",
+    "purple": "#800080",
 }
 _LYRICS_TYPES = {".txt", ".lrc", ".srt", ".ass", ".ssa", ".json"}
 _OPERATORS = {
-    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
 }
 
 
@@ -142,7 +157,9 @@ def _mastering(data: dict[str, Any]) -> dict[str, Any]:
     # The sliders need plain numbers instead of texts such as "-18dB".
     for block in ("compressor", "expander", "limiter"):
         for key, value in merged[block].items():
-            if isinstance(value, str) and (match := re.fullmatch(r"\s*(-?[\d.]+)\s*(?:dB)?\s*", value, re.I)):
+            if isinstance(value, str) and (
+                match := re.fullmatch(r"\s*(-?[\d.]+)\s*(?:dB)?\s*", value, re.I)
+            ):
                 merged[block][key] = float(match[1])
     return merged
 

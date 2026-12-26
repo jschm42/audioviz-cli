@@ -252,9 +252,7 @@ def batch_master(
     wav_files = [
         path
         for path in sorted(Path(directory).glob("*"))
-        if path.is_file()
-        and path.suffix.lower() == ".wav"
-        and not path.stem.endswith("_mastered")
+        if path.is_file() and path.suffix.lower() == ".wav" and not path.stem.endswith("_mastered")
     ]
     if not wav_files:
         print(f"No WAV files found in {directory}")
@@ -290,9 +288,7 @@ def _batch_render_with_template(
     wav_files = [
         path
         for path in sorted(Path(directory).glob("*"))
-        if path.is_file()
-        and path.suffix.lower() == ".wav"
-        and not path.stem.endswith("_mastered")
+        if path.is_file() and path.suffix.lower() == ".wav" and not path.stem.endswith("_mastered")
     ]
     if not wav_files:
         print(f"No WAV files found in {directory}")

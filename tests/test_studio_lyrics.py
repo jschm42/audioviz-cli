@@ -32,9 +32,14 @@ def times(text):
 
 def test_lines_get_the_time_of_their_first_word():
     heard = sung((5, "Don't be afraid tonight"), (12, "The morning lights will come"))
-    result = align("[Verse]\n[00:01.00] Don’t be afraid, tonight!\n\nThe morning light will come", heard, 60)
+    result = align(
+        "[Verse]\n[00:01.00] Don’t be afraid, tonight!\n\nThe morning light will come", heard, 60
+    )
     assert result.text.split("\n") == [
-        "[Verse]", "[00:05.00] Don’t be afraid, tonight!", "", "[00:12.00] The morning light will come",
+        "[Verse]",
+        "[00:05.00] Don’t be afraid, tonight!",
+        "",
+        "[00:12.00] The morning light will come",
     ]
     assert result.guessed == []
 
@@ -61,7 +66,9 @@ def test_line_starts_before_its_first_heard_word():
 
 def test_project_offset_and_repeated_stamps():
     heard = sung((10, "erste zeile"), (20, "zweite strophe"), (30, "erste zeile"))
-    result = align("[00:01.00][00:03.00] erste zeile\n[00:02.00] zweite strophe", heard, 60, offset=-1)
+    result = align(
+        "[00:01.00][00:03.00] erste zeile\n[00:02.00] zweite strophe", heard, 60, offset=-1
+    )
     assert times(result.text) == [11, 21, 31]
 
 

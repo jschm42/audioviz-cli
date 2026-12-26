@@ -65,7 +65,9 @@ def lrc_tag(seconds: float) -> str:
 
 
 def _seconds(hours: str, minutes: str, seconds: str, fraction: str) -> float:
-    return int(hours) * 3600 + int(minutes) * 60 + int(seconds) + int(fraction) / 10 ** len(fraction)
+    return (
+        int(hours) * 3600 + int(minutes) * 60 + int(seconds) + int(fraction) / 10 ** len(fraction)
+    )
 
 
 def _read_srt(content: str) -> list[tuple[float, str]]:

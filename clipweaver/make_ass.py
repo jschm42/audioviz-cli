@@ -168,9 +168,7 @@ def parse_aeneas_map(map_path: Path) -> list[tuple[float, float, str]]:
     return results
 
 
-def build_ass(
-    dialogues, font="Arial", font_size=54, margin_l=80, margin_r=80, margin_v=40
-):
+def build_ass(dialogues, font="Arial", font_size=54, margin_l=80, margin_r=80, margin_v=40):
     # Alignment im Style ist egal, weil wir mit \an5\pos arbeiten (centered)
     return (
         f"""[Script Info]
@@ -271,9 +269,7 @@ def make_dialogues(
     center_y=540,
 ):
     dialogues = []
-    for start, end, line in schedule_lines(
-        sections, total_duration, min_line_sec, section_gap_sec
-    ):
+    for start, end, line in schedule_lines(sections, total_duration, min_line_sec, section_gap_sec):
         safe = line.replace("{", r"\{").replace("}", r"\}")
         # Centered, wrapped text
         override = rf"{{\an5\pos({center_x},{center_y})}}"
@@ -413,9 +409,7 @@ def main(audio="song.wav", suno_lyrics="suno_lyrics.txt", out_ass="lyrics.ass"):
         Path(suno_lyrics),
         Path(out_ass),
     )
-    print(
-        f"Wrote {out_ass}: duration={total:.2f}s, sections={sections_count}, lines={lines_count}"
-    )
+    print(f"Wrote {out_ass}: duration={total:.2f}s, sections={sections_count}, lines={lines_count}")
 
 
 if __name__ == "__main__":

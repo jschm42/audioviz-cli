@@ -20,7 +20,14 @@ if TYPE_CHECKING:
 
 SAMPLE_RATE = 16_000  # what Whisper expects
 # Name and size of the download in megabytes.
-MODELS = {"tiny": 75, "base": 145, "small": 480, "medium": 1500, "large-v3-turbo": 1600, "large-v3": 3100}
+MODELS = {
+    "tiny": 75,
+    "base": 145,
+    "small": 480,
+    "medium": 1500,
+    "large-v3-turbo": 1600,
+    "large-v3": 3100,
+}
 NOT_INSTALLED = (
     "Die Spracherkennung ist nicht installiert. Führe „poetry install --all-extras“ aus "
     "und starte das Studio neu."
@@ -112,8 +119,16 @@ class Listener:
         self._working = threading.Lock()
 
     def start(
-        self, project_id: str, audio: Path, cache: Path, ffmpeg: str,
-        *, text: str, model: str, language: str | None, offset: float,
+        self,
+        project_id: str,
+        audio: Path,
+        cache: Path,
+        ffmpeg: str,
+        *,
+        text: str,
+        model: str,
+        language: str | None,
+        offset: float,
     ) -> dict[str, Any]:
         if model not in MODELS:
             raise ProjectError(f"Unbekanntes Modell: {model}")
@@ -147,8 +162,12 @@ class Listener:
         if job is None:
             return {"state": "none"}
         return {
-            "state": job.state, "progress": job.progress, "message": job.message,
-            "model": job.model, "source": job.text, "result": job.result or None,
+            "state": job.state,
+            "progress": job.progress,
+            "message": job.message,
+            "model": job.model,
+            "source": job.text,
+            "result": job.result or None,
         }
 
     def forget(self, project_id: str) -> None:

@@ -78,14 +78,9 @@ class TestCLI:
         parser = build_parser()
 
         # Test lyrics command with output and map
-        args = parser.parse_args([
-            "lyrics",
-            "song.mp3",
-            "lyrics.txt",
-            "output.ass",
-            "--map",
-            "map.json"
-        ])
+        args = parser.parse_args(
+            ["lyrics", "song.mp3", "lyrics.txt", "output.ass", "--map", "map.json"]
+        )
         assert args.command == "lyrics"
         assert str(args.audio) == "song.mp3"
         assert str(args.text) == "lyrics.txt"

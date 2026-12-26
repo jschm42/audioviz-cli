@@ -108,7 +108,9 @@ class OpenAiModel:
                 text = self._stream(system, chat, schema, on_usage)
                 return text, _parse(text, schema)
             except (
-                openai.BadRequestError, openai.NotFoundError, openai.UnprocessableEntityError
+                openai.BadRequestError,
+                openai.NotFoundError,
+                openai.UnprocessableEntityError,
             ) as exc:
                 refusal = exc
             # Many servers do not know response_format. If something else is wrong,

@@ -21,13 +21,10 @@ class TestConfig:
             audio_file.touch()
 
             # Create minimal config
-            config_data = {
-                "background_image": "background.jpg",
-                "audio": "song.mp3"
-            }
+            config_data = {"background_image": "background.jpg", "audio": "song.mp3"}
 
             config_file = temp_path / "config.json"
-            with open(config_file, 'w') as f:
+            with open(config_file, "w") as f:
                 json.dump(config_data, f)
 
             # Load config
@@ -60,26 +57,13 @@ class TestConfig:
                 "background_image": "background.jpg",
                 "audio": "song.mp3",
                 "lyrics": "lyrics.ass",
-                "overlay_text": {
-                    "text": "Test Song",
-                    "fontsize": 36,
-                    "color": "yellow"
-                },
-                "spectrum": {
-                    "enabled": True,
-                    "mode": "waves",
-                    "size": "1920x300"
-                },
-                "output": {
-                    "path": "output.mp4",
-                    "codec": "libx264",
-                    "fps": 60,
-                    "bitrate": "8000k"
-                }
+                "overlay_text": {"text": "Test Song", "fontsize": 36, "color": "yellow"},
+                "spectrum": {"enabled": True, "mode": "waves", "size": "1920x300"},
+                "output": {"path": "output.mp4", "codec": "libx264", "fps": 60, "bitrate": "8000k"},
             }
 
             config_file = temp_path / "config.json"
-            with open(config_file, 'w') as f:
+            with open(config_file, "w") as f:
                 json.dump(config_data, f)
 
             # Load config
@@ -107,12 +91,10 @@ class TestConfig:
             temp_path = Path(temp_dir)
 
             # Create config missing required fields
-            config_data = {
-                "audio": "song.mp3"
-            }
+            config_data = {"audio": "song.mp3"}
 
             config_file = temp_path / "config.json"
-            with open(config_file, 'w') as f:
+            with open(config_file, "w") as f:
                 json.dump(config_data, f)
 
             # Should raise ConfigError
@@ -135,13 +117,11 @@ class TestConfig:
             config_data = {
                 "background_image": "background.jpg",
                 "audio": "song.mp3",
-                "spectrum": {
-                    "mode": "invalid_mode"
-                }
+                "spectrum": {"mode": "invalid_mode"},
             }
 
             config_file = temp_path / "config.json"
-            with open(config_file, 'w') as f:
+            with open(config_file, "w") as f:
                 json.dump(config_data, f)
 
             # Should load successfully (validation may be elsewhere)
