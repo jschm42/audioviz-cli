@@ -27,7 +27,7 @@ try {
     else { Invoke-Checked docker compose build }
     Invoke-Checked docker compose up -d --wait --wait-timeout 60
     $token = Get-Content (Join-Path $dataDir 'studio-token')
-    Write-Host "Studio: http://127.0.0.1:$($studio.environment.CLIPWEAVER_PORT)/?token=$token"
+    Write-Host "Studio: http://clipweaver.localhost:$($studio.environment.CLIPWEAVER_PORT)/?token=$token"
     Write-Host "Data: $dataDir"
 }
 finally {

@@ -132,7 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
     studio.add_argument(
         "--host",
         default="127.0.0.1",
-        help="Address to listen on. Others than 127.0.0.1 require the token in the printed address",
+        help="Address to listen on. Others than 127.0.0.1 require the token in the printed address and open no browser",
     )
     studio.add_argument("--no-browser", action="store_true", help="Do not open a browser")
 

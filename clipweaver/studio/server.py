@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import secrets
+import contextlib
 import shutil
 import tempfile
 import threading
@@ -16,17 +16,19 @@ import anthropic
 import openai
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from clipweaver.make_ass import AssgenError
+from clipweaver.studio.access import STUDIO_HOST, access_token, check_access
 from clipweaver.studio.ai import EffectWriter, propose_directions
 from clipweaver.studio.analysis import AnalysisError
 from clipweaver.studio.budget import BudgetError
 from clipweaver.studio.legacy import find_configs, import_config
 from clipweaver.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
 from clipweaver.studio.listen import available_models
+from clipweaver.studio.loopback import open_sockets
 from clipweaver.studio.lyrics import import_lyrics, timed_lines
 from clipweaver.studio.media import song_info
 from clipweaver.studio.models import AiError
@@ -46,9 +48,8 @@ if TYPE_CHECKING:
     from clipweaver.studio.analysis import Analysis
 
 STATIC_DIR = Path(__file__).parent / "static"
-LOCAL_HOSTS = {"127.0.0.1", "localhost"}
-TOKEN_FILE = "studio-token"
-TOKEN_COOKIE = "clipweaver_token"
+LOOPBACK = {"127.0.0.1", "localhost"}
+LOCAL_HOSTS = LOOPBACK | {STUDIO_HOST}
 MAX_CHUNK_BYTES = 64 * 1024 * 1024
 ALLOWED_FPS = (24, 25, 30, 50, 60)
 MAX_SESSIONS = 100
@@ -123,36 +124,6 @@ def _is_local(netloc: str) -> bool:
     return urlsplit(f"//{netloc}").hostname in LOCAL_HOSTS
 
 
-def access_token(folder: Path) -> str:
-    """The key for a studio that others could reach. Kept, so that it survives a restart."""
-    path = folder / TOKEN_FILE
-    if path.exists() and (token := path.read_text(encoding="utf-8").strip()):
-        return token
-    token = secrets.token_urlsafe(32)
-    path.touch(mode=0o600)
-    path.write_text(token, encoding="utf-8")
-    return token
-
-
-def _check_token(request: Request, token: str) -> Response | None:
-    """The answer to a request without access, or None if it may pass."""
-
-    def matches(value: str | None) -> bool:
-        return value is not None and secrets.compare_digest(value.encode(), token.encode())
-
-    if request.method == "GET" and matches(request.query_params.get("token")):
-        # Moves the token out of the address, so that it is not in the history or a bookmark.
-        response = RedirectResponse("/", status_code=303)
-        response.set_cookie(
-            TOKEN_COOKIE, token, max_age=365 * 24 * 3600, httponly=True, samesite="strict"
-        )
-        return response
-    if matches(request.cookies.get(TOKEN_COOKIE)):
-        return None
-    message = "Kein Zugang. Öffne die Adresse mit ?token=, die das Studio beim Start ausgibt."
-    return JSONResponse({"detail": message}, status_code=401)
-
-
 def base_app(token: str | None = None) -> FastAPI:
     """An app that only answers this computer and turns known errors into messages.
 
@@ -168,7 +139,7 @@ def base_app(token: str | None = None) -> FastAPI:
         host = request.headers.get("host", "")
         if not _is_local(host) or origin not in (None, f"http://{host}"):
             return JSONResponse({"detail": "Only local access is allowed"}, status_code=403)
-        if token and (denied := _check_token(request, token)):
+        if token and (denied := check_access(request, token)):
             return denied
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -628,16 +599,23 @@ def _add_ai_routes(app: FastAPI, studio: Studio) -> None:
 def run_studio(
     studio: Studio, port: int = 8765, open_browser: bool = True, host: str = "127.0.0.1"
 ) -> None:
-    token = None if host in LOCAL_HOSTS else access_token(studio.config_path.parent)
-    url = f"http://127.0.0.1:{port}/" + (f"?token={token}" if token else "")
+    token = None if host in LOOPBACK else access_token(studio.config_path.parent)
+    url = f"http://{STUDIO_HOST}:{port}/?token={token}" if token else f"http://127.0.0.1:{port}/"
     if not STATIC_DIR.is_dir():
         print("Frontend is not built. Run: cd frontend && npm install && npm run build")
+    # Before the address is printed, so that nobody else can answer there.
+    sockets = open_sockets(host, port) if token else None
     work_dir = Path(tempfile.mkdtemp(prefix="clipweaver-studio-"))
     print(f"Studio: {url}\nProjects: {studio.store.root}")
-    if open_browser and STATIC_DIR.is_dir():
+    if token:
+        # Other users of this computer can see the arguments of the browser, so also the token.
+        print("Open this address yourself. The browser does not start, to keep the token secret.")
+    elif open_browser and STATIC_DIR.is_dir():
         threading.Timer(1.0, webbrowser.open, [url]).start()
     try:
         app = create_app(studio, work_dir, token)
-        uvicorn.run(app, host=host, port=port, log_level="warning")
+        config = uvicorn.Config(app, host=host, port=port, log_level="warning")
+        with contextlib.suppress(KeyboardInterrupt):
+            uvicorn.Server(config).run(sockets=sockets)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)

@@ -13,6 +13,9 @@ services:
     ports:
       # Only reachable from this computer, because the connection is not encrypted.
       - "127.0.0.1:${CLIPWEAVER_PORT:-8765}:${CLIPWEAVER_PORT:-8765}"
+      # Browsers also look here for clipweaver.localhost. If the port stayed free, another user
+      # of this computer could listen on it and get the token.
+      - "${CLIPWEAVER_LOOPBACK6:-[::1]}:${CLIPWEAVER_PORT:-8765}:${CLIPWEAVER_PORT:-8765}"
     volumes:
       - type: bind
         source: "${CLIPWEAVER_DATA_DIR:-~/.clipweaver}"

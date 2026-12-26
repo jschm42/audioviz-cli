@@ -78,8 +78,9 @@ ignore = [
 max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
-# C901: the rule adds up all routes that are registered in one function. S105: names of a file and a cookie.
-"clipweaver/studio/server.py" = ["C901", "S105"]
+# C901: the rule adds up all routes that are registered in one function. S105: the name of a file.
+"clipweaver/studio/access.py" = ["S105"]
+"clipweaver/studio/server.py" = ["C901"]
 "tests/*" = ["S101", "S104", "S105", "S106"]
 
 [tool.ruff.lint.isort]

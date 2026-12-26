@@ -20,6 +20,10 @@ fi
 case "$(uname -s)" in
   Linux | Darwin) export CLIPWEAVER_USER="$(id -u):$(id -g)" ;;
 esac
+# Docker cannot publish on ::1 without IPv6, and nobody else can listen there then.
+if [ "$(uname -s)" = Linux ] && ! grep -qs '^0\{31\}1 ' /proc/net/if_inet6; then
+  export CLIPWEAVER_LOOPBACK6=127.0.0.2
+fi
 config=$(docker compose config --format json)
 data_dir=$(printf '%s\n' "$config" | sed -n 's/^ *"source": "\(.*\)",*$/\1/p')
 mkdir -p "$data_dir"
@@ -31,5 +35,5 @@ else
 fi
 docker compose up -d --wait --wait-timeout 60
 port=$(printf '%s\n' "$config" | sed -n 's/^ *"CLIPWEAVER_PORT": "\(.*\)",*$/\1/p')
-echo "Studio: http://127.0.0.1:$port/?token=$(cat "$data_dir/studio-token")"
+echo "Studio: http://clipweaver.localhost:$port/?token=$(cat "$data_dir/studio-token")"
 echo "Data: $data_dir"
