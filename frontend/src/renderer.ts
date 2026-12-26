@@ -28,16 +28,31 @@ uniform vec3 u_palette[5];
 const EFFECT_MAIN = `
 void main() { out_color = effect(v_uv); }`;
 
+const BACKGROUND = `
+precision highp float;
+precision highp sampler2D;
+in vec2 v_uv;
+out vec4 out_color;
+uniform sampler2D u_from, u_to;
+uniform vec3 u_from_scale, u_to_scale; // z: whether there is a picture
+uniform float u_mix;
+vec4 layer(sampler2D picture, vec3 scale) {
+  vec2 at = (v_uv - 0.5) * scale.xy + 0.5;
+  vec4 color = vec4(textureLod(picture, at, 0.0).rgb, 1.0);
+  return scale.z > 0.5 && all(greaterThanEqual(at, vec2(0.0))) && all(lessThanEqual(at, vec2(1.0))) ? color : vec4(0.0);
+}
+void main() { out_color = mix(layer(u_from, u_from_scale), layer(u_to, u_to_scale), u_mix); }`;
+
 const COMPOSITE = `
 precision highp float;
 precision highp sampler2D;
 in vec2 v_uv;
 out vec4 out_color;
 uniform sampler2D u_image, u_effect, u_text, u_lyrics, u_spectrum, u_waveform;
-uniform vec2 u_resolution, u_image_scale;
+uniform vec2 u_resolution;
 uniform vec3 u_background, u_look_color, u_look_color_end;
 uniform vec4 u_look_area; // centre and size, 0..1, origin at the bottom left
-uniform float u_has_image, u_brightness, u_screen, u_effect_opacity, u_lyrics_opacity;
+uniform float u_brightness, u_screen, u_effect_opacity, u_lyrics_opacity;
 uniform float u_look_opacity, u_look_thickness, u_look_gain;
 uniform int u_look_style; // -1 off, 0 bars, 1 mirrored bars, 2 line, 3 area
 
@@ -74,10 +89,8 @@ float visualizer(vec2 p) {
 vec3 over(vec3 color, vec4 premultiplied) { return color * (1.0 - premultiplied.a) + premultiplied.rgb; }
 
 void main() {
-  vec3 color = u_background;
-  vec2 at = (v_uv - 0.5) * u_image_scale + 0.5;
-  if (u_has_image > 0.5 && all(greaterThanEqual(at, vec2(0.0))) && all(lessThanEqual(at, vec2(1.0))))
-    color = texture(u_image, at).rgb * u_brightness;
+  vec4 image = texture(u_image, v_uv);
+  vec3 color = u_background * (1.0 - image.a) + image.rgb * u_brightness;
   // Effects return premultiplied alpha, so trails can fade without dark edges.
   vec4 fx = clamp(texture(u_effect, v_uv), 0.0, 1.0) * u_effect_opacity;
   color = u_screen > 0.5 ? 1.0 - (1.0 - color) * (1.0 - fx.rgb) : over(color, fx);
@@ -90,6 +103,13 @@ void main() {
 }`;
 
 const LOOKS = ['bars', 'mirror', 'line', 'area'];
+
+/** A picture or video frame of the background; without a texture nothing is drawn. */
+export interface Layer {
+  texture: THREE.Texture | null;
+  width: number;
+  height: number;
+}
 
 /** Longest run of missed frames that is simulated instead of starting over. */
 const MAX_CATCH_UP = 6;
@@ -111,7 +131,10 @@ export class StudioRenderer {
   private readonly spectrum: THREE.DataTexture;
   private readonly waveform: THREE.DataTexture;
   private readonly noEffect = emptyTexture();
-  private image: THREE.Texture = emptyTexture();
+  private readonly image: THREE.WebGLRenderTarget;
+  private readonly mixer: THREE.RawShaderMaterial;
+  private layers: (Layer | null)[] = [];
+  private imageChanged = true;
   private readonly text: TextTexture;
   private readonly lyrics: TextTexture;
   private scene: Scene | null = null;
@@ -119,7 +142,6 @@ export class StudioRenderer {
   private effect: Effect | null = null;
   private material: THREE.RawShaderMaterial | null = null;
   private lastFrame = -1;
-  private imageSize: [number, number] | null = null;
   private shaderError: string | null = null;
 
   constructor(private readonly options: RendererOptions) {
@@ -135,25 +157,31 @@ export class StudioRenderer {
     const target = () =>
       new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: false });
     this.targets = [target(), target()];
+    this.image = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false });
     this.spectrum = dataRow(track.info.layout.spectrum);
     this.waveform = dataRow(track.info.layout.waveform);
     this.text = new TextTexture(width, height);
     this.lyrics = new TextTexture(width, height);
 
+    this.mixer = fullscreenMaterial(BACKGROUND, {
+      u_from: { value: this.noEffect },
+      u_to: { value: this.noEffect },
+      u_from_scale: { value: new THREE.Vector3() },
+      u_to_scale: { value: new THREE.Vector3() },
+      u_mix: { value: 1 },
+    });
     this.composite = fullscreenMaterial(COMPOSITE, {
-      u_image: { value: this.image },
+      u_image: { value: this.image.texture },
       u_effect: { value: this.noEffect },
       u_text: { value: this.text.texture },
       u_lyrics: { value: this.lyrics.texture },
       u_spectrum: { value: this.spectrum },
       u_waveform: { value: this.waveform },
       u_resolution: { value: new THREE.Vector2(width, height) },
-      u_image_scale: { value: new THREE.Vector2(1, 1) },
       u_background: { value: new THREE.Vector3() },
       u_look_color: { value: new THREE.Vector3() },
       u_look_color_end: { value: new THREE.Vector3() },
       u_look_area: { value: new THREE.Vector4() },
-      u_has_image: { value: 0 },
       u_brightness: { value: 1 },
       u_screen: { value: 0 },
       u_effect_opacity: { value: 1 },
@@ -168,18 +196,11 @@ export class StudioRenderer {
     this.stage.add(this.quad);
   }
 
-  /** The picture of the project. It must have been decoded upside down for WebGL. */
-  setImage(bitmap: ImageBitmap | null): void {
-    this.image.dispose();
-    this.image = bitmap ? new THREE.Texture(bitmap) : emptyTexture();
-    this.image.minFilter = this.image.magFilter = THREE.LinearFilter;
-    this.image.generateMipmaps = false;
-    this.image.needsUpdate = true;
-    this.composite.uniforms.u_image.value = this.image;
-    if (this.material) this.material.uniforms.u_image.value = this.image;
-    this.lastFrame = -1;
-    this.imageSize = bitmap ? [bitmap.width, bitmap.height] : null;
-    if (this.scene) this.setScene(this.scene);
+  /** One picture, or two of which the second has faded in by `mix`. */
+  setBackground(layers: (Layer | null)[], mix: number): void {
+    this.layers = layers;
+    this.mixer.uniforms.u_mix.value = mix;
+    this.imageChanged = true;
   }
 
   fontsChanged(): void {
@@ -191,17 +212,11 @@ export class StudioRenderer {
   /** Throws if the shader of a new effect is broken; everything else is applied before. */
   setScene(scene: Scene): void {
     this.scene = scene;
-    const { width, height } = this.options;
     const { background, visualizer: look } = scene;
     const uniforms = this.composite.uniforms;
     uniforms.u_background.value = hexToVector(background.color);
     uniforms.u_brightness.value = background.brightness;
-    uniforms.u_has_image.value = background.image && this.imageSize ? 1 : 0;
-    if (this.imageSize) {
-      const ratio = this.imageSize[0] / this.imageSize[1] / (width / height);
-      const wide = background.fit === 'cover' ? ratio > 1 : ratio < 1;
-      uniforms.u_image_scale.value = wide ? new THREE.Vector2(1 / ratio, 1) : new THREE.Vector2(1, ratio);
-    }
+    this.imageChanged = true;
     uniforms.u_effect_opacity.value = scene.effectOpacity;
     uniforms.u_look_style.value = look.enabled ? LOOKS.indexOf(look.style) : -1;
     uniforms.u_look_color.value = hexToVector(look.color);
@@ -243,7 +258,7 @@ export class StudioRenderer {
       ...Object.fromEntries(AUDIO_SOURCES.map((name) => [`u_${name}`, { value: 0 }])),
       u_spectrum: { value: this.spectrum },
       u_waveform: { value: this.waveform },
-      u_image: { value: this.image },
+      u_image: { value: this.image.texture },
       u_prev: { value: null },
       u_palette: { value: effect.palette.map(hexToVector) },
       ...Object.fromEntries(Object.keys(effect.params).map((name) => [`p_${name}`, { value: 0 }])),
@@ -260,10 +275,35 @@ export class StudioRenderer {
   }
 
   renderFrame(frame: number): void {
+    if (this.imageChanged) {
+      this.drawBackground();
+      this.imageChanged = false;
+      // Otherwise a paused preview would keep the effect of the old picture.
+      if (frame === this.lastFrame) this.lastFrame = -1;
+    }
     if (this.effect) this.renderEffect(this.effect, frame);
     this.setAudio(frame);
     this.drawLyrics(frame / this.options.track.info.fps);
     this.draw(this.composite, null);
+  }
+
+  /** Fits and blends the pictures once, so that effects see what will be behind them. */
+  private drawBackground(): void {
+    const canvas = this.options.width / this.options.height;
+    const cover = this.scene?.background.fit !== 'contain';
+    const scale = (layer: Layer | null) => {
+      if (!layer?.texture) return new THREE.Vector3(1, 1, 0);
+      const ratio = layer.width / layer.height / canvas;
+      return cover === ratio > 1 ? new THREE.Vector3(1 / ratio, 1, 1) : new THREE.Vector3(1, ratio, 1);
+    };
+    const to = this.layers.at(-1) ?? null;
+    const from = this.layers.length > 1 ? this.layers[0] : null;
+    const uniforms = this.mixer.uniforms;
+    uniforms.u_from.value = from?.texture ?? this.noEffect;
+    uniforms.u_to.value = to?.texture ?? this.noEffect;
+    uniforms.u_from_scale.value = scale(from);
+    uniforms.u_to_scale.value = scale(to);
+    this.draw(this.mixer, this.image);
   }
 
   private renderEffect(effect: Effect, frame: number): void {
@@ -273,6 +313,8 @@ export class StudioRenderer {
         this.clearHistory();
         this.lastFrame = Math.max(0, frame - Math.ceil(effect.historySeconds * this.options.track.info.fps)) - 1;
       }
+      // shortcut: the lead-in sees the current background, which only matters for effects that keep
+      // a trail of a moving picture. An export draws every frame in order and is exact.
       while (this.lastFrame < frame) this.step(this.lastFrame + 1);
     } else if (frame !== this.lastFrame) {
       this.step(frame);

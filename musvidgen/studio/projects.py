@@ -11,7 +11,14 @@ import unicodedata
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from musvidgen.config import MasteringConfig, _parse_mastering_config
 
@@ -20,7 +27,7 @@ PROJECT_FILE = "studio.json"
 TRASH_DIR = ".trash"
 FILE_TYPES = {
     "audio": {".wav", ".mp3", ".flac", ".m4a", ".ogg", ".aac"},
-    "background": {".png", ".jpg", ".jpeg", ".webp"},
+    "background": {".png", ".jpg", ".jpeg", ".webp", ".mp4", ".m4v", ".mov", ".webm", ".mkv"},
     "font": {".ttf", ".otf", ".woff2"},
 }
 
@@ -89,11 +96,31 @@ class TextStyle(_Model):
     box_padding: float = Field(30, ge=0, le=200)
 
 
+class Clip(_Model):
+    """A picture or a video behind the effect. The sound of videos is not used."""
+
+    src: Asset
+    # Seconds on screen, fades included. None shows a video in full length.
+    duration: float | None = Field(None, ge=0.2, le=3600)
+
+
 class Background(_Model):
-    image: Asset | None = None
+    # Shown one after the other and repeated until the song ends.
+    clips: list[Clip] = Field(default_factory=list, max_length=200)
+    transition: float = Field(1, ge=0, le=10)  # seconds of cross-fade
     fit: Literal["cover", "contain"] = "cover"
     brightness: Share = 0.75
     color: Color = "#000000"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_single_image(cls, data: Any) -> Any:
+        # Projects written before there were several clips.
+        if isinstance(data, dict) and "image" in data:
+            data = dict(data)
+            image = data.pop("image")
+            data.setdefault("clips", [{"src": image}] if image else [])
+        return data
 
 
 class Visualizer(_Model):
@@ -135,6 +162,14 @@ class Export(_Model):
     filename: str = Field("", max_length=120)
     video_mbit: float = Field(10, ge=0.5, le=100)
     audio_kbps: int = Field(256, ge=64, le=512)
+
+
+def check_mastering(value: dict[str, Any]) -> None:
+    """Raises ValueError for settings that the command line would refuse too."""
+    try:
+        _parse_mastering_config(value)
+    except TypeError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 def default_mastering() -> dict[str, Any]:
@@ -201,10 +236,7 @@ class Project(_Model):
     @field_validator("mastering")
     @classmethod
     def _mastering_is_valid(cls, value: dict[str, Any]) -> dict[str, Any]:
-        try:
-            _parse_mastering_config(value)
-        except TypeError as exc:
-            raise ValueError(str(exc)) from exc
+        check_mastering(value)
         return value
 
     def mastering_config(self) -> MasteringConfig:

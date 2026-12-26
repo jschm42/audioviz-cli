@@ -107,7 +107,7 @@ Die Datei heißt `studio.json`, weil ältere Projektordner schon eine `project.j
   "version": 2,
   "title": "Mein Song",
   "audio": "assets/song.wav",
-  "background": { "image": "assets/cover.jpg", "fit": "cover", "brightness": 0.75, "color": "#000000" },
+  "background": { "clips": [{ "src": "assets/cover.jpg", "duration": 8 }], "transition": 1, "fit": "cover", "brightness": 0.75, "color": "#000000" },
   "effect": { "id": "neonregen", "name": "Neonregen", "blend": "screen", "params": {}, "shader": "…" },
   "effect_opacity": 1,
   "visualizer": { "enabled": false, "style": "bars" },
@@ -119,7 +119,7 @@ Die Datei heißt `studio.json`, weil ältere Projektordner schon eine `project.j
 }
 ```
 
-Das Beispiel ist gekürzt; alle Felder stehen in `musvidgen/studio/projects.py`. Das Format ist bewusst flach: ein Hintergrund, ein Effekt, ein Text. Szenen und beliebige Ebenen kommen erst mit Phase 3 und einer neuen Versionsnummer. Der Effekt ist vollständig eingebettet, damit ein Projekt nicht von der Bibliothek abhängt.
+Das Beispiel ist gekürzt; alle Felder stehen in `musvidgen/studio/projects.py`. Das Format ist bewusst flach: ein Hintergrund (Bilder und Videos als Schleife), ein Effekt, ein Text. Szenen und beliebige Ebenen kommen erst mit Phase 3 und einer neuen Versionsnummer. Der Effekt ist vollständig eingebettet, damit ein Projekt nicht von der Bibliothek abhängt.
 
 - **`mod` koppelt einen Regler an die Musik.** Die Kopplung steht in den Daten statt im Shader und ist im Editor verstellbar.
 - **Positionen sind relativ (0–1)**, damit ein Projekt in 16:9, 9:16 und 1:1 funktioniert.
@@ -148,7 +148,7 @@ uniform vec2  u_resolution;
 uniform float u_time, u_progress, u_seed;
 uniform float u_level, u_bass, u_mid, u_treble, u_onset, u_beat;
 uniform sampler2D u_spectrum, u_waveform;
-uniform sampler2D u_image;   // Cover
+uniform sampler2D u_image;   // Hintergrund, schon eingepasst
 uniform sampler2D u_prev;    // voriger Frame, für Spuren und Nachleuchten
 uniform vec3  u_palette[5];
 
@@ -188,7 +188,7 @@ Das Modell nimmt die kleinste passende Stufe: Anpassen ist schneller, billiger u
 
 ### Technik
 
-- Aufruf der Claude API nur vom Server; der Schlüssel erreicht den Browser nie.
+- Aufruf der KI nur vom Server; der Schlüssel erreicht den Browser nie. Anbieter (Claude, OpenRouter, OpenAI-kompatible Endpunkte) und Schlüssel verwaltet die Admin-Seite; Schlüssel stehen nur in der `.env` neben der globalen `config.json`.
 - Modell: `claude-opus-5-6`, in den Einstellungen umstellbar. Es setzt eine Datenspeicherung von 30 Tagen bei Anthropic voraus.
 - Ein fester Systemprompt mit Schnittstelle, Regeln und einigen Beispielshadern wird per Prompt-Caching wiederverwendet.
 - Ein schmales Interface (`propose_styles`, `write_effect`, `repair_effect`, `edit_scene`) kapselt den Anbieter.
@@ -216,8 +216,8 @@ Das Modell nimmt die kleinste passende Stufe: Anpassen ist schneller, billiger u
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Seiten: Projektübersicht, Editor, Effektbibliothek, Einstellungen (API-Schlüssel, Modell, Pfade).
-Mastering bekommt ein eigenes Panel mit Zielwerten und dem Ergebnis der vorhandenen Loudness-Prüfung.
+Seiten: Projektübersicht, Editor, Effektbibliothek, Einstellungen (Pfade, Kostengrenze), Admin (Anbieter, Modelle, API-Schlüssel).
+Mastering bekommt ein eigenes Panel mit mitgelieferten und eigenen Profilen, Zielwerten und dem Ergebnis der vorhandenen Loudness-Prüfung.
 
 ## 9. Umsetzung in Phasen
 

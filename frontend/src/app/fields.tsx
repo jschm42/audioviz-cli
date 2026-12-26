@@ -79,12 +79,12 @@ export function NumberInput({ label, value, min, max, step = 1, hint, onChange }
   );
 }
 
-export function TextInput({ label, value, hint, placeholder, onChange }: {
-  label: string; value: string; hint?: string; placeholder?: string; onChange: (value: string) => void;
+export function TextInput({ label, value, hint, placeholder, list, onChange }: {
+  label: string; value: string; hint?: string; placeholder?: string; list?: string; onChange: (value: string) => void;
 }) {
   return (
     <Field label={label} hint={hint}>
-      {(id) => <input id={id} type="text" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
+      {(id) => <input id={id} type="text" value={value} placeholder={placeholder} list={list} onChange={(e) => onChange(e.target.value)} />}
     </Field>
   );
 }

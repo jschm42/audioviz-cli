@@ -1,6 +1,7 @@
 import { api, fileUrl } from '../api';
 import type { Dynamics, Mastering, Project } from '../project';
 import { Check, Group, NumberInput, Problem, Select, useAction } from './fields';
+import { MasteringProfiles } from './MasteringProfiles';
 import type { Change } from './useProject';
 
 interface Measured {
@@ -47,6 +48,7 @@ export function MasteringPanel({ id, project, change, flush, report, onReport, l
   return (
     <div className="fields">
       <Check label="Im Video die gemasterte Fassung verwenden" checked={m.enabled} onChange={(v) => edit((d) => { d.enabled = v; })} />
+      <MasteringProfiles mastering={m} onApply={(settings) => edit((d) => Object.assign(d, settings))} />
       <Group title="Ziel" open>
         <NumberInput label="Lautheit in LUFS" min={-70} max={-5} step={0.5} value={m.loudnorm.I} hint="Spotify und YouTube spielen mit etwa −14 LUFS ab."
           onChange={(v) => edit((d) => { d.loudnorm.I = v; })} />

@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { Project, TextStyle } from '../project';
+import { BackgroundFields } from './BackgroundFields';
 import { Check, ColorInput, FileButton, Group, NumberInput, Problem, Select, Slider, useAction } from './fields';
 import type { Change } from './useProject';
 
-interface PanelProps {
+export interface PanelProps {
   project: Project;
   change: Change;
 }
 
 type Kind = 'audio' | 'background' | 'font';
-const ACCEPT: Record<Kind, string> = {
+export const ACCEPT: Record<Kind, string> = {
   audio: '.wav,.mp3,.flac,.m4a,.ogg,.aac',
-  background: '.png,.jpg,.jpeg,.webp',
+  background: '.png,.jpg,.jpeg,.webp,.mp4,.m4v,.mov,.webm,.mkv',
   font: '.ttf,.otf,.woff2',
 };
 
@@ -64,7 +65,7 @@ const FORMATS = [
 ] as const;
 
 export function MediaPanel({ id, project, change, songState }: PanelProps & { id: string; songState: string }) {
-  const { background, canvas } = project;
+  const { canvas } = project;
   const size = `${canvas.width}x${canvas.height}`;
   const known = FORMATS.some(([key]) => key === size);
   const [custom, setCustom] = useState(!known);
@@ -73,18 +74,7 @@ export function MediaPanel({ id, project, change, songState }: PanelProps & { id
       <MediaField id={id} kind="audio" label="Song" value={project.audio} empty="Noch kein Song"
         onChange={(path) => change((p) => { p.audio = path; })} />
       {songState && <p className="note" role="status">{songState}</p>}
-      <MediaField id={id} kind="background" label="Hintergrundbild" value={background.image} empty="Kein Bild"
-        onChange={(path) => change((p) => { p.background.image = path; })} />
-      {background.image && (
-        <>
-          <Select label="Bild einpassen" value={background.fit}
-            options={[['cover', 'Fläche füllen, Rand abschneiden'], ['contain', 'Ganz zeigen, Rand einfärben']]}
-            onChange={(fit) => change((p) => { p.background.fit = fit; })} />
-          <Slider label="Helligkeit des Bildes" percent min={0} max={1} value={background.brightness}
-            onChange={(value) => change((p) => { p.background.brightness = value; })} />
-        </>
-      )}
-      <ColorInput label="Hintergrundfarbe" value={background.color} onChange={(value) => change((p) => { p.background.color = value; })} />
+      <BackgroundFields {...{ id, project, change }} />
       <Select label="Format" value={custom ? '' : size} options={FORMATS}
         onChange={(value) => {
           setCustom(value === '');

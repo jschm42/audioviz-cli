@@ -1,4 +1,4 @@
-"""Keeps the cost of Claude calls below a limit and records every call."""
+"""Keeps the cost of AI calls below a limit and records every call."""
 
 from __future__ import annotations
 
@@ -9,17 +9,15 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, TypeVar
 
 import anthropic
-
-from musvidgen.studio.ai import MAX_TOKENS, PRICES, call_cost
+import openai
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
-T = TypeVar("T")
+    from musvidgen.studio.models import Model, OnUsage
 
-# The most one call can cost: every output token plus a long conversation with pictures.
-CALL_RESERVE = MAX_TOKENS * PRICES["output_tokens"] + 20_000 * PRICES["cache_creation_input_tokens"]
+T = TypeVar("T")
 
 
 class BudgetError(RuntimeError):
@@ -43,14 +41,14 @@ class Budget:
     def spent(self) -> float:
         return sum(call["cost"] for call in self.calls())
 
-    def run(self, info: dict[str, Any], call: Callable[[Callable[[dict[str, int]], None]], T]) -> T:
-        """Runs one Claude call. It gets a function that it has to give the token usage."""
-        entry: dict[str, Any] = {**info, "cost": CALL_RESERVE}
-        with self._reserve():
+    def run(self, model: Model, info: dict[str, Any], call: Callable[[OnUsage], T]) -> T:
+        """Runs one call. It gets a function that it has to give the token usage and the cost."""
+        entry: dict[str, Any] = {**info, "model": model.name, "cost": model.reserve}
+        with self._reserve(model.reserve):
             started = time.monotonic()
             try:
-                return call(lambda usage: entry.update(usage, cost=call_cost(usage)))
-            except anthropic.APIStatusError:
+                return call(lambda usage, cost: entry.update(usage, cost=cost))
+            except (anthropic.APIStatusError, openai.APIStatusError):
                 entry["cost"] = 0.0  # the API refused the request
                 raise
             finally:
@@ -62,24 +60,25 @@ class Budget:
                     with file.open("a", encoding="utf-8") as handle:
                         handle.write(json.dumps(entry) + "\n")
 
-    def _fits(self) -> bool:
-        return self.spent() + self._reserved + CALL_RESERVE <= self.max_cost
+    def _fits(self, reserve: float) -> bool:
+        # Free models, such as local ones, still work when the limit is reached.
+        return reserve == 0 or self.spent() + self._reserved + reserve <= self.max_cost
 
     @contextmanager
-    def _reserve(self) -> Iterator[None]:
+    def _reserve(self, reserve: float) -> Iterator[None]:
         with self._lock:
             # Running calls usually cost far less than reserved, so wait for them first.
-            self._lock.wait_for(lambda: self._reserved == 0 or self._fits())
-            if not self._fits():
+            self._lock.wait_for(lambda: self._reserved == 0 or self._fits(reserve))
+            if not self._fits(reserve):
                 raise BudgetError(
                     f"Kostengrenze von {self.max_cost:.2f} $ erreicht "
                     f"({self.spent():.2f} $ ausgegeben, ein Aufruf kann bis zu "
-                    f"{CALL_RESERVE:.2f} $ kosten)"
+                    f"{reserve:.2f} $ kosten)"
                 )
-            self._reserved += CALL_RESERVE
+            self._reserved += reserve
         try:
             yield
         finally:
             with self._lock:
-                self._reserved = max(0.0, round(self._reserved - CALL_RESERVE, 6))
+                self._reserved = max(0.0, round(self._reserved - reserve, 9))
                 self._lock.notify_all()

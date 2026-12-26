@@ -1,4 +1,4 @@
-"""Lets Claude write effects that follow the studio's shader contract."""
+"""Lets a language model write effects that follow the studio's shader contract."""
 
 from __future__ import annotations
 
@@ -8,22 +8,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from musvidgen.studio.analysis import SCALARS, SPECTRUM_BINS, WAVEFORM_POINTS
+from musvidgen.studio.models import AiError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    import anthropic
-
-MODEL = "claude-opus-5-6"
-EFFORT = "medium"
-MAX_TOKENS = 32_000
-# Dollars per token for MODEL: input, 5-minute cache write, cache read, output.
-PRICES = {
-    "input_tokens": 4e-6,
-    "cache_creation_input_tokens": 5e-6,
-    "cache_read_input_tokens": 0.2e-6,
-    "output_tokens": 20e-6,
-}
+    from musvidgen.studio.models import Model, OnUsage
 
 SYSTEM_PROMPT = f"""\
 You write visual effects for music videos. An effect is one GLSL ES 3.00 fragment shader plus \
@@ -43,7 +31,7 @@ uniform float u_onset;                // strength of new notes in this frame, 0.
 uniform float u_beat;                 // jumps to 1 on a strong hit, fades within about 0.5 s
 uniform sampler2D u_spectrum;         // {SPECTRUM_BINS}x1, .r is 0..1, low to high frequency, not filtered
 uniform sampler2D u_waveform;         // {WAVEFORM_POINTS}x1, .r is -1..1, not filtered
-uniform sampler2D u_image;            // cover image; get its size with textureSize(u_image, 0)
+uniform sampler2D u_image;            // picture behind the effect, already fitted: sample it at uv
 uniform sampler2D u_prev;             // what effect() returned for the previous frame
 uniform vec3 u_palette[5];            // the effect's colours, 0..1; index 0 is the background
 
@@ -162,10 +150,6 @@ but differ clearly in motif, composition and motion, not only in colour.\
 """
 
 
-class AiError(RuntimeError):
-    """Raised when a call gave no usable answer."""
-
-
 @dataclass
 class Reply:
     comment: str
@@ -177,10 +161,9 @@ class Reply:
 class EffectWriter:
     """One conversation about one effect. Earlier turns are only ever appended to."""
 
-    client: anthropic.Anthropic
+    model: Model
     effect_id: str
-    # Called with the token usage of every answered call, usable or not.
-    on_usage: Callable[[dict[str, int]], None]
+    on_usage: OnUsage
     messages: list[dict[str, Any]] = field(default_factory=list)
 
     def write(self, style: str) -> Reply:
@@ -219,58 +202,21 @@ class EffectWriter:
 
     def _ask(self, content: str | list[dict[str, Any]]) -> Reply:
         messages = [*self.messages, {"role": "user", "content": content}]
-        message, data = _ask_json(
-            self.client, SYSTEM_PROMPT, messages, REPLY_SCHEMA, self.on_usage
-        )
-        self.messages = [*messages, {"role": "assistant", "content": message.content}]
+        answer, data = self.model.ask(SYSTEM_PROMPT, messages, REPLY_SCHEMA, self.on_usage)
+        self.messages = [*messages, {"role": "assistant", "content": answer}]
         raw = data["effect"]
         if raw is None:
             return Reply(data["comment"], None, [])
         return Reply(data["comment"], to_frontend(raw, self.effect_id), find_problems(raw))
 
 
-def propose_directions(
-    client: anthropic.Anthropic,
-    wish: str,
-    count: int,
-    on_usage: Callable[[dict[str, int]], None],
-) -> list[str]:
+def propose_directions(model: Model, wish: str, count: int, on_usage: OnUsage) -> list[str]:
     """Several clearly different ideas, so that variants do not all look the same."""
     messages = [{"role": "user", "content": f"Number of directions: {count}\n\nWish: {wish}"}]
-    _, data = _ask_json(client, _DIRECTIONS_PROMPT, messages, _DIRECTIONS_SCHEMA, on_usage)
+    _, data = model.ask(_DIRECTIONS_PROMPT, messages, _DIRECTIONS_SCHEMA, on_usage)
     if len(data["directions"]) < count:
         raise AiError("No usable answer: too few directions")
     return data["directions"][:count]
-
-
-def _ask_json(
-    client: anthropic.Anthropic,
-    system: str,
-    messages: list[dict[str, Any]],
-    schema: dict[str, Any],
-    on_usage: Callable[[dict[str, int]], None],
-) -> tuple[Any, dict[str, Any]]:
-    with client.messages.stream(
-        model=MODEL,
-        max_tokens=MAX_TOKENS,
-        system=system,
-        messages=messages,
-        cache_control={"type": "ephemeral"},
-        output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
-    ) as stream:
-        message = stream.get_final_message()
-    on_usage({name: getattr(message.usage, name) or 0 for name in PRICES})
-    if message.stop_reason != "end_turn":
-        raise AiError(f"No usable answer: {message.stop_reason}")
-    text = next((b.text for b in reversed(message.content) if b.type == "text"), "")
-    try:
-        return message, json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise AiError("No usable answer: invalid JSON") from exc
-
-
-def call_cost(usage: dict[str, int]) -> float:
-    return sum(usage[name] * price for name, price in PRICES.items())
 
 
 def to_frontend(raw: dict[str, Any], effect_id: str) -> dict[str, Any]:

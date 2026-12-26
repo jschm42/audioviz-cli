@@ -1,12 +1,13 @@
 import { AnalysisTrack, type SongInfo } from './analysis';
+import { fileUrl } from './api';
+import { Background } from './background';
 import { exportVideo, type ExportResult } from './export';
 import type { Scene } from './project';
 import { StudioRenderer } from './renderer';
 import { fontName } from './text';
 
 export type ToWorker =
-  | { type: 'init'; canvas: OffscreenCanvas; info: SongInfo; analysis: Float32Array }
-  | { type: 'image'; bitmap: ImageBitmap | null }
+  | { type: 'init'; projectId: string; canvas: OffscreenCanvas; info: SongInfo; analysis: Float32Array }
   | { type: 'font'; path: string; data: ArrayBuffer }
   | { type: 'scene'; scene: Scene }
   | { type: 'frame'; frame: number }
@@ -23,11 +24,12 @@ export type FromWorker =
   | { type: 'error'; message: string };
 
 let renderer: StudioRenderer | null = null;
+let background: Background;
 let canvas: OffscreenCanvas;
 let track: AnalysisTrack;
 let cancelled = false;
-let pendingFrame = -1;
-let shownFrame = 0;
+let wantedFrame = 0;
+let drawing = false;
 
 const send = (message: FromWorker) => self.postMessage(message);
 
@@ -38,13 +40,42 @@ self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
     cancelled = true;
     return;
   }
-  queue = queue.then(() => handle(data)).catch((error: unknown) => {
+  if (data.type === 'frame') {
+    wantedFrame = data.frame;
+    requestDraw();
+    return;
+  }
+  enqueue(() => handle(data));
+};
+
+function enqueue(work: () => Promise<void>): void {
+  queue = queue.then(work).catch((error: unknown) => {
     if (cancelled) send({ type: 'cancelled' });
     else send({ type: 'error', message: error instanceof Error ? error.message : String(error) });
   });
-};
+}
 
-async function handle(message: ToWorker): Promise<void> {
+function requestDraw(): void {
+  if (drawing) return;
+  drawing = true;
+  enqueue(async () => {
+    // Lets waiting messages in: while scrubbing, only the newest position is worth drawing.
+    await new Promise((resolve) => setTimeout(resolve));
+    drawing = false;
+    await draw();
+  });
+}
+
+async function draw(): Promise<void> {
+  const frame = wantedFrame;
+  try {
+    await background.show(frame / track.info.fps);
+  } finally {
+    renderer?.renderFrame(frame);
+  }
+}
+
+async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>): Promise<void> {
   if (message.type === 'init') {
     canvas = message.canvas;
     track = new AnalysisTrack(message.info, message.analysis);
@@ -54,13 +85,11 @@ async function handle(message: ToWorker): Promise<void> {
       send({ type: 'error', message: 'Die Grafikkarte hat den Effekt abgebrochen. Wähle einen anderen Effekt und lade die Seite neu.' });
     });
     renderer = new StudioRenderer({ canvas, width: canvas.width, height: canvas.height, track });
+    background = new Background(renderer, canvas, (path) => fileUrl(message.projectId, path));
     return;
   }
   if (!renderer) return;
   switch (message.type) {
-    case 'image':
-      renderer.setImage(message.bitmap);
-      break;
     case 'font': {
       const font = new FontFace(fontName(message.path), message.data);
       try {
@@ -72,23 +101,20 @@ async function handle(message: ToWorker): Promise<void> {
       renderer.fontsChanged();
       break;
     }
-    case 'scene':
-      renderer.setScene(message.scene);
-      send({ type: 'scene' });
-      break;
-    case 'frame':
-      // While scrubbing, only the newest position is worth drawing.
-      if (pendingFrame < 0) {
-        setTimeout(() => {
-          shownFrame = pendingFrame;
-          renderer?.renderFrame(pendingFrame);
-          pendingFrame = -1;
-        });
+    case 'scene': {
+      const { clips, transition } = message.scene.background;
+      const problems = await background.setClips(clips, transition);
+      try {
+        renderer.setScene(message.scene);
+        send({ type: 'scene' });
+        if (problems.length) send({ type: 'error', message: problems.join('\n') });
+      } finally {
+        requestDraw();
       }
-      pendingFrame = message.frame;
       break;
+    }
     case 'snapshot': {
-      renderer.renderFrame(shownFrame);
+      await draw();
       const scale = Math.min(1, 480 / Math.max(canvas.width, canvas.height));
       const small = new OffscreenCanvas(Math.round(canvas.width * scale), Math.round(canvas.height * scale));
       small.getContext('2d')!.drawImage(canvas, 0, 0, small.width, small.height);
@@ -98,7 +124,7 @@ async function handle(message: ToWorker): Promise<void> {
     case 'export': {
       const { projectId, bitrate } = message;
       const options = { projectId, bitrate, frameCount: track.frameCount, fps: track.info.fps };
-      const result = await exportVideo(renderer, canvas, options, (frame) => {
+      const result = await exportVideo(renderer, background, canvas, options, (frame) => {
         if (cancelled) throw new Error('cancelled');
         if (!renderer) throw new Error('Die Grafikkarte hat den Export abgebrochen.');
         send({ type: 'progress', frame });

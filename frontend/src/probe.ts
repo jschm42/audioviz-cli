@@ -1,6 +1,7 @@
 /** Worker that runs one effect with the real renderer and measures it. */
 import { AnalysisTrack, AUDIO_SOURCES, type SongInfo } from './analysis';
 import type { Effect } from './effects';
+import { pictureTexture } from './background';
 import { effectScene } from './project';
 import { StudioRenderer } from './renderer';
 
@@ -48,7 +49,7 @@ async function probe({ effect, info, analysis, cover }: ProbeRequest): Promise<P
     );
     const track = new AnalysisTrack(info, data);
     const renderer = new StudioRenderer({ canvas, width, height, track });
-    renderer.setImage(cover);
+    renderer.setBackground([{ texture: pictureTexture(cover), width: cover.width, height: cover.height }], 1);
     return { canvas, renderer };
   };
   const moments = pickMoments(info, analysis);

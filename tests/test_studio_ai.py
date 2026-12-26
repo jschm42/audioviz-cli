@@ -8,10 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from musvidgen.studio import shader_test
-from musvidgen.studio.ai import PRICES, find_problems, from_frontend, to_frontend
-from musvidgen.studio.budget import CALL_RESERVE
+from musvidgen.studio.ai import find_problems, from_frontend, to_frontend
 from musvidgen.studio.library import EffectLibrary
 from musvidgen.studio.media import Media
+from musvidgen.studio.models import PRICES, ClaudeModel
 from musvidgen.studio.shader_test import ShaderTest, create_test_app
 
 
@@ -111,7 +111,7 @@ def test_repair_appends_to_the_same_conversation(tmp_path):
 
 def test_budget_stops_before_a_call_could_exceed_it(tmp_path):
     client = FakeClient({"comment": "", "effect": raw_effect()})
-    _, http = open_test(tmp_path, client, max_cost=CALL_RESERVE + 0.05)
+    _, http = open_test(tmp_path, client, max_cost=ClaudeModel.reserve + 0.05)
     assert http.post("/api/shader-test/vhs/write").status_code == 200  # costs 0.10
     assert http.post("/api/shader-test/ozean/write").status_code == 402
     assert len(client.requests) == 1
@@ -128,7 +128,7 @@ def test_parallel_calls_wait_instead_of_hitting_the_limit(tmp_path):
         return client.message
 
     client.get_final_message = slow_answer
-    test, _ = open_test(tmp_path, client, max_cost=CALL_RESERVE * 1.5)
+    test, _ = open_test(tmp_path, client, max_cost=ClaudeModel.reserve * 1.5)
     with ThreadPoolExecutor() as pool:
         first = pool.submit(test.start, "vhs")
         assert entered.wait(5)
@@ -151,7 +151,7 @@ def test_lost_connection_counts_as_the_worst_case(tmp_path):
     test, _ = open_test(tmp_path, client)
     with pytest.raises(IndexError):
         test.start("vhs")
-    assert test.budget.spent() == pytest.approx(CALL_RESERVE)
+    assert test.budget.spent() == pytest.approx(ClaudeModel.reserve)
 
 
 def test_results_survive_a_restart_and_open_in_the_studio(tmp_path):

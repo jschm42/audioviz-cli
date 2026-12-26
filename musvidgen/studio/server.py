@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 import anthropic
+import openai
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -19,13 +20,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from musvidgen.make_ass import AssgenError
-from musvidgen.studio.ai import MODEL, AiError, EffectWriter, call_cost, propose_directions
+from musvidgen.studio.ai import EffectWriter, propose_directions
 from musvidgen.studio.analysis import AnalysisError
 from musvidgen.studio.budget import BudgetError
 from musvidgen.studio.legacy import find_configs, import_config
 from musvidgen.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
 from musvidgen.studio.lyrics import import_lyrics, timed_lines
 from musvidgen.studio.media import song_info
+from musvidgen.studio.models import AiError
+from musvidgen.studio.profiles import Profile, ProfileBody  # noqa: TC001 - FastAPI reads it
 from musvidgen.studio.projects import (
     FILE_TYPES,
     Effect,
@@ -34,7 +37,8 @@ from musvidgen.studio.projects import (
     slugify,
     unused_path,
 )
-from musvidgen.studio.settings import AccessError, SettingsBody, Studio
+from musvidgen.studio.providers import AccessError, ProviderBody  # noqa: TC001 - FastAPI reads it
+from musvidgen.studio.settings import SettingsBody, Studio  # noqa: TC001 - FastAPI reads it
 
 if TYPE_CHECKING:
     from musvidgen.studio.analysis import Analysis
@@ -44,7 +48,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 MAX_CHUNK_BYTES = 64 * 1024 * 1024
 ALLOWED_FPS = (24, 25, 30, 50, 60)
 MAX_SESSIONS = 100
-# 424 tells the browser that Claude answered, but not usably.
+# 424 tells the browser that the model answered, but not usably.
 ERROR_CODES: dict[type[Exception], int] = {
     ProjectError: 400,
     AssgenError: 400,
@@ -79,7 +83,11 @@ class LyricsFile(BaseModel):
 
 
 class KeyBody(BaseModel):
-    key: str = Field(min_length=10, max_length=500)
+    key: str = Field(min_length=1, max_length=1000)
+
+
+class ActiveBody(BaseModel):
+    id: str
 
 
 class DirectionsBody(BaseModel):
@@ -126,10 +134,13 @@ def base_app() -> FastAPI:
             error,
             lambda _, exc, code=code: JSONResponse({"detail": str(exc)}, status_code=code),
         )
-    app.add_exception_handler(
-        anthropic.APIError,
-        lambda _, exc: JSONResponse({"detail": f"Claude API: {exc.message}"}, status_code=502),
-    )
+    for error, name in ((anthropic.APIError, "Claude API"), (openai.APIError, "KI-Anbieter")):
+        app.add_exception_handler(
+            error,
+            lambda _, exc, name=name: JSONResponse(
+                {"detail": f"{name}: {exc.message}"}, status_code=502
+            ),
+        )
     return app
 
 
@@ -146,7 +157,9 @@ def create_app(studio: Studio, work_dir: Path) -> FastAPI:
     _add_export_routes(app, studio, work_dir)
     _add_lyrics_routes(app)
     _add_settings_routes(app, studio)
+    _add_admin_routes(app, studio)
     _add_library_routes(app, studio)
+    _add_profile_routes(app, studio)
     _add_ai_routes(app, studio)
     add_static_files(app)
     return app
@@ -374,15 +387,55 @@ def _add_settings_routes(app: FastAPI, studio: Studio) -> None:
         studio.update(body)
         return studio.settings()
 
-    @app.put("/api/settings/key")
-    def save_key(body: KeyBody) -> dict:
-        studio.store_key(body.key)
-        return studio.settings()
 
-    @app.delete("/api/settings/key")
-    def delete_key() -> dict:
-        studio.forget_key()
-        return studio.settings()
+def _add_admin_routes(app: FastAPI, studio: Studio) -> None:
+    providers = studio.providers
+
+    @app.get("/api/admin")
+    def overview() -> dict:
+        return providers.overview()
+
+    @app.put("/api/admin/active")
+    def activate(body: ActiveBody) -> dict:
+        providers.activate(body.id)
+        return providers.overview()
+
+    @app.post("/api/admin/providers")
+    def add_provider(body: ProviderBody) -> dict:
+        provider = providers.add(body)
+        return {**providers.overview(), "added": provider.id}
+
+    @app.put("/api/admin/providers/{provider_id}")
+    def update_provider(provider_id: str, body: ProviderBody) -> dict:
+        providers.update(provider_id, body)
+        return providers.overview()
+
+    @app.delete("/api/admin/providers/{provider_id}")
+    def remove_provider(provider_id: str) -> dict:
+        providers.remove(provider_id)
+        return providers.overview()
+
+    @app.put("/api/admin/providers/{provider_id}/key")
+    def save_key(provider_id: str, body: KeyBody) -> dict:
+        providers.store_key(provider_id, body.key)
+        return providers.overview()
+
+    @app.delete("/api/admin/providers/{provider_id}/key")
+    def delete_key(provider_id: str) -> dict:
+        providers.forget_key(provider_id)
+        return providers.overview()
+
+    @app.get("/api/admin/providers/{provider_id}/models")
+    def list_models(provider_id: str) -> list[dict]:
+        return providers.models(provider_id)
+
+    @app.get("/api/admin/providers/{provider_id}/check")
+    def check_provider(provider_id: str) -> dict:
+        try:
+            providers.check(providers.get(provider_id))
+        except AccessError as exc:
+            return {"ready": False, "message": str(exc)}
+        return {"ready": True, "message": ""}
 
 
 def _add_library_routes(app: FastAPI, studio: Studio) -> None:
@@ -400,14 +453,37 @@ def _add_library_routes(app: FastAPI, studio: Studio) -> None:
         return {"deleted": True}
 
 
+def _add_profile_routes(app: FastAPI, studio: Studio) -> None:
+    @app.get("/api/mastering/profiles")
+    def list_profiles() -> list[Profile]:
+        return studio.profiles.list()
+
+    @app.post("/api/mastering/profiles")
+    def save_profile(body: ProfileBody) -> Profile:
+        return studio.profiles.save(body)
+
+    @app.delete("/api/mastering/profiles/{profile_id}")
+    def delete_profile(profile_id: str) -> dict:
+        studio.profiles.remove(profile_id)
+        return {"deleted": True}
+
+
 def _add_ai_routes(app: FastAPI, studio: Studio) -> None:
     writers: dict[str, EffectWriter] = {}
 
     @app.get("/api/ai")
     def ai_status() -> dict:
-        status = {"model": MODEL, "spent": studio.budget.spent(), "limit": studio.budget.max_cost}
+        provider = studio.providers.active()
+        status = {
+            "provider": provider.name,
+            "model": provider.model,
+            "images": True,
+            "spent": studio.budget.spent(),
+            "limit": studio.budget.max_cost,
+        }
         try:
-            studio.check_claude()
+            studio.providers.check(provider)
+            status["images"] = studio.providers.sees_images(provider)
         except AccessError as exc:
             return {**status, "ready": False, "message": str(exc)}
         return {**status, "ready": True, "message": ""}
@@ -420,15 +496,15 @@ def _add_ai_routes(app: FastAPI, studio: Studio) -> None:
         cost = 0.0
 
         def run(remember):
-            def on_usage(usage: dict[str, int]) -> None:
+            def on_usage(usage: dict[str, int], call_cost: float) -> None:
                 nonlocal cost
-                remember(usage)
-                cost = call_cost(usage)
+                remember(usage, call_cost)
+                cost = call_cost
 
             writer.on_usage = on_usage
             return call(writer)
 
-        reply = studio.budget.run({"kind": kind}, run)
+        reply = studio.budget.run(writer.model, {"kind": kind}, run)
         return {
             "session": session,
             "comment": reply.comment,
@@ -439,22 +515,22 @@ def _add_ai_routes(app: FastAPI, studio: Studio) -> None:
 
     @app.post("/api/ai/directions")
     def directions(body: DirectionsBody) -> dict:
-        studio.check_claude()
-        client = studio.claude()
+        model = studio.providers.model()
         return {
             "directions": studio.budget.run(
+                model,
                 {"kind": "directions"},
-                lambda remember: propose_directions(client, body.wish, body.count, remember),
+                lambda remember: propose_directions(model, body.wish, body.count, remember),
             )
         }
 
     @app.post("/api/ai/effects")
     def write(body: EffectBody) -> dict:
-        studio.check_claude()
+        model = studio.providers.model()
         session = uuid.uuid4().hex
         while len(writers) >= MAX_SESSIONS:
             writers.pop(next(iter(writers)))
-        writers[session] = EffectWriter(studio.claude(), session, on_usage=lambda usage: None)
+        writers[session] = EffectWriter(model, session, on_usage=lambda usage, cost: None)
         if body.effect is None:
             return ask(session, "write", lambda writer: writer.write(body.wish))
         effect = body.effect.model_dump()

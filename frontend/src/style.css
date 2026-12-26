@@ -37,7 +37,7 @@ button:hover:not(:disabled), .button:hover { border-color: var(--quiet); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #1d2a2f; font-weight: 600; }
 button:disabled, select:disabled, .button.disabled { opacity: 0.5; cursor: default; }
 input[type='range'] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
-input[type='checkbox'] { width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--accent); }
+input[type='checkbox'], input[type='radio'] { width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--accent); }
 input[type='color'] { width: 100%; height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--ground); cursor: pointer; }
 input[aria-invalid='true'] { border-color: var(--alarm); }
 .file { position: relative; }
@@ -63,6 +63,13 @@ fieldset.plain { border: 0; padding: 0; }
 .problem { color: var(--alarm); white-space: pre-wrap; overflow-wrap: anywhere; }
 .media-field { display: grid; gap: 6px; }
 .file-name { color: var(--quiet); overflow-wrap: anywhere; }
+.label { font-weight: 600; }
+.clips { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.clips li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: start; }
+.clips li > div { display: grid; gap: 8px; }
+.clips img, .clips video { width: 104px; aspect-ratio: 16 / 9; object-fit: cover; background: #10191c; }
+.providers { display: grid; gap: 24px; }
+.providers > li { border-top: 1px solid var(--line); padding-top: 18px; gap: 10px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
 thead th { color: var(--quiet); }

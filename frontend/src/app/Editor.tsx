@@ -16,7 +16,7 @@ import { useProject } from './useProject';
 const PREVIEW_LONG_EDGE = 960;
 const THUMBNAIL_DELAY_MS = 3000;
 const TABS = [
-  ['media', 'Song und Bild'],
+  ['media', 'Song und Hintergrund'],
   ['effect', 'Effekt'],
   ['ai', 'Effekt mit KI'],
   ['visualizer', 'Visualizer'],

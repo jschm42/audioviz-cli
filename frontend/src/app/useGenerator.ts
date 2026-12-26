@@ -50,8 +50,10 @@ export function useGenerator(projectId: string, project: Project | null, song: S
     setProblem('');
     setVariants([]);
     try {
-      const { image } = project.background;
-      const cover = order.ownPicture && image ? await api.picture(fileUrl(projectId, image)) : await testCover();
+      const [clip] = project.background.clips;
+      const cover = order.ownPicture && clip
+        ? await (await import('../background')).stillOf(fileUrl(projectId, clip.src), clip.src)
+        : await testCover();
       let directions = [''];
       if (order.count > 1) {
         const body = { wish: order.wish, count: order.count };

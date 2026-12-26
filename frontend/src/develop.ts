@@ -26,14 +26,14 @@ export interface Outcome {
 export interface Development {
   write: () => Promise<Reply>;
   repair: (error: string) => Promise<Reply>;
-  /** Left out if Claude should not look at the pictures. */
+  /** Left out if the model should not look at the pictures. */
   review?: (stills: ProbeReport['stills'], findings: string[]) => Promise<Reply>;
   probe: (effect: Effect) => Promise<ProbeAnswer>;
   onStep: (step: string) => void;
 }
 
 /**
- * Lets Claude write one effect: compile and measure it, send errors back, show Claude the result.
+ * Lets a model write one effect: compile and measure it, send errors back, show it the result.
  * Throws only for problems that are not about the effect, such as a lost connection.
  */
 export async function developEffect({ write, repair, review, probe, onStep }: Development): Promise<Outcome> {
@@ -46,7 +46,7 @@ export async function developEffect({ write, repair, review, probe, onStep }: De
     return reply.problems.length ? { error: reply.problems.join('\n') } : probe(reply.effect);
   };
   try {
-    onStep('Claude schreibt den Shader …');
+    onStep('Die KI schreibt den Shader …');
     let reply = await write();
     outcome.status = 'unusable';
     onStep('Wird geprüft …');
@@ -65,7 +65,7 @@ export async function developEffect({ write, repair, review, probe, onStep }: De
     outcome.findings_before = answer.report.findings;
     if (!review) return outcome;
 
-    onStep('Claude sieht sich das Ergebnis an …');
+    onStep('Die KI sieht sich das Ergebnis an …');
     const improved = await review(answer.report.stills, answer.report.findings);
     outcome.review = 'kept';
     if (!improved.effect) return outcome;

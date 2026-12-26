@@ -12,7 +12,13 @@ from typing import TYPE_CHECKING, Any
 from musvidgen.config import ConfigError, _resolve_path
 from musvidgen.make_ass import AssgenError
 from musvidgen.studio.lyrics import import_lyrics
-from musvidgen.studio.projects import Project, ProjectError, default_mastering, is_network_path
+from musvidgen.studio.projects import (
+    Clip,
+    Project,
+    ProjectError,
+    default_mastering,
+    is_network_path,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -88,7 +94,8 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
         shutil.copy2(source, target)
         return f"assets/{target.name}"
 
-    project.background.image = copy("background", data.get("background_image"), app.cover_images_dir)
+    image = copy("background", data.get("background_image"), app.cover_images_dir)
+    project.background.clips = [Clip(src=image)] if image else []
     project.audio = copy("audio", data.get("audio"), None)
     font = (data.get("overlay_text") or {}).get("font")
     project.text.style.font = copy("font", font, app.ttf_fonts_dir)

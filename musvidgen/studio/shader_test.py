@@ -23,9 +23,10 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from musvidgen.app_config import load_app_config
-from musvidgen.studio.ai import MODEL, EffectWriter, Reply
+from musvidgen.studio.ai import EffectWriter, Reply
 from musvidgen.studio.budget import Budget
 from musvidgen.studio.media import Media, song_info
+from musvidgen.studio.models import CLAUDE, ClaudeModel
 from musvidgen.studio.projects import write_json
 from musvidgen.studio.server import (
     STATIC_DIR,
@@ -39,6 +40,8 @@ from musvidgen.studio.server import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from musvidgen.studio.models import OnUsage
 
 STYLES = {
     "polarlicht": "Ruhige Polarlichter über einem verschneiten Bergkamm, die mit der Musik atmen",
@@ -89,7 +92,7 @@ class ResultBody(BaseModel):
 
 class ShaderTest:
     def __init__(self, client: anthropic.Anthropic, out_dir: Path, max_cost: float) -> None:
-        self.client = client
+        self.model = ClaudeModel(client)
         self.out_dir = out_dir
         self.budget = Budget(lambda: out_dir / "calls.jsonl", max_cost)
         self.writers: dict[str, EffectWriter] = {}
@@ -101,16 +104,16 @@ class ShaderTest:
         return [Record(**json.loads(f.read_text(encoding="utf-8"))) for f in files if f.exists()]
 
     def start(self, style: str) -> dict[str, Any]:
-        writer = EffectWriter(self.client, style, on_usage=lambda usage: None)
+        writer = EffectWriter(self.model, style, on_usage=lambda usage, cost: None)
         self.writers[style] = writer
         return self.ask(style, "write", lambda: writer.write(STYLES[style]))
 
     def ask(self, style: str, kind: str, call: Callable[[], Reply]) -> dict[str, Any]:
-        def run(remember: Callable[[dict[str, int]], None]) -> Reply:
+        def run(remember: OnUsage) -> Reply:
             self.writers[style].on_usage = remember
             return call()
 
-        reply = asdict(self.budget.run({"style": style, "kind": kind}, run))
+        reply = asdict(self.budget.run(self.model, {"style": style, "kind": kind}, run))
         folder = self.out_dir / style
         folder.mkdir(exist_ok=True)
         number = len(list(folder.glob("reply-*.json"))) + 1
@@ -142,7 +145,7 @@ def build_report(records: list[Record], calls: list[dict[str, Any]]) -> str:
     # Calls for styles that are not finished yet must not raise the average.
     done = {r.id for r in records}
     cost = sum(call["cost"] for call in calls if call["style"] in done)
-    lines = [f"# KI-Shader-Test, {MODEL}", "", "| Messung | Ergebnis |", "|---|---|"]
+    lines = [f"# KI-Shader-Test, {CLAUDE}", "", "| Messung | Ergebnis |", "|---|---|"]
     lines += [f"| {name} | {count} von {total} |" for name, count in counts.items()]
     lines += [
         f"| Kosten je Effekt | {cost / max(total, 1):.3f} $ |",
@@ -252,9 +255,9 @@ def main() -> None:
         parser.error("Frontend is not built. Run: cd frontend && npm install && npm run build")
     client = anthropic.Anthropic()
     try:
-        client.models.retrieve(MODEL)  # free; fails early without a valid sign-in
+        client.models.retrieve(CLAUDE)  # free; fails early without a valid sign-in
     except (TypeError, anthropic.APIError) as exc:
-        sys.exit(f"No access to {MODEL}: {exc}\nSet ANTHROPIC_API_KEY or run: ant auth login")
+        sys.exit(f"No access to {CLAUDE}: {exc}\nSet ANTHROPIC_API_KEY or run: ant auth login")
 
     test = ShaderTest(client, args.out.resolve(), args.max_cost)
     url = f"http://127.0.0.1:{args.port}/shader-test.html"

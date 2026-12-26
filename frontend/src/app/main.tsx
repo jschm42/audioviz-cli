@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../style.css';
+import { AdminPage } from './AdminPage';
 import { Editor } from './Editor';
 import { LibraryPage } from './LibraryPage';
 import { ProjectsPage } from './ProjectsPage';
@@ -20,6 +21,7 @@ const PAGES = [
   { route: '', label: 'Projekte', page: ProjectsPage },
   { route: '/effekte', label: 'Effekte', page: LibraryPage },
   { route: '/einstellungen', label: 'Einstellungen', page: SettingsPage },
+  { route: '/admin', label: 'Admin', page: AdminPage },
 ];
 
 function App() {

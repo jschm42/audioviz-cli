@@ -1,5 +1,6 @@
 import { CanvasSource, Mp4OutputFormat, Output, Quality, StreamTarget, type StreamTargetChunk } from 'mediabunny';
 import { errorMessage } from './api';
+import type { Background } from './background';
 import type { StudioRenderer } from './renderer';
 
 const STALL_TIMEOUT_MS = 30_000;
@@ -22,6 +23,7 @@ export interface ExportResult {
 /** Renders every frame, uploads the video in pieces and lets the server add the audio. */
 export async function exportVideo(
   renderer: StudioRenderer,
+  background: Background,
   canvas: OffscreenCanvas,
   { projectId, frameCount, fps, bitrate }: ExportOptions,
   onProgress: (frame: number) => void,
@@ -49,6 +51,7 @@ export async function exportVideo(
     output.addVideoTrack(source, { frameRate: fps });
     await output.start();
     for (let frame = 0; frame < frameCount; frame++) {
+      await withTimeout(background.show(frame / fps), `Ein Hintergrundvideo lässt sich nicht weiter lesen (Bild ${frame})`);
       renderer.renderFrame(frame);
       // Waits while the encoder or the upload is busy.
       await withTimeout(source.add(frame / fps, 1 / fps), `Der Video-Encoder reagiert nicht (Bild ${frame})`);

@@ -2,23 +2,21 @@
 
 from __future__ import annotations
 
-import contextlib
 import json
-import os
 import shutil
 import time
 from pathlib import Path
 from typing import Any
 
-import anthropic
 from pydantic import BaseModel, ConfigDict, Field
 
 from musvidgen.app_config import _default_config_path, load_app_config
-from musvidgen.studio.ai import MODEL
 from musvidgen.studio.budget import Budget
 from musvidgen.studio.library import LIBRARY_DIR, EffectLibrary
 from musvidgen.studio.media import Media
+from musvidgen.studio.profiles import MasteringProfiles
 from musvidgen.studio.projects import ProjectError, ProjectStore, is_network_path, write_json
+from musvidgen.studio.providers import Providers
 
 LIMIT_KEY = "studio_ai_limit_usd"
 DEFAULT_LIMIT = 10.0
@@ -35,16 +33,12 @@ class SettingsBody(BaseModel):
     studio_ai_limit_usd: float = Field(DEFAULT_LIMIT, ge=0, le=10_000)
 
 
-class AccessError(RuntimeError):
-    """Raised when Claude cannot be reached with the stored credentials."""
-
-
 class Studio:
     """Everything the routes share. Settings can change while the server runs."""
 
     def __init__(self, config_path: Path | None = None, projects_root: Path | None = None) -> None:
         self.config_path = config_path or _default_config_path()
-        self.key_path = self.config_path.with_name("anthropic.key")
+        self.providers = Providers(self.config_path)
         self._fixed_root = projects_root
         self.budget = Budget(self._calls_file, DEFAULT_LIMIT)
         self.reload()
@@ -54,6 +48,7 @@ class Studio:
         root = self._fixed_root or self.app_config.project_root_dir
         self.store = ProjectStore((root or Path.home() / "musvidgen-projects").resolve())
         self.library = EffectLibrary(self.store.root)
+        self.profiles = MasteringProfiles(self.store.root)
         self.media = Media(self.app_config.ffmpeg)
         self.budget.max_cost = float(self._read().get(LIMIT_KEY, DEFAULT_LIMIT))
 
@@ -76,8 +71,6 @@ class Studio:
             "projectsRoot": str(self.store.root),
             "rootIsFixed": self._fixed_root is not None,
             "ffmpegFound": shutil.which(self.app_config.ffmpeg) is not None,
-            "keyStored": self.key_path.exists(),
-            "keyFromEnvironment": bool(os.environ.get("ANTHROPIC_API_KEY")),
         }
 
     def update(self, body: SettingsBody) -> None:
@@ -102,29 +95,3 @@ class Studio:
         base.mkdir(parents=True, exist_ok=True)
         write_json(self.config_path, data)
         self.reload()
-
-    def store_key(self, key: str) -> None:
-        self.key_path.parent.mkdir(parents=True, exist_ok=True)
-        self.key_path.touch(mode=0o600)
-        self.key_path.write_text(key.strip(), encoding="utf-8")
-
-    def forget_key(self) -> None:
-        with contextlib.suppress(FileNotFoundError):
-            self.key_path.unlink()
-
-    def claude(self) -> anthropic.Anthropic:
-        """Uses the key from the settings page, else the environment or `ant auth login`."""
-        if self.key_path.exists():
-            return anthropic.Anthropic(api_key=self.key_path.read_text(encoding="utf-8").strip())
-        return anthropic.Anthropic()
-
-    def check_claude(self) -> None:
-        """Free request that shows whether the credentials work."""
-        try:
-            self.claude().models.retrieve(MODEL)
-        except TypeError as exc:  # raised by the SDK when it finds no credentials
-            raise AccessError("Es ist kein Zugang zur Claude API eingerichtet.") from exc
-        except anthropic.AuthenticationError as exc:
-            raise AccessError("Der Schlüssel für die Claude API ist ungültig.") from exc
-        except anthropic.APIError as exc:
-            raise AccessError(f"Die Claude API antwortet nicht: {exc.message}") from exc

@@ -23,8 +23,17 @@ export interface TextStyle {
   box_padding: number;
 }
 
+export interface Clip {
+  src: string;
+  /** Seconds on screen; null shows a video in full length. */
+  duration: number | null;
+}
+
+export const isVideo = (path: string) => /\.(mp4|m4v|mov|webm|mkv)$/i.test(path);
+
 export interface Background {
-  image: string | null;
+  clips: Clip[];
+  transition: number;
   fit: 'cover' | 'contain';
   brightness: number;
   color: string;
@@ -91,7 +100,7 @@ export interface LyricLine {
   text: string;
 }
 
-/** What the renderer needs to draw; pictures and fonts are sent separately. */
+/** What the renderer needs to draw; fonts are sent separately. */
 export interface Scene {
   background: Background;
   effect: Effect | null;
@@ -117,7 +126,7 @@ export function toScene(project: Project, lines: LyricLine[]): Scene {
 /** Only the effect above a picture, as the effect measurement needs it. */
 export function effectScene(effect: Effect | null): Scene {
   return {
-    background: { image: 'cover', fit: 'cover', brightness: 0.75, color: '#000000' },
+    background: { clips: [], transition: 0, fit: 'cover', brightness: 0.75, color: '#000000' },
     effect,
     effectOpacity: 1,
     visualizer: {

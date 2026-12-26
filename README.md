@@ -147,7 +147,7 @@ Then reference it from your project config:
 ## Studio (experimental)
 
 Create music videos in the browser, without editing JSON: manage projects, set up every part of
-the video with a live preview, let Claude write new effects, master the song and export an MP4.
+the video with a live preview, let an AI model write new effects, master the song and export an MP4.
 The build needs Node.js. The studio was tested in Chrome.
 
 ```bash
@@ -166,27 +166,41 @@ The studio only answers requests from your own computer.
 - **Lyrics** can be typed in, loaded (`.lrc`, `.txt`, `.srt`, `.ass`, aeneas `.json`) or timed by
   pressing a button while the song plays. Lines are stored with their start time only: each
   is shown until the next one starts, for at most 8 seconds.
+- **Background**: any number of pictures and videos that play one after the other and start over
+  until the song ends, with an adjustable cross-fade. Videos are shown in full length or for a
+  chosen time; their sound is not used. The browser has to know the codec, MP4 with H.264 is safe.
+- **Mastering profiles**: seven come with the studio. Change the values and save them as your own
+  profile, which is then available in every project (stored in `.mastering` next to the projects).
 - **Export** writes H.264 MP4 files to `exports/` in the project. Keep the tab in the
   foreground meanwhile.
 
 The studio renders with its own WebGL renderer, so an imported config looks similar but not
 identical to the FFmpeg video.
 
-### Effects by Claude
+### Effects by AI
 
-Describe a look, choose one to four variants, and Claude writes the shaders. Each one is compiled
-and measured with your song; errors go back to Claude for up to two corrections. Working effects
+Describe a look, choose one to four variants, and the model writes the shaders. Each one is compiled
+and measured with your song; errors go back to it for up to two corrections. Working effects
 are saved to your library and can be used in every project.
 
-This makes paid Claude API calls. Sign in, or store an API key on the settings page (it is saved
-unencrypted next to the global config):
+The **Admin** page chooses the service and stores API keys:
+
+- **Claude** (Anthropic), the default. Uses a stored key, else your sign-in, see below.
+- **OpenRouter** with any model that supports structured outputs. Costs are what OpenRouter reports.
+- **OpenAI-compatible endpoints**, for example OpenAI, Ollama or LM Studio. Costs are calculated
+  from the token prices you enter; a price of 0 means free.
+
+Keys are saved unencrypted in `.env` next to the global config (`~/.musvidgen/.env`), never in
+`config.json`, and never sent to the browser. You can also write that file yourself, see
+`.env.example`. It wins over variables of the environment. The page has no login, because the
+studio only answers your own computer.
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
-A monthly limit applies, 10 dollars unless you change it in the settings. Your description, the
-shader and, if you want Claude to check the result, three pictures of it are sent. The pictures
+Most services charge for this. A monthly limit applies, 10 dollars unless you change it in the settings. Your description, the
+shader and, if you want the model to check the result, three pictures of it are sent. The pictures
 show a drawn test image unless you choose your own background. The song is never sent.
 
 ### AI effect test

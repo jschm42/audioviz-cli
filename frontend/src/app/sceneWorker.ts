@@ -10,10 +10,9 @@ export interface Song {
   analysis: Float32Array;
 }
 
-/** Talks to the worker that draws; loads pictures and fonts before they are needed. */
+/** Talks to the worker that draws; loads fonts before they are needed. */
 export class SceneWorker {
   private readonly worker: Worker;
-  private image: string | null = null;
   private readonly fonts = new Set<string>();
   private wanted: { project: Project; lines: LyricLine[] } | null = null;
   private busy: Promise<void> | null = null;
@@ -30,7 +29,7 @@ export class SceneWorker {
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => onMessage(data);
     this.worker.onerror = (event) =>
       onMessage({ type: 'error', message: event.message || 'Die Vorschau konnte nicht starten.' });
-    this.post({ type: 'init', canvas, info, analysis }, [canvas]);
+    this.post({ type: 'init', projectId, canvas, info, analysis }, [canvas]);
   }
 
   /** Resolves when the newest state has been handed over. */
@@ -66,19 +65,13 @@ export class SceneWorker {
     while (this.wanted && !this.closed) {
       const { project, lines } = this.wanted;
       this.wanted = null;
-      await this.loadFiles(project).catch((error) => this.onMessage({ type: 'error', message: messageOf(error) }));
+      await this.loadFonts(project).catch((error) => this.onMessage({ type: 'error', message: messageOf(error) }));
       this.post({ type: 'scene', scene: toScene(project, lines) });
       this.post({ type: 'frame', frame: this.frame });
     }
   }
 
-  private async loadFiles(project: Project): Promise<void> {
-    const { image } = project.background;
-    if (image !== this.image) {
-      const bitmap = image ? await api.picture(fileUrl(this.projectId, image)) : null;
-      this.image = image;
-      this.post({ type: 'image', bitmap }, bitmap ? [bitmap] : []);
-    }
+  private async loadFonts(project: Project): Promise<void> {
     for (const path of [project.text.style.font, project.lyrics.style.font]) {
       if (!path || this.fonts.has(path)) continue;
       this.fonts.add(path);

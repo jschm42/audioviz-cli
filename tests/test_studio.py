@@ -8,13 +8,14 @@ from fastapi.testclient import TestClient
 
 from musvidgen.make_ass import generate_ass
 from musvidgen.studio.analysis import SAMPLE_RATE, SCALARS, analyze
-from musvidgen.studio.budget import CALL_RESERVE
 from musvidgen.studio.legacy import _center
 from musvidgen.studio.lyrics import import_lyrics, timed_lines
 from musvidgen.studio.media import build_mux_command
+from musvidgen.studio.models import ClaudeModel
 from musvidgen.studio.projects import Effect, Project
+from musvidgen.studio.providers import AccessError
 from musvidgen.studio.server import create_app
-from musvidgen.studio.settings import AccessError, Studio
+from musvidgen.studio.settings import Studio
 from tests.test_studio_ai import FakeClient, raw_effect
 
 BEAT = SCALARS.index("beat")
@@ -291,15 +292,6 @@ def test_settings_keep_unknown_values_and_check_folders(client, studio, tmp_path
     assert client.post(url, json=outside).status_code == 400
 
 
-def test_key_is_stored_but_never_sent_back(client, studio):
-    key = "sk-ant-test-123456"
-    response = client.put("/api/settings/key", json={"key": key})
-    assert response.json()["keyStored"]
-    assert key not in response.text + client.get("/api/settings").text
-    assert studio.claude().api_key == key
-    assert not client.delete("/api/settings/key").json()["keyStored"]
-
-
 def test_effect_library(client, studio):
     effect = {
         "id": "x", "name": "Mein Effekt", "type": "fullscreen", "blend": "screen",
@@ -316,8 +308,7 @@ def test_effect_library(client, studio):
 def test_effect_can_be_written_changed_and_reviewed(client, studio, mocker):
     reply = {"comment": "ok", "effect": raw_effect()}
     fake = FakeClient({"directions": ["A", "B", "C"]}, reply, {"comment": "gut", "effect": None}, reply)
-    mocker.patch.object(studio, "claude", return_value=fake)
-    mocker.patch.object(studio, "check_claude")
+    mocker.patch.object(studio.providers, "model", return_value=ClaudeModel(fake))
     body = {"wish": "Regen", "count": 2}
     assert client.post("/api/ai/directions", json=body).json() == {"directions": ["A", "B"]}
     written = client.post("/api/ai/effects", json={"wish": "Regen"}).json()
@@ -330,12 +321,12 @@ def test_effect_can_be_written_changed_and_reviewed(client, studio, mocker):
     assert "wärmer" in fake.requests[-1]["messages"][0]["content"]
     assert studio.budget.spent() == pytest.approx(0.4)
 
-    studio.budget.max_cost = CALL_RESERVE
+    studio.budget.max_cost = ClaudeModel.reserve
     assert client.post("/api/ai/effects", json={"wish": "Regen"}).status_code == 402
 
 
 def test_missing_access_is_explained(client, studio, mocker):
-    mocker.patch.object(studio, "check_claude", side_effect=AccessError("kein Zugang"))
+    mocker.patch.object(studio.providers, "check", side_effect=AccessError("kein Zugang"))
     status = client.get("/api/ai").json()
     assert (status["ready"], status["message"]) == (False, "kein Zugang")
     assert client.post("/api/ai/effects", json={"wish": "Regen"}).status_code == 409
@@ -365,3 +356,43 @@ def test_import_reads_lyrics_only_from_lyrics_files(client, tmp_path):
     result = client.post("/api/projects/import", json={"path": str(config)}).json()
     assert any("Dateityp" in warning for warning in result["warnings"])
     assert client.get(f"/api/projects/{result['id']}").json()["lyrics"]["text"] == ""
+
+
+def test_old_single_picture_becomes_a_clip(client, studio, project_id):
+    url = f"/api/projects/{project_id}"
+    file = studio.store.folder(project_id) / "studio.json"
+    data = json.loads(file.read_text("utf-8"))
+    del data["background"]["clips"], data["background"]["transition"]
+    file.write_text(json.dumps(data | {"background": data["background"] | {"image": "assets/a.png"}}))
+    project = client.get(url).json()
+    assert project["background"]["clips"] == [{"src": "assets/a.png", "duration": None}]
+    project["background"]["clips"].append({"src": "assets/b.mp4", "duration": 4.5})
+    assert client.put(url, json=project).status_code == 200
+    assert "image" not in json.loads(file.read_text("utf-8"))["background"]
+
+
+def test_mastering_profiles_can_be_saved_and_removed(client, studio):
+    url = "/api/mastering/profiles"
+    built_in = client.get(url).json()
+    assert len(built_in) >= 5 and all(profile["built_in"] for profile in built_in)
+    settings = built_in[1]["settings"] | {"enabled": True, "highpass": 33}
+    own = client.post(url, json={"name": "Mein Klang", "settings": settings}).json()
+    assert own["settings"]["highpass"] == 33 and "enabled" not in own["settings"]
+    again = {"name": "mein klang", "settings": settings | {"highpass": 44}}
+    assert client.post(url, json=again).json()["id"] == own["id"]
+    assert [p["settings"]["highpass"] for p in client.get(url).json() if not p["built_in"]] == [44]
+    assert client.post(url, json=again | {"name": built_in[0]["name"]}).status_code == 400
+    broken = settings | {"compressor": {"ratio": 0.1}}
+    assert client.post(url, json={"name": "x", "settings": broken}).status_code == 422
+    assert client.delete(f"{url}/{built_in[0]['id']}").status_code == 400
+    client.delete(f"{url}/{own['id']}")
+    assert client.get(url).json() == built_in
+
+
+@needs_ffmpeg
+def test_every_built_in_profile_reaches_its_loudness(client, studio, project_id, tmp_path):
+    project = with_song(client, project_id, tone(tmp_path, 5))
+    for profile in client.get("/api/mastering/profiles").json():
+        client.put(f"/api/projects/{project_id}", json=project | {"mastering": profile["settings"]})
+        after = client.post(f"/api/projects/{project_id}/master").json()["after"]
+        assert abs(after["integrated"] - profile["settings"]["loudnorm"]["I"]) < 1.5, profile["name"]

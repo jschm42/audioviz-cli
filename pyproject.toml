@@ -14,7 +14,10 @@ musvidgen = "musvidgen.cli:main"
 studio = [
     "anthropic>=2.25",
     "fastapi>=0.115",
+    "jsonschema>=4.23",
     "numpy>=1.26",
+    "openai>=2.0",
+    "python-dotenv>=1.0",
     "uvicorn>=0.30",
 ]
 

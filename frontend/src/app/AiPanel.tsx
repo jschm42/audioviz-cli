@@ -6,6 +6,8 @@ import type { Generator, Variant } from './useGenerator';
 import type { Change } from './useProject';
 
 export interface AiStatus {
+  provider: string;
+  images: boolean;
   model: string;
   spent: number;
   limit: number;
@@ -36,9 +38,10 @@ export function AiPanel({ project, change, generator, hasSong }: Props) {
   }, [running]);
 
   const effect = mode === 'change' ? project.effect : null;
+  const canReview = status?.images ?? true;
   const start = (event: FormEvent) => {
     event.preventDefault();
-    generator.start({ wish: wish.trim(), count: effect ? 1 : count, effect, review, ownPicture: review && ownPicture });
+    generator.start({ wish: wish.trim(), count: effect ? 1 : count, effect, review: canReview && review, ownPicture: canReview && review && ownPicture });
   };
   return (
     <div className="fields">
@@ -56,21 +59,21 @@ export function AiPanel({ project, change, generator, hasSong }: Props) {
           <Select label="Varianten" value={count} onChange={setCount} hint="Jede Variante geht in eine andere Richtung und kostet einzeln."
             options={[[1, 'Eine'], [2, 'Zwei'], [3, 'Drei'], [4, 'Vier']]} />
         )}
-        <Check label="Claude das Ergebnis zeigen" checked={review} onChange={setReview}
-          hint="Claude bekommt drei Standbilder und bessert nach. Das macht einen Aufruf mehr je Variante." />
-        {review && project.background.image && (
-          <Check label="Dafür mein Hintergrundbild verwenden" checked={ownPicture} onChange={setOwnPicture}
-            hint="Dein Bild ist dann in den Standbildern, die an Anthropic gehen. Sonst dient ein gezeichnetes Testbild als Hintergrund." />
+        <Check label="Der KI das Ergebnis zeigen" checked={canReview && review} disabled={!canReview} onChange={setReview}
+          hint={!canReview ? 'Das gewählte Modell kann keine Bilder sehen.' : 'Sie bekommt drei Standbilder und bessert nach. Das macht einen Aufruf mehr je Variante.'} />
+        {canReview && review && project.background.clips.length > 0 && (
+          <Check label="Dafür meinen Hintergrund verwenden" checked={ownPicture} onChange={setOwnPicture}
+            hint={`Dein erstes Bild oder Video ist dann in den Standbildern, die an ${status?.provider ?? 'den Anbieter'} gehen. Sonst dient ein gezeichnetes Testbild als Hintergrund.`} />
         )}
         {running
           ? <button type="button" onClick={generator.cancel}>Abbrechen</button>
           : <button className="primary" disabled={!hasSong || !status?.ready || wish.trim().length < 3}>{effect ? 'Effekt ändern' : 'Effekt erzeugen'}</button>}
       </form>
-      {!hasSong && <p className="note">Lege zuerst unter „Song und Bild“ einen Song fest. Jeder Effekt wird mit ihm geprüft.</p>}
-      {status && !status.ready && <Problem>{status.message} <a href="#/einstellungen">Zugang einrichten</a></Problem>}
-      {status && <p className="note">Diesen Monat {dollars(status.spent)} von {dollars(status.limit)} verbraucht.</p>}
+      {!hasSong && <p className="note">Lege zuerst unter „Song und Hintergrund“ einen Song fest. Jeder Effekt wird mit ihm geprüft.</p>}
+      {status && !status.ready && <Problem>{status.message} <a href="#/admin">Zugang einrichten</a></Problem>}
+      {status && <p className="note">{status.model && `${status.provider}, Modell ${status.model}. `}Diesen Monat {dollars(status.spent)} von {dollars(status.limit)} verbraucht.</p>}
       <Problem>{problem || generator.problem}</Problem>
-      {running && variants.length === 0 && <p className="note" role="status">Claude überlegt sich verschiedene Richtungen …</p>}
+      {running && variants.length === 0 && <p className="note" role="status">Die KI überlegt sich verschiedene Richtungen …</p>}
       <ul className="variants">
         {variants.map((variant) => (
           <VariantCard key={variant.key} variant={variant} inUse={!!variant.outcome?.effect && project.effect?.id === variant.outcome.effect.id}

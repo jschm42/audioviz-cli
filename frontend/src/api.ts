@@ -1,4 +1,4 @@
-/** Claude answered, but not usably. That is a result, unlike a lost connection. */
+/** The model answered, but not usably. That is a result, unlike a lost connection. */
 export class NoAnswer extends Error {}
 
 const NO_ANSWER = 424;
