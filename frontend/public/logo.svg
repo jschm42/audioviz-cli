@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" role="img" aria-label="ClipWeaver">
+  <!-- The dark plate keeps the light wave visible on light pages. -->
+  <rect width="256" height="256" rx="52" fill="#10191c" />
+  <defs>
+    <mask id="top-sprockets">
+      <rect x="0" y="0" width="256" height="256" fill="white" />
+      <rect x="44" y="57" width="24" height="20" rx="3" fill="black" />
+      <rect x="80" y="57" width="24" height="20" rx="3" fill="black" />
+      <rect x="116" y="57" width="24" height="20" rx="3" fill="black" />
+      <rect x="152" y="57" width="24" height="20" rx="3" fill="black" />
+      <rect x="188" y="57" width="24" height="20" rx="3" fill="black" />
+    </mask>
+    <mask id="bottom-sprockets">
+      <rect x="0" y="0" width="256" height="256" fill="white" />
+      <rect x="44" y="179" width="24" height="20" rx="3" fill="black" />
+      <rect x="80" y="179" width="24" height="20" rx="3" fill="black" />
+      <rect x="116" y="179" width="24" height="20" rx="3" fill="black" />
+      <rect x="152" y="179" width="24" height="20" rx="3" fill="black" />
+      <rect x="188" y="179" width="24" height="20" rx="3" fill="black" />
+    </mask>
+  </defs>
+  <g fill="#0FE2F5" mask="url(#top-sprockets)">
+    <rect x="28" y="48" width="200" height="38" rx="4" />
+    <rect x="28" y="76" width="12" height="38" rx="2" />
+    <rect x="216" y="76" width="12" height="38" rx="2" />
+  </g>
+  <g fill="#0FE2F5" mask="url(#bottom-sprockets)">
+    <rect x="28" y="170" width="200" height="38" rx="4" />
+    <rect x="28" y="142" width="12" height="38" rx="2" />
+    <rect x="216" y="142" width="12" height="38" rx="2" />
+  </g>
+  <path d="M 28 134
+       L 64 134
+       C 74 134, 78 106, 86 106
+       C 94 106, 98 156, 108 156
+       C 118 156, 123 92, 134 92
+       C 145 92, 150 160, 162 160
+       C 172 160, 178 122, 186 122
+       C 194 122, 198 134, 206 134
+       L 228 134" stroke="#F1F5F9" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+</svg>

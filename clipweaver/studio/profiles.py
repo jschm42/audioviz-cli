@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from musvidgen.studio.projects import (
+from clipweaver.studio.projects import (
     ProjectError,
     check_mastering,
     default_mastering,

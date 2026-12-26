@@ -1,4 +1,4 @@
-# Konzept: musvidgen Studio
+# Konzept: ClipWeaver Studio
 
 Browser-App zum Gestalten, Speichern und Rendern von Musikvideos, mit KI-generierten Effekten.
 Stand: 26.12.2026. Phase 0 und die Grundlage aus Phase 1 und 2 sind umgesetzt, siehe Abschnitt 9.
@@ -62,7 +62,7 @@ FFmpeg bleibt für Mastering, Audioanalyse und das Zusammenführen von Bild und 
 
 ## 4. Architektur
 
-Lokale App: `musvidgen studio` startet einen Server auf `127.0.0.1` und öffnet den Browser.
+Lokale App: `clipweaver studio` startet einen Server auf `127.0.0.1` und öffnet den Browser.
 
 ```
 Browser (React, TypeScript, Vite)          Server (Python, FastAPI)
@@ -119,7 +119,7 @@ Die Datei heißt `studio.json`, weil ältere Projektordner schon eine `project.j
 }
 ```
 
-Das Beispiel ist gekürzt; alle Felder stehen in `musvidgen/studio/projects.py`. Das Format ist bewusst flach: ein Hintergrund (Bilder und Videos als Schleife), ein Effekt, ein Text. Szenen und beliebige Ebenen kommen erst mit Phase 3 und einer neuen Versionsnummer. Der Effekt ist vollständig eingebettet, damit ein Projekt nicht von der Bibliothek abhängt.
+Das Beispiel ist gekürzt; alle Felder stehen in `clipweaver/studio/projects.py`. Das Format ist bewusst flach: ein Hintergrund (Bilder und Videos als Schleife), ein Effekt, ein Text. Szenen und beliebige Ebenen kommen erst mit Phase 3 und einer neuen Versionsnummer. Der Effekt ist vollständig eingebettet, damit ein Projekt nicht von der Bibliothek abhängt.
 
 - **`mod` koppelt einen Regler an die Musik.** Die Kopplung steht in den Daten statt im Shader und ist im Editor verstellbar.
 - **Positionen sind relativ (0–1)**, damit ein Projekt in 16:9, 9:16 und 1:1 funktioniert.
@@ -248,7 +248,7 @@ Gemessen mit Chrome 159, AMD RX 9060 XT und einem synthetischen Testsong von 4 M
 | Synchronität | 399 von 399 Beats getroffen, höchstens 17 ms Abweichung, kein Drift |
 | Vorschau gleich Export | ja, geprüft an „Tinte im Wasser“; mittlere Farbabweichung unter 1 von 255 |
 | Shaderfehler abfangen | ja, mit Zeilennummer; danach läuft der Renderer weiter |
-| 20 KI-Shader, Trefferquote und Kosten | Test gebaut und mit simulierter API geprüft; bezahlter Lauf **offen** (`python -m musvidgen.studio.shader_test`) |
+| 20 KI-Shader, Trefferquote und Kosten | Test gebaut und mit simulierter API geprüft; bezahlter Lauf **offen** (`python -m clipweaver.studio.shader_test`) |
 
 - Der Hardware-H.264-Encoder meldete sich als unterstützt, lieferte aber nie ein Bild. Exportiert wird deshalb mit dem Software-Encoder.
 - `u_beat` reagiert auf starke Anschläge und ist keine Tempoerkennung. Bei dichter Musik muss sich das noch bewähren.

@@ -7,11 +7,11 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from musvidgen.studio.analysis import SCALARS, SPECTRUM_BINS, WAVEFORM_POINTS
-from musvidgen.studio.models import AiError
+from clipweaver.studio.analysis import SCALARS, SPECTRUM_BINS, WAVEFORM_POINTS
+from clipweaver.studio.models import AiError
 
 if TYPE_CHECKING:
-    from musvidgen.studio.models import Model, OnUsage
+    from clipweaver.studio.models import Model, OnUsage
 
 SYSTEM_PROMPT = f"""\
 You write visual effects for music videos. An effect is one GLSL ES 3.00 fragment shader plus \

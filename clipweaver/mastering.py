@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from musvidgen.config import MasteringConfig
+    from clipweaver.config import MasteringConfig
 
 
 def _format_float(value: float) -> str:

@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from musvidgen.studio import listen
-from musvidgen.studio.align import Heard, align
+from clipweaver.studio import listen
+from clipweaver.studio.align import Heard, align
 from tests.test_studio import (  # noqa: F401 - fixtures
     client,
     needs_ffmpeg,

@@ -1,6 +1,6 @@
 # Configuration of the command line
 
-`musvidgen render` and `musvidgen batch` read JSON files. Relative paths are resolved from the
+`clipweaver render` and `clipweaver batch` read JSON files. Relative paths are resolved from the
 folder of the JSON file.
 
 - [Project file](#project-file)
@@ -226,7 +226,7 @@ Example:
 
 ## Loudness validation
 
-After mastering, musvidgen can measure the result with FFmpeg's `ebur128` filter and compare it
+After mastering, ClipWeaver can measure the result with FFmpeg's `ebur128` filter and compare it
 with the targets in the `loudnorm` block. Set `"validate": true` in the `mastering` block or pass
 `--validate` to `render`, `batch`, `master` or `master-batch`.
 
@@ -248,7 +248,7 @@ A `FAIL` is only reported; the files are kept and the video is still rendered.
 
 ## Global configuration
 
-You can optionally set ffmpeg/ffprobe paths in a global config at `~/.musvidgen/config.json`:
+You can optionally set ffmpeg/ffprobe paths in a global config at `~/.clipweaver/config.json`:
 
 ```json
 {
@@ -260,6 +260,6 @@ You can optionally set ffmpeg/ffprobe paths in a global config at `~/.musvidgen/
 }
 ```
 
-Use `--app-config /path/to/config.json` to point to a different file. Relative paths in this file are resolved relative to the config file itself. If you pass a relative path to `--app-config`, it is looked up in the current directory first and then inside the `musvidgen/` package (so `--app-config config.json` finds `musvidgen/config.json`). Leave keys out to fall back to executables on `PATH`.
+Use `--app-config /path/to/config.json` to point to a different file. Relative paths in this file are resolved relative to the config file itself. If you pass a relative path to `--app-config`, it is looked up in the current directory first and then inside the `clipweaver/` package (so `--app-config config.json` finds `clipweaver/config.json`). Leave keys out to fall back to executables on `PATH`.
 
 `cover_images_dir` is searched (after the project folder) when resolving `background_image` paths. `ttf_fonts_dir` is searched (after the project folder) when resolving `overlay_text.font` paths. `project_root_dir` is used to resolve JSON config paths passed to `render` or `batch` when they are relative and not found in the current directory.

@@ -212,5 +212,5 @@ projects/
 
 # Studio frontend
 node_modules/
-musvidgen/studio/static/
+clipweaver/studio/static/
 /shader-test/

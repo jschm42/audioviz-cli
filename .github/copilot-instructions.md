@@ -2,7 +2,7 @@
 
 ## High-Level Repository Information
 
-This repository contains **musvidgen**, a Python-based CLI tool for generating professional-quality music videos using FFmpeg. The video composition is driven by JSON configuration files that reference background images, audio files, and optional lyrics.
+This repository contains **ClipWeaver**, a Python-based CLI tool for generating professional-quality music videos using FFmpeg. The video composition is driven by JSON configuration files that reference background images, audio files, and optional lyrics.
 
 ### Project Overview
 - **Primary Language**: Python 3.11+
@@ -34,15 +34,15 @@ This repository contains **musvidgen**, a Python-based CLI tool for generating p
    ```
 
 ### Running the Application
-- **Direct module execution**: `poetry run python -m musvidgen [command] [arguments]`
-- **Installed script**: `poetry run musvidgen [command] [arguments]`
+- **Direct module execution**: `poetry run python -m clipweaver [command] [arguments]`
+- **Installed script**: `poetry run clipweaver [command] [arguments]`
 
 #### Common Commands
-- Render a video: `poetry run python -m musvidgen render examples/config.json`
-- Generate lyrics: `poetry run python -m musvidgen lyrics song.mp3 lyrics.txt lyrics.ass`
-- Master audio: `poetry run python -m musvidgen master song.wav`
-- Browser studio: `poetry run musvidgen studio`
-- Batch processing: `poetry run python -m musvidgen batch /path/to/configs`
+- Render a video: `poetry run python -m clipweaver render examples/config.json`
+- Generate lyrics: `poetry run python -m clipweaver lyrics song.mp3 lyrics.txt lyrics.ass`
+- Master audio: `poetry run python -m clipweaver master song.wav`
+- Browser studio: `poetry run clipweaver studio`
+- Batch processing: `poetry run python -m clipweaver batch /path/to/configs`
 
 ### Testing
 This project uses pytest for unit testing. To run the tests:
@@ -52,7 +52,7 @@ This project uses pytest for unit testing. To run the tests:
 poetry run pytest
 
 # Run tests with coverage report
-poetry run pytest --cov=musvidgen --cov-report=html
+poetry run pytest --cov=clipweaver --cov-report=html
 
 # Run specific test file
 poetry run pytest tests/test_config.py
@@ -60,7 +60,7 @@ poetry run pytest tests/test_config.py
 
 #### Test Structure
 - Tests are located in the `tests/` directory
-- Each module in `musvidgen/` has a corresponding test file
+- Each module in `clipweaver/` has a corresponding test file
 - Tests follow the naming convention `test_*.py`
 
 #### Writing Tests
@@ -99,7 +99,7 @@ The linting configuration in `pyproject.toml` includes:
 ├── .github/                 # GitHub configurations
 ├── examples/                # Sample configuration files
 ├── frontend/                # Browser studio (React, Three.js, Vite)
-├── musvidgen/               # Main source code
+├── clipweaver/               # Main source code
 │   ├── __init__.py          # Package initialization
 │   ├── __main__.py          # Entry point for python -m execution
 │   ├── app_config.py        # Global application configuration
@@ -120,14 +120,14 @@ The linting configuration in `pyproject.toml` includes:
 
 ### Key Files
 1. **pyproject.toml**: Project metadata, dependencies, and entry point configuration
-2. **musvidgen/cli.py**: Main command-line interface implementation
-3. **musvidgen/config.py**: Configuration parsing, validation, and data classes
-4. **musvidgen/ffmpeg_builder.py**: Constructs FFmpeg commands for video generation
-5. **musvidgen/make_ass.py**: Generates ASS subtitle files from text/timestamp inputs
-6. **musvidgen/mastering.py**: Implements audio mastering functionality
-7. **musvidgen/batch.py**: Handles batch processing of multiple configurations
-8. **musvidgen/app_config.py**: Manages global application configuration
-9. **musvidgen/runner.py**: Utilities for executing external processes
+2. **clipweaver/cli.py**: Main command-line interface implementation
+3. **clipweaver/config.py**: Configuration parsing, validation, and data classes
+4. **clipweaver/ffmpeg_builder.py**: Constructs FFmpeg commands for video generation
+5. **clipweaver/make_ass.py**: Generates ASS subtitle files from text/timestamp inputs
+6. **clipweaver/mastering.py**: Implements audio mastering functionality
+7. **clipweaver/batch.py**: Handles batch processing of multiple configurations
+8. **clipweaver/app_config.py**: Manages global application configuration
+9. **clipweaver/runner.py**: Utilities for executing external processes
 10. **examples/config.json**: Sample configuration demonstrating all features
 
 ### Architectural Elements
@@ -137,8 +137,8 @@ The linting configuration in `pyproject.toml` includes:
 - **Modular Design**: Separate modules for distinct functionality (lyrics, mastering, batch processing)
 
 ### Entry Points
-1. **Primary Entry**: `musvidgen/__main__.py` → `musvidgen/cli.py`
-2. **Console Script**: Defined in `pyproject.toml` as `musvidgen = "musvidgen.cli:main"`
+1. **Primary Entry**: `clipweaver/__main__.py` → `clipweaver/cli.py`
+2. **Console Script**: Defined in `pyproject.toml` as `clipweaver = "clipweaver.cli:main"`
 
 ### Data Flow
 1. CLI arguments parsed in `cli.py`

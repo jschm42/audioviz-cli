@@ -1,6 +1,6 @@
 """Measures how well Claude writes effects: hit rate, corrections and cost of 20 styles.
 
-Run: python -m musvidgen.studio.shader_test song.wav
+Run: python -m clipweaver.studio.shader_test song.wav
 The browser page that opens compiles, measures and photographs every shader.
 """
 
@@ -22,13 +22,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from musvidgen.app_config import load_app_config
-from musvidgen.studio.ai import EffectWriter, Reply
-from musvidgen.studio.budget import Budget
-from musvidgen.studio.media import Media, song_info
-from musvidgen.studio.models import CLAUDE, ClaudeModel
-from musvidgen.studio.projects import write_json
-from musvidgen.studio.server import (
+from clipweaver.app_config import load_app_config
+from clipweaver.studio.ai import EffectWriter, Reply
+from clipweaver.studio.budget import Budget
+from clipweaver.studio.media import Media, song_info
+from clipweaver.studio.models import CLAUDE, ClaudeModel
+from clipweaver.studio.projects import write_json
+from clipweaver.studio.server import (
     STATIC_DIR,
     RepairBody,
     ReviewBody,
@@ -41,7 +41,7 @@ from musvidgen.studio.server import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from musvidgen.studio.models import OnUsage
+    from clipweaver.studio.models import OnUsage
 
 STYLES = {
     "polarlicht": "Ruhige Polarlichter über einem verschneiten Bergkamm, die mit der Musik atmen",

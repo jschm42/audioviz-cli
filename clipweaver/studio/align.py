@@ -7,14 +7,14 @@ from difflib import SequenceMatcher
 from functools import cache
 from typing import NamedTuple
 
-from musvidgen.make_ass import (
+from clipweaver.make_ass import (
     HEADER_RE,
     LRC_TAG_RE,
     estimate_line_weight,
     normalize,
     parse_lrc_lines,
 )
-from musvidgen.studio.lyrics import lrc_tag
+from clipweaver.studio.lyrics import lrc_tag
 
 # Languages written without spaces are compared character by character.
 _WORD = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]|[^\W_\u3040-\u30ff\u3400-\u9fff]+")

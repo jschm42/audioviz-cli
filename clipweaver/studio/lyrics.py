@@ -6,7 +6,7 @@ import json
 import re
 from typing import TypedDict
 
-from musvidgen.make_ass import (
+from clipweaver.make_ass import (
     AssgenError,
     normalize,
     parse_lrc_lines,

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
-    from musvidgen.studio.models import Model, OnUsage
+    from clipweaver.studio.models import Model, OnUsage
 
 T = TypeVar("T")
 

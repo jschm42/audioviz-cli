@@ -15,8 +15,8 @@ import openai
 from dotenv import dotenv_values, set_key, unset_key
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from musvidgen.studio.models import CLAUDE, ClaudeModel, Model, OpenAiModel
-from musvidgen.studio.projects import ProjectError, slugify, write_json
+from clipweaver.studio.models import CLAUDE, ClaudeModel, Model, OpenAiModel
+from clipweaver.studio.projects import ProjectError, slugify, write_json
 
 if TYPE_CHECKING:
     from pathlib import Path

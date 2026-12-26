@@ -1,23 +1,25 @@
-"""The studio's global settings; shares ~/.musvidgen/config.json with the command line."""
+"""The studio's global settings; shares ~/.clipweaver/config.json with the command line."""
 
 from __future__ import annotations
 
 import json
 import shutil
 import time
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from musvidgen.app_config import _default_config_path, load_app_config
-from musvidgen.studio.budget import Budget
-from musvidgen.studio.library import LIBRARY_DIR, EffectLibrary
-from musvidgen.studio.listen import Listener
-from musvidgen.studio.media import Media
-from musvidgen.studio.profiles import MasteringProfiles
-from musvidgen.studio.projects import ProjectError, ProjectStore, is_network_path, write_json
-from musvidgen.studio.providers import Providers
+from clipweaver.app_config import _default_config_path, home_dir, load_app_config
+from clipweaver.studio.budget import Budget
+from clipweaver.studio.library import LIBRARY_DIR, EffectLibrary
+from clipweaver.studio.listen import Listener
+from clipweaver.studio.media import Media
+from clipweaver.studio.profiles import MasteringProfiles
+from clipweaver.studio.projects import ProjectError, ProjectStore, is_network_path, write_json
+from clipweaver.studio.providers import Providers
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 LIMIT_KEY = "studio_ai_limit_usd"
 DEFAULT_LIMIT = 10.0
@@ -48,7 +50,8 @@ class Studio:
     def reload(self) -> None:
         self.app_config = load_app_config(self.config_path if self.config_path.exists() else None)
         root = self._fixed_root or self.app_config.project_root_dir
-        self.store = ProjectStore((root or Path.home() / "musvidgen-projects").resolve())
+        root = root or home_dir("clipweaver-projects", "musvidgen-projects")
+        self.store = ProjectStore(root.resolve())
         self.library = EffectLibrary(self.store.root)
         self.profiles = MasteringProfiles(self.store.root)
         self.media = Media(self.app_config.ffmpeg)

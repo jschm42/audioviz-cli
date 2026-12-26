@@ -1,5 +1,5 @@
 [project]
-name = "musvidgen"
+name = "clipweaver"
 version = "0.1.0"
 description = "Create music videos with FFmpeg on the command line or in a browser studio."
 readme = "README.md"
@@ -8,7 +8,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.scripts]
-musvidgen = "musvidgen.cli:main"
+clipweaver = "clipweaver.cli:main"
+# The old name of the command.
+musvidgen = "clipweaver.cli:main"
 
 [project.optional-dependencies]
 studio = [
@@ -34,9 +36,9 @@ dev = [
 ]
 
 [tool.poetry]
-packages = [{ include = "musvidgen" }]
+packages = [{ include = "clipweaver" }]
 # The built frontend is ignored by git, so Poetry would leave it out.
-include = [{ path = "musvidgen/studio/static/**/*", format = ["sdist", "wheel"] }]
+include = [{ path = "clipweaver/studio/static/**/*", format = ["sdist", "wheel"] }]
 
 [build-system]
 requires = ["poetry-core>=2.2"]
@@ -61,10 +63,10 @@ extend-ignore = [
 
 [tool.ruff.per-file-ignores]
 # The rule adds up all routes that are registered in one function.
-"musvidgen/studio/server.py" = ["C901"]
+"clipweaver/studio/server.py" = ["C901"]
 
 [tool.ruff.isort]
-known-first-party = ["musvidgen"]
+known-first-party = ["clipweaver"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -74,6 +76,6 @@ python_functions = ["test_*"]
 addopts = [
     "--verbose",
     "--tb=short",
-    "--cov=musvidgen",
+    "--cov=clipweaver",
     "--cov-report=term-missing",
 ]

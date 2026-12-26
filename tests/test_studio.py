@@ -6,16 +6,16 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from musvidgen.make_ass import generate_ass
-from musvidgen.studio.analysis import SAMPLE_RATE, SCALARS, analyze
-from musvidgen.studio.legacy import _center
-from musvidgen.studio.lyrics import import_lyrics, timed_lines
-from musvidgen.studio.media import build_mux_command
-from musvidgen.studio.models import ClaudeModel
-from musvidgen.studio.projects import Effect, Project
-from musvidgen.studio.providers import AccessError
-from musvidgen.studio.server import create_app
-from musvidgen.studio.settings import Studio
+from clipweaver.make_ass import generate_ass
+from clipweaver.studio.analysis import SAMPLE_RATE, SCALARS, analyze
+from clipweaver.studio.legacy import _center
+from clipweaver.studio.lyrics import import_lyrics, timed_lines
+from clipweaver.studio.media import build_mux_command
+from clipweaver.studio.models import ClaudeModel
+from clipweaver.studio.projects import Effect, Project
+from clipweaver.studio.providers import AccessError
+from clipweaver.studio.server import create_app
+from clipweaver.studio.settings import Studio
 from tests.test_studio_ai import FakeClient, raw_effect
 
 BEAT = SCALARS.index("beat")
@@ -171,7 +171,7 @@ def test_chunks_can_append_and_patch_but_not_leave_gaps(client, project_id, tmp_
 def test_failed_mux_leaves_no_video(client, project_id, studio, mocker):
     with_song(client, project_id)
     mocker.patch(
-        "musvidgen.studio.media.subprocess.run",
+        "clipweaver.studio.media.subprocess.run",
         return_value=mocker.Mock(returncode=1, stderr="boom"),
     )
     export_id = client.post(f"/api/projects/{project_id}/exports").json()["id"]
@@ -221,7 +221,7 @@ def test_subtitle_formats_become_lrc(tmp_path, mocker):
     fragments = {"fragments": [{"begin": "2.0", "end": "3", "lines": ["eins"]}, {"begin": "3", "lines": []}]}
     assert import_lyrics("map.json", json.dumps(fragments)) == "[00:02.00] eins"
 
-    mocker.patch("musvidgen.make_ass.ffprobe_duration_seconds", return_value=30.0)
+    mocker.patch("clipweaver.make_ass.ffprobe_duration_seconds", return_value=30.0)
     (tmp_path / "a.wav").touch()
     (tmp_path / "t.txt").write_text("[00:01.50] eins {x}, zwei", encoding="utf-8")
     generate_ass(tmp_path / "a.wav", tmp_path / "t.txt", tmp_path / "o.ass")

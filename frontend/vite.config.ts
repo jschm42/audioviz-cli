@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   build: {
-    outDir: '../musvidgen/studio/static',
+    outDir: '../clipweaver/studio/static',
     emptyOutDir: true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: { input: ['index.html', 'shader-test.html'] },

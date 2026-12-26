@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="musvidgen">
-  <rect width="100" height="100" rx="22" fill="#1f2a30"/>
-  <g stroke="#f2b84b" stroke-width="7" stroke-linecap="round">
-    <path d="M18 44v12M31 32v36"/>
-    <path d="M82 44v12" stroke="#7fb8b4"/>
-  </g>
-  <path d="M46 27.5v45a3 3 0 0 0 4.600 2.500l21-22.500a3.500 3.500 0 0 0 0-5l-21-22.500a3 3 0 0 0-4.600 2.500z" fill="#ff6b57"/>
-</svg>

@@ -1,7 +1,7 @@
 import type { SongInfo } from './analysis';
 import type { Effect } from './effects';
 
-/** Mirrors musvidgen/studio/projects.py; the server refuses unknown or missing fields. */
+/** Mirrors clipweaver/studio/projects.py; the server refuses unknown or missing fields. */
 export interface TextStyle {
   font: string | null;
   bold: boolean;

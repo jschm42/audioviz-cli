@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="docs/logo.svg" alt="musvidgen logo" width="100" height="100" />
+<img src="frontend/public/logo.svg" alt="ClipWeaver logo" width="100" height="100" />
 
-# musvidgen
+# ClipWeaver
 
 **Turn a song into a music video.**
 
 An open-source, local-first music video maker: a browser studio with audio-reactive effects, AI-written shaders and automatic lyric timing, plus an FFmpeg command line for batches.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0ea5e9.svg)](LICENSE)
-[![Tests](https://github.com/jschm42/audioviz-cli/actions/workflows/test.yml/badge.svg)](https://github.com/jschm42/audioviz-cli/actions)
+[![Tests](https://github.com/jschm42/clipweaver/actions/workflows/test.yml/badge.svg)](https://github.com/jschm42/clipweaver/actions)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776ab?logo=python&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-required-007808?logo=ffmpeg&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
@@ -27,12 +27,12 @@ An open-source, local-first music video maker: a browser studio with audio-react
 You need Python 3.11+, [Poetry](https://python-poetry.org/docs/#installation) 2, Node.js 20.19+ or 22.12+, and `ffmpeg` with `ffprobe` on the `PATH`.
 
 ```bash
-git clone https://github.com/jschm42/audioviz-cli.git
-cd audioviz-cli
+git clone https://github.com/jschm42/clipweaver.git
+cd clipweaver
 poetry install --all-extras
 npm --prefix frontend ci
 npm --prefix frontend run build
-poetry run musvidgen studio
+poetry run clipweaver studio
 ```
 
 The studio opens at `http://127.0.0.1:8765`. Create a project, add a song, pick an effect and export the video. An AI service is optional: three effects are built in. The studio is experimental, its interface is in German, and it was tested in Chrome.
@@ -111,10 +111,10 @@ More about projects, lyrics, backgrounds and effects: [The studio in detail](doc
 
 ### Studio
 
-Install and start it as shown in [Try it](#-try-it). Projects are stored in `~/musvidgen-projects`, unless you choose another folder:
+Install and start it as shown in [Try it](#-try-it). Projects are stored in `~/clipweaver-projects`, unless you choose another folder:
 
 ```bash
-poetry run musvidgen studio --projects /path/to/projects
+poetry run clipweaver studio --projects /path/to/projects
 ```
 
 ### Command line only
@@ -123,7 +123,7 @@ This needs neither Node.js nor the extra packages:
 
 ```bash
 poetry install
-poetry run musvidgen render my-video.json
+poetry run clipweaver render my-video.json
 ```
 
 A minimal `my-video.json`, with the files next to it:
@@ -146,17 +146,19 @@ Put `poetry run` in front of the commands, or activate the environment first (`p
 
 | Command | What it does |
 |---|---|
-| `musvidgen render config.json` | Renders one video |
-| `musvidgen batch configs/` | Renders every `*.json` in a folder |
-| `musvidgen batch --config template.json wavs/` | Renders one video per WAV file with a shared config |
-| `musvidgen master song.wav` | Writes `song_mastered.wav` and `song_mastered.mp3` |
-| `musvidgen master-batch wavs/` | Masters every WAV file in a folder |
-| `musvidgen lyrics song.mp3 lyrics.txt lyrics.ass` | Creates an ASS subtitle file |
-| `musvidgen studio` | Starts the browser studio |
+| `clipweaver render config.json` | Renders one video |
+| `clipweaver batch configs/` | Renders every `*.json` in a folder |
+| `clipweaver batch --config template.json wavs/` | Renders one video per WAV file with a shared config |
+| `clipweaver master song.wav` | Writes `song_mastered.wav` and `song_mastered.mp3` |
+| `clipweaver master-batch wavs/` | Masters every WAV file in a folder |
+| `clipweaver lyrics song.mp3 lyrics.txt lyrics.ass` | Creates an ASS subtitle file |
+| `clipweaver studio` | Starts the browser studio |
+
+ClipWeaver used to be called `musvidgen`. The old command still works, and an existing `~/.musvidgen` or `~/musvidgen-projects` folder stays in use.
 
 - **Batch template:** `audio` can be left out. The video is named after the WAV file, and `{filename}` in `overlay_text.text` is replaced with that name.
 - **Mastering config:** `master` and `master-batch` accept `--config`, either a project file with a `mastering` block or a file with just that block.
-- **Checks:** `--validate` measures the loudness after mastering. `musvidgen --print-command render …` shows the FFmpeg commands.
+- **Checks:** `--validate` measures the loudness after mastering. `clipweaver --print-command render …` shows the FFmpeg commands.
 - **Lyrics:** The text file can contain section headers such as `[Chorus]` and times such as `[00:12.40] First line`. `--map map.json` uses timings from aeneas.
 
 ---
@@ -176,7 +178,7 @@ An online service is only used for writing effects. Set it up on the **Admin** p
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
-- **Privacy:** Your description and the shader are sent, and three still pictures if you let the model check its result. Keys are stored unencrypted in `~/.musvidgen/.env` and never sent to the browser.
+- **Privacy:** Your description and the shader are sent, and three still pictures if you let the model check its result. Keys are stored unencrypted in `~/.clipweaver/.env` and never sent to the browser.
 - **Costs:** Most services charge for this. A monthly limit applies, 10 dollars unless you change it.
 
 ---
@@ -199,4 +201,4 @@ npm --prefix frontend run dev  # frontend with hot reload, next to a running stu
 
 ## 📜 License
 
-musvidgen is available under the [MIT License](LICENSE).
+ClipWeaver is available under the [MIT License](LICENSE).

@@ -10,12 +10,12 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from musvidgen.mastering import (
+from clipweaver.mastering import (
     analyze_loudnorm_stats,
     build_mastering_command,
     validate_mastered_audio,
 )
-from musvidgen.studio.analysis import (
+from clipweaver.studio.analysis import (
     FRAME_STRIDE,
     SCALARS,
     SPECTRUM_BINS,
@@ -24,12 +24,12 @@ from musvidgen.studio.analysis import (
     analyze,
     decode_mono,
 )
-from musvidgen.studio.projects import ProjectError, write_json
+from clipweaver.studio.projects import ProjectError, write_json
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from musvidgen.studio.projects import Project
+    from clipweaver.studio.projects import Project
 
 # Increase when analyze() changes, so that old results are not reused.
 ANALYSIS_VERSION = 1

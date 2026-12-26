@@ -9,10 +9,10 @@ import re
 import shutil
 from typing import TYPE_CHECKING, Any
 
-from musvidgen.config import ConfigError, _resolve_path
-from musvidgen.make_ass import AssgenError
-from musvidgen.studio.lyrics import import_lyrics
-from musvidgen.studio.projects import (
+from clipweaver.config import ConfigError, _resolve_path
+from clipweaver.make_ass import AssgenError
+from clipweaver.studio.lyrics import import_lyrics
+from clipweaver.studio.projects import (
     Clip,
     Project,
     ProjectError,
@@ -24,8 +24,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from musvidgen.app_config import AppConfig
-    from musvidgen.studio.projects import ProjectStore
+    from clipweaver.app_config import AppConfig
+    from clipweaver.studio.projects import ProjectStore
 
 # The command line renderer always draws at this size.
 WIDTH, HEIGHT = 1280, 720
@@ -62,7 +62,7 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
     except (OSError, ValueError) as exc:
         raise ProjectError(f"{config} ist nicht lesbar: {exc}") from exc
     if not isinstance(data, dict) or not _CONFIG_KEYS & data.keys():
-        raise ProjectError(f"{config} ist keine musvidgen-Konfiguration.")
+        raise ProjectError(f"{config} ist keine ClipWeaver-Konfiguration.")
 
     warnings: list[str] = []
     title = config.parent.name if config.stem in ("project", "config") else config.stem

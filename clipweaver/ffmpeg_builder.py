@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from musvidgen.config import (
+    from clipweaver.config import (
         OverlayTextConfig,
         OverlayTextEffects,
         ProjectConfig,
