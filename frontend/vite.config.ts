@@ -1,6 +1,9 @@
+import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => ({
+  plugins: [vue(), tailwindcss()],
   build: {
     outDir: '../clipweaver/studio/static',
     emptyOutDir: true,

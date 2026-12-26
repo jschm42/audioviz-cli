@@ -1,76 +1,90 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { inject, onScopeDispose, provide, ref, watch, type InjectionKey } from 'vue';
 import { api } from '../api';
 import type { Project } from '../project';
-import { messageOf } from './fields';
+import { messageOf } from './useAction';
 
 const SAVE_DELAY_MS = 500;
 
-export type Change = (edit: (draft: Project) => void) => void;
+/** A copy without Vue's proxies, which workers and `structuredClone` refuse. */
+export const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
 /** Loads a project and saves every change by itself. */
 export function useProject(id: string) {
-  const [project, setProject] = useState<Project | null>(null);
-  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'failed'>('saved');
-  const [problem, setProblem] = useState('');
-  const current = useRef<Project | null>(null);
-  const unsaved = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const running = useRef<Promise<void>>(Promise.resolve());
+  const project = ref<Project | null>(null);
+  const saveState = ref<'saved' | 'saving' | 'failed'>('saved');
+  const problem = ref('');
+  let unsaved = false;
+  let active = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let running = Promise.resolve();
 
   /** Resolves when the server knows the current state; throws if it refuses it. */
-  const flush = useCallback((): Promise<void> => {
-    clearTimeout(timer.current);
-    running.current = running.current.catch(() => undefined).then(async () => {
-      if (!unsaved.current || !current.current) return;
-      unsaved.current = false;
+  const flush = (): Promise<void> => {
+    clearTimeout(timer);
+    running = running.catch(() => undefined).then(async () => {
+      if (!unsaved || !project.value) return;
+      unsaved = false;
       try {
-        await api.put(`/api/projects/${id}`, current.current);
-        if (!unsaved.current) setSaveState('saved');
-        setProblem('');
+        await api.put(`/api/projects/${id}`, project.value);
+        if (!unsaved) saveState.value = 'saved';
+        problem.value = '';
       } catch (error) {
-        unsaved.current = true;
-        setSaveState('failed');
-        setProblem(messageOf(error));
+        unsaved = true;
+        saveState.value = 'failed';
+        problem.value = messageOf(error);
         throw error;
       }
     });
-    return running.current;
-  }, [id]);
+    return running;
+  };
 
-  const change: Change = useCallback((edit) => {
-    if (!current.current) return;
-    const next = structuredClone(current.current);
-    edit(next);
-    current.current = next;
-    unsaved.current = true;
-    setProject(next);
-    setSaveState('saving');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => flush().catch(() => undefined), SAVE_DELAY_MS);
-  }, [flush]);
+  const load = async () => {
+    try {
+      const loaded = await api.get<Project>(`/api/projects/${id}`);
+      if (!active) return;
+      project.value = loaded;
+      // Synchronous, so that a flush right after a change already includes it.
+      watch(project, () => {
+        unsaved = true;
+        saveState.value = 'saving';
+        clearTimeout(timer);
+        timer = setTimeout(() => flush().catch(() => undefined), SAVE_DELAY_MS);
+      }, { deep: true, flush: 'sync' });
+    } catch (error) {
+      problem.value = messageOf(error);
+    }
+  };
+  load();
 
-  useEffect(() => {
-    let active = true;
-    api.get<Project>(`/api/projects/${id}`).then(
-      (loaded) => {
-        if (!active) return;
-        current.current = loaded;
-        setProject(loaded);
-      },
-      (error) => active && setProblem(messageOf(error)),
-    );
-    const warn = (event: BeforeUnloadEvent) => {
-      if (!unsaved.current) return;
-      flush().catch(() => undefined);
-      event.preventDefault();
-    };
-    addEventListener('beforeunload', warn);
-    return () => {
-      active = false;
-      removeEventListener('beforeunload', warn);
-      flush().catch(() => undefined);
-    };
-  }, [id, flush]);
+  const warn = (event: BeforeUnloadEvent) => {
+    if (!unsaved) return;
+    flush().catch(() => undefined);
+    event.preventDefault();
+  };
+  addEventListener('beforeunload', warn);
+  onScopeDispose(() => {
+    active = false;
+    removeEventListener('beforeunload', warn);
+    flush().catch(() => undefined);
+  });
 
-  return { project, change, flush, saveState, problem };
+  return { project, flush, saveState, problem };
+}
+
+interface OpenProject {
+  id: string;
+  /** Can be changed directly, it is saved by itself. */
+  readonly project: Project;
+  flush: () => Promise<void>;
+}
+
+const KEY: InjectionKey<OpenProject> = Symbol('project');
+
+export const provideProject = (open: OpenProject) => provide(KEY, open);
+
+/** The project of the editor around this component. */
+export function useOpenProject(): OpenProject {
+  const open = inject(KEY);
+  if (!open) throw new Error('Only works inside the editor');
+  return open;
 }

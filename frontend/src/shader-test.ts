@@ -67,11 +67,11 @@ function show(style: Style, step = ''): void {
     return;
   }
   if (record.status !== 'works') {
-    add('p', record.status === 'unusable' ? 'Läuft auch nach den Korrekturen nicht' : 'Keine Antwort', 'bad');
+    add('p', record.status === 'unusable' ? 'Läuft auch nach den Korrekturen nicht' : 'Keine Antwort', 'text-alarm');
     add('p', record.first_error, 'note');
     return;
   }
-  const row = add('div', '', 'stills');
+  const row = add('div', '', 'my-1.5 grid grid-cols-3 gap-1');
   for (const [index, label] of ['Leise Stelle', 'Laute Stelle', 'Beat'].entries()) {
     const image = document.createElement('img');
     image.src = `/api/shader-test/${style.id}/still/${index + 1}`;
@@ -81,7 +81,7 @@ function show(style: Style, step = ''): void {
   const start = record.first_try ? 'Lief auf Anhieb' : `Lief nach Korrektur ${record.repairs}`;
   const changed = record.review === 'changed' ? ', nach Sichtprüfung verbessert' : '';
   add('p', `${start}${changed}, ${record.metrics.ms.toFixed(1)} ms je Bild`);
-  for (const finding of record.findings) add('p', finding, 'bad');
+  for (const finding of record.findings) add('p', finding, 'text-alarm');
   add('p', record.comment, 'note');
 }
 
@@ -92,7 +92,7 @@ function showProgress(spent: number): void {
 
 async function runAll(): Promise<void> {
   startButton.disabled = true;
-  status.classList.remove('error');
+  status.classList.remove('text-alarm');
   const waiting = styles.filter((style) => !style.done);
   let failure = '';
   const next = async () => {
@@ -108,7 +108,7 @@ async function runAll(): Promise<void> {
   await Promise.all(Array.from({ length: PARALLEL }, next));
   if (failure) {
     status.textContent = `Angehalten: ${failure}`;
-    status.classList.add('error');
+    status.classList.add('text-alarm');
     startButton.textContent = 'Fortsetzen';
     startButton.disabled = false;
   }
@@ -118,7 +118,7 @@ async function load(): Promise<void> {
   const test = await api.get<{ styles: Style[]; spent: number; maxCost: number }>('/api/shader-test');
   styles = test.styles;
   byId('styles').append(
-    ...styles.map((style) => Object.assign(document.createElement('article'), { id: style.id })),
+    ...styles.map((style) => Object.assign(document.createElement('article'), { id: style.id, className: 'grid content-start gap-1 wrap-anywhere' })),
   );
   for (const style of styles) show(style);
   info = await api.get<SongInfo>(`/api/song?fps=${FPS}`);
@@ -132,5 +132,5 @@ async function load(): Promise<void> {
 startButton.onclick = runAll;
 load().catch((error: Error) => {
   status.textContent = error.message;
-  status.classList.add('error');
+  status.classList.add('text-alarm');
 });

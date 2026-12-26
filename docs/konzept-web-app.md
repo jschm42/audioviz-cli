@@ -65,7 +65,7 @@ FFmpeg bleibt für Mastering, Audioanalyse und das Zusammenführen von Bild und 
 Lokale App: `clipweaver studio` startet einen Server auf `127.0.0.1` und öffnet den Browser.
 
 ```
-Browser (React, TypeScript, Vite)          Server (Python, FastAPI)
+Browser (Vue, TypeScript, Vite)            Server (Python, FastAPI)
 ┌───────────────────────────────┐          ┌─────────────────────────────┐
 │ Editor: Ebenen, Regler, Zeit  │◄────────►│ Projekte (Ordner auf Platte)│
 │ Renderer (Three.js + 2D-Text) │          │ Audioanalyse                │
