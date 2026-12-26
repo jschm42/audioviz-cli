@@ -62,7 +62,7 @@ export function Editor({ id }: { id: string }) {
     ai: () => <AiPanel {...{ project, change, generator }} hasSong={!!song} />,
     visualizer: () => <VisualizerPanel {...{ project, change }} />,
     title: () => <TitlePanel {...{ id, project, change }} />,
-    lyrics: () => <LyricsPanel {...{ id, project, change, lines, synced, audio }} duration={song?.info.duration ?? 0} />,
+    lyrics: () => <LyricsPanel {...{ id, project, change, flush, lines, synced, audio }} duration={song?.info.duration ?? 0} />,
     mastering: () => (
       <MasteringPanel {...{ id, project, change, flush, listenMastered }} report={mastered} onReport={setMastered}
         onListen={(on) => {

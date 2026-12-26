@@ -25,6 +25,7 @@ from musvidgen.studio.analysis import AnalysisError
 from musvidgen.studio.budget import BudgetError
 from musvidgen.studio.legacy import find_configs, import_config
 from musvidgen.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
+from musvidgen.studio.listen import available_models
 from musvidgen.studio.lyrics import import_lyrics, timed_lines
 from musvidgen.studio.media import song_info
 from musvidgen.studio.models import AiError
@@ -80,6 +81,12 @@ class LyricsBody(BaseModel):
 class LyricsFile(BaseModel):
     name: str
     content: str
+
+
+class AlignBody(BaseModel):
+    text: str = Field(min_length=1, max_length=100_000)
+    model: str = "small"
+    language: str | None = Field(None, pattern=r"^[a-z]{2,3}$")  # None: found out from the song
 
 
 class KeyBody(BaseModel):
@@ -156,6 +163,7 @@ def create_app(studio: Studio, work_dir: Path) -> FastAPI:
     _add_media_routes(app, studio)
     _add_export_routes(app, studio, work_dir)
     _add_lyrics_routes(app)
+    _add_align_routes(app, studio)
     _add_settings_routes(app, studio)
     _add_admin_routes(app, studio)
     _add_library_routes(app, studio)
@@ -291,6 +299,35 @@ def _add_media_routes(app: FastAPI, studio: Studio) -> None:
     def master(project_id: str) -> dict:
         project, audio, cache = song(project_id)
         return studio.media.master(project, audio, cache)
+
+
+def _add_align_routes(app: FastAPI, studio: Studio) -> None:
+    @app.get("/api/lyrics/models")
+    def speech_models() -> dict:
+        return available_models()
+
+    @app.post("/api/projects/{project_id}/align")
+    def start_alignment(project_id: str, body: AlignBody) -> dict:
+        project = studio.store.load(project_id)
+        if project.audio is None:
+            raise ProjectError("Das Projekt hat noch keinen Song.")
+        return studio.listener.start(
+            project_id,
+            studio.store.file(project_id, project.audio),
+            studio.store.folder(project_id) / "cache",
+            studio.app_config.ffmpeg,
+            offset=project.lyrics.offset,
+            **body.model_dump(),
+        )
+
+    @app.get("/api/projects/{project_id}/align")
+    def alignment(project_id: str) -> dict:
+        return studio.listener.status(project_id)
+
+    @app.delete("/api/projects/{project_id}/align")
+    def forget_alignment(project_id: str) -> dict:
+        studio.listener.forget(project_id)
+        return {"state": "none"}
 
 
 def _add_export_routes(app: FastAPI, studio: Studio, work_dir: Path) -> None:

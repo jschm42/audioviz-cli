@@ -1,6 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { api } from '../api';
 import type { LyricLine, Project } from '../project';
+import { AlignLyrics } from './AlignLyrics';
 import { Check, FileButton, Group, Problem, Slider, useAction } from './fields';
 import { TextStyleFields } from './panels';
 import type { Change } from './useProject';
@@ -18,15 +19,17 @@ interface Props {
   id: string;
   project: Project;
   change: Change;
+  flush: () => Promise<void>;
   lines: LyricLine[];
   synced: boolean;
   duration: number;
   audio: RefObject<HTMLAudioElement | null>;
 }
 
-export function LyricsPanel({ id, project, change, lines, synced, duration, audio }: Props) {
+export function LyricsPanel({ id, project, change, flush, lines, synced, duration, audio }: Props) {
   const { lyrics } = project;
   const [tapping, setTapping] = useState(false);
+  const [aligning, setAligning] = useState(false);
   const { busy, problem, run } = useAction();
   const setText = (text: string) => change((p) => { p.lyrics.text = text; });
 
@@ -50,10 +53,10 @@ export function LyricsPanel({ id, project, change, lines, synced, duration, audi
       <Check label="Lyrics einblenden" checked={lyrics.enabled} onChange={(v) => change((p) => { p.lyrics.enabled = v; })} />
       <div className="field">
         <label htmlFor="lyrics">Text</label>
-        <textarea id="lyrics" rows={10} value={lyrics.text} readOnly={tapping} maxLength={100_000} onChange={(event) => setText(event.target.value)}
+        <textarea id="lyrics" rows={10} value={lyrics.text} readOnly={tapping || aligning} maxLength={100_000} onChange={(event) => setText(event.target.value)}
           placeholder={'Eine Zeile je Einblendung, mit oder ohne Zeit:\n[00:12.50] Erste Zeile'} />
       </div>
-      <FileButton label="Datei laden" accept=".lrc,.txt,.srt,.ass,.json" disabled={busy || tapping} onFiles={([file]) => file && importFile(file)} />
+      <FileButton label="Datei laden" accept=".lrc,.txt,.srt,.ass,.json" disabled={busy || tapping || aligning} onFiles={([file]) => file && importFile(file)} />
       <Problem>{problem}</Problem>
       {lines.length > 0 && !tapping && (
         <p className="note">
@@ -79,12 +82,13 @@ export function LyricsPanel({ id, project, change, lines, synced, duration, audi
         </div>
       ) : (
         <div className="actions">
-          <button disabled={!duration || !lines.length} onClick={begin}>Zeiten beim Hören setzen</button>
-          {!synced && lines.length > 0 && (
+          <button disabled={!duration || !lines.length || aligning} onClick={begin}>Zeiten beim Hören setzen</button>
+          {!synced && lines.length > 0 && !aligning && (
             <button onClick={() => setText(lines.map((line) => `${stamp(line.start)} ${line.text}`).join('\n'))}>Geschätzte Zeiten in den Text schreiben</button>
           )}
         </div>
       )}
+      {!tapping && <AlignLyrics {...{ id, flush }} text={lyrics.text} disabled={!duration} onText={setText} onRunning={setAligning} />}
       <Slider label="Alle Zeiten verschieben" unit="s" min={-5} max={5} step={0.05} value={lyrics.offset}
         hint="Negative Werte zeigen den Text früher." onChange={(v) => change((p) => { p.lyrics.offset = v; })} />
       <Slider label="Ein- und Ausblenden" unit="s" min={0} max={3} step={0.05} value={lyrics.fade} onChange={(v) => change((p) => { p.lyrics.fade = v; })} />

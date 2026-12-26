@@ -43,7 +43,7 @@ class Media:
         self._lock = threading.Lock()
 
     def analysis(self, audio: Path, fps: int, cache: Path) -> Analysis:
-        key = _fingerprint(audio, ANALYSIS_VERSION)
+        key = fingerprint(audio, ANALYSIS_VERSION)
         file = cache / f"analysis-{fps}-{key}.npz"
         with self._lock:
             if file.is_file():
@@ -51,7 +51,7 @@ class Media:
                     return Analysis(fps, float(stored["duration"]), stored["frames"])
             result = analyze(decode_mono(audio, self.ffmpeg), fps)
             cache.mkdir(exist_ok=True)
-            _remove_others(cache, f"analysis-{fps}-*", key)
+            remove_others(cache, f"analysis-{fps}-*", key)
             np.savez(file, duration=result.duration, frames=result.frames)
             return result
 
@@ -59,14 +59,14 @@ class Media:
         """Masters the song unless that was already done with the same settings."""
         config = project.mastering_config()
         settings = {k: v for k, v in project.mastering.items() if k not in ("enabled", "validate")}
-        key = _fingerprint(audio, settings)
+        key = fingerprint(audio, settings)
         wav, mp3 = cache / f"mastered-{key}.wav", cache / f"mastered-{key}.mp3"
         report_file = cache / f"mastered-{key}.json"
         with self._lock:
             if report_file.is_file() and wav.is_file():
                 return json.loads(report_file.read_text(encoding="utf-8"))
             cache.mkdir(exist_ok=True)
-            _remove_others(cache, "mastered-*", key)
+            remove_others(cache, "mastered-*", key)
             stats = analyze_loudnorm_stats(config, audio, self.ffmpeg)
             command = build_mastering_command(config, audio, mp3, wav, self.ffmpeg, stats)
             result = _run(command)
@@ -135,13 +135,13 @@ def _measured(result: dict[str, Any]) -> dict[str, Any]:
     return values | {f"{short}_ok": result[f"{short}_ok"] for short in names}
 
 
-def _fingerprint(audio: Path, settings: Any) -> str:
+def fingerprint(audio: Path, settings: Any) -> str:
     stat = audio.stat()
     text = json.dumps([audio.name, stat.st_size, stat.st_mtime_ns, settings], sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def _remove_others(cache: Path, pattern: str, key: str) -> None:
+def remove_others(cache: Path, pattern: str, key: str) -> None:
     for file in cache.glob(pattern):
         if key not in file.name:
             try:

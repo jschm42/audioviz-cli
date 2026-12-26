@@ -253,3 +253,20 @@ def test_wrong_key_is_explained(client, server):
     check = client.get(f"/api/admin/providers/{added}/check").json()
     assert check == {"ready": False, "message": "Mein Server lehnt den Schlüssel ab."}
     assert client.post("/api/ai/effects", json={"wish": "Regen"}).status_code == 409
+
+
+def test_a_stored_key_stays_with_its_server(client, studio, server):
+    added = add_server(client, server)
+    url = f"/api/admin/providers/{added}"
+    client.put(f"{url}/key", json={"key": "geheim"})
+    body = {"name": "Mein Server", "base_url": server.url + "/other", "model": "n"}
+    client.put(url, json=body)
+    assert studio.providers.key(studio.providers.get(added)) == ("geheim", "file")
+    client.put(url, json=body | {"base_url": "http://127.0.0.1:9/v1"})
+    assert studio.providers.key(studio.providers.get(added)) == ("", "")
+
+
+@pytest.mark.parametrize("url", ["https://:key@x.test/v1", "https://k@x.test", "https://x.test/v1?key=1"])
+def test_addresses_cannot_carry_keys(client, url):
+    body = {"name": "x", "base_url": url}
+    assert client.post("/api/admin/providers", json=body).status_code == 422

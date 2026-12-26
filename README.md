@@ -166,6 +166,10 @@ The studio only answers requests from your own computer.
 - **Lyrics** can be typed in, loaded (`.lrc`, `.txt`, `.srt`, `.ass`, aeneas `.json`) or timed by
   pressing a button while the song plays. Lines are stored with their start time only: each
   is shown until the next one starts, for at most 8 seconds.
+- **Automatic lyrics timing**: speech recognition (Whisper) listens to the song and puts a time in
+  front of every line of your text. It runs on your computer; only the chosen model is downloaded
+  once. Expect a minute or two per song with the model `small`. Lines that could not be heard
+  are listed, so that you can check them.
 - **Background**: any number of pictures and videos that play one after the other and start over
   until the song ends, with an adjustable cross-fade. Videos are shown in full length or for a
   chosen time; their sound is not used. The browser has to know the codec, MP4 with H.264 is safe.

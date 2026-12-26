@@ -199,6 +199,7 @@ function SetupForm({ start, modelsUrl, onlyModel, button, onSave, onCancel }: {
       {!onlyModel && (
         <>
           <TextInput label="Adresse" value={setup.base_url} placeholder="https://…/v1" list={`${list}-urls`}
+            hint={start.base_url ? 'Bei einem Wechsel zu einem anderen Server wird der gespeicherte Schlüssel gelöscht.' : undefined}
             onChange={(base_url) => {
               const preset = KNOWN.find(([, address]) => address === base_url);
               set({ base_url, ...(preset && !setup.name ? { name: preset[0].split(' auf ')[0] } : {}) });

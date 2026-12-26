@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from musvidgen.app_config import _default_config_path, load_app_config
 from musvidgen.studio.budget import Budget
 from musvidgen.studio.library import LIBRARY_DIR, EffectLibrary
+from musvidgen.studio.listen import Listener
 from musvidgen.studio.media import Media
 from musvidgen.studio.profiles import MasteringProfiles
 from musvidgen.studio.projects import ProjectError, ProjectStore, is_network_path, write_json
@@ -39,6 +40,7 @@ class Studio:
     def __init__(self, config_path: Path | None = None, projects_root: Path | None = None) -> None:
         self.config_path = config_path or _default_config_path()
         self.providers = Providers(self.config_path)
+        self.listener = Listener()
         self._fixed_root = projects_root
         self.budget = Budget(self._calls_file, DEFAULT_LIMIT)
         self.reload()

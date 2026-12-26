@@ -57,8 +57,11 @@ class ProviderBody(BaseModel):
     def _is_web_address(cls, value: str) -> str:
         if value:
             parts = urlsplit(value)
-            if parts.scheme not in ("http", "https") or not parts.hostname or parts.username:
+            if parts.scheme not in ("http", "https") or not parts.hostname:
                 raise ValueError("Die Adresse muss mit http:// oder https:// beginnen.")
+            # The address is stored in config.json and shown, so it must not carry a key.
+            if "@" in parts.netloc or parts.query or parts.fragment:
+                raise ValueError("Die Adresse darf keine Zugangsdaten und kein ? oder # enthalten.")
         return value.rstrip("/")
 
 
@@ -146,12 +149,15 @@ class Providers:
 
     def update(self, provider_id: str, body: ProviderBody) -> None:
         with self._lock:
-            if self.get(provider_id).id == ANTHROPIC:
+            before = self.get(provider_id)
+            if provider_id == ANTHROPIC:
                 raise ProjectError("Das Modell von Claude ist fest eingestellt.")
             if provider_id == OPENROUTER:
                 self._change(openrouter_model=body.model)
                 return
             changed = Provider(id=provider_id, **_complete(body))
+            if _server(changed) != _server(before):
+                self.forget_key(provider_id)  # it was meant for the other server
             self._save_endpoints([changed if p.id == provider_id else p for p in self.list()])
 
     def remove(self, provider_id: str) -> None:
@@ -308,6 +314,11 @@ class Providers:
         return OpenAiModel(
             client, provider.model, provider.input_price / 1e6, provider.output_price / 1e6
         )
+
+
+def _server(provider: Provider) -> tuple[str, str]:
+    parts = urlsplit(provider.base_url)
+    return parts.scheme, parts.netloc.lower()
 
 
 def _complete(body: ProviderBody) -> dict[str, Any]:

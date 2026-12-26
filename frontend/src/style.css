@@ -132,6 +132,7 @@ thead th { color: var(--quiet); }
 .stills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
 .stills img, .exports video { width: 100%; display: block; }
 .working { color: var(--accent); }
+.guessed { padding-left: 18px; list-style: disc; color: var(--quiet); }
 .tapping { display: grid; gap: 12px; }
 .next-line { font-size: 1.3rem; line-height: 1.35; min-height: 2.7em; color: var(--accent); }
 .progress { display: grid; gap: 8px; justify-items: start; font-variant-numeric: tabular-nums; }

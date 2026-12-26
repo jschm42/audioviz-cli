@@ -235,7 +235,7 @@ Phase 0 kommt zuerst, weil dort die beiden größten Unbekannten liegen: ein sta
 
 | Phase | Vorhanden | Offen |
 |---|---|---|
-| 1 | Projektverwaltung, Editor mit allen Einstellungen, Lyrics mit Zeitstempeln beim Hören, Mastering, Export, Import alter Configs | 5 der 8 geplanten mitgelieferten Effekte |
+| 1 | Projektverwaltung, Editor mit allen Einstellungen, Lyrics mit Zeitstempeln beim Hören oder automatisch per Spracherkennung (Whisper, lokal), Mastering, Export, Import alter Configs | 5 der 8 geplanten mitgelieferten Effekte |
 | 2 | Erfinden mit bis zu vier Richtungen, Ändern vorhandener Effekte, Prüfkette, Bibliothek, Monatslimit | Test mit der echten API, `particles`, Referenzbilder; Lyrics und Cover als Kontext |
 
 ### Ergebnisse Phase 0 (26.12.2026)

@@ -40,10 +40,12 @@ class Analysis:
         return len(self.frames)
 
 
-def decode_mono(audio_path: Path, ffmpeg_binary: str = "ffmpeg") -> np.ndarray:
+def decode_mono(
+    audio_path: Path, ffmpeg_binary: str = "ffmpeg", sample_rate: int = SAMPLE_RATE
+) -> np.ndarray:
     command = [
         ffmpeg_binary, "-v", "error", "-i", str(audio_path), "-map", "0:a:0",
-        "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "-",
+        "-ac", "1", "-ar", str(sample_rate), "-f", "f32le", "-",
     ]
     try:
         result = subprocess.run(command, capture_output=True, check=True)
