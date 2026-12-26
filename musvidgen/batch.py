@@ -43,82 +43,42 @@ def render_project_config(
     render_label = label or str(config.output.path)
     print(f"Rendering {render_label}")
     print(f"Original audio source: {audio_path}")
-    if mastering and mastering.enabled:
-        print(f"Mastering config: {describe_mastering(mastering)}")
-        if is_wav(audio_path):
-            mastered_mp3 = mastered_mp3_path(audio_path)
-            mastered_wav = mastered_wav_path(audio_path)
-            print(
-                "Step 1/2: Mastering WAV audio -> "
-                f"{mastered_wav} (also writing {mastered_mp3})"
-            )
-            loudnorm_stats = analyze_loudnorm_stats(
-                mastering,
-                audio_path,
-                ffmpeg_binary=app_config.ffmpeg,
-            )
-            if loudnorm_stats:
-                print(
-                    "Loudnorm pass 1/2 stats: "
-                    f"I={loudnorm_stats['measured_I']:.2f} LUFS, "
-                    f"TP={loudnorm_stats['measured_TP']:.2f} dBTP, "
-                    f"LRA={loudnorm_stats['measured_LRA']:.2f} LU"
-                )
-            else:
-                print("Loudnorm pass 1/2 stats unavailable; using single-pass normalization.")
-            if print_command:
-                analysis_command = build_loudnorm_analysis_command(
-                    mastering,
-                    audio_path,
-                    ffmpeg_binary=app_config.ffmpeg,
-                )
-                print(f"FFmpeg loudnorm analysis command: {list2cmdline(analysis_command)}")
-            mastering_command = build_mastering_command(
-                mastering,
-                audio_path,
-                mastered_mp3,
-                mastered_wav,
-                app_config.ffmpeg,
-                loudnorm_stats=loudnorm_stats,
-            )
-            if print_command:
-                print(f"FFmpeg mastering command: {list2cmdline(mastering_command)}")
-            run_command(mastering_command)
-            # Optional validation after mastering
-            try:
-                if mastering.validate:
-                    print("Validating mastered audio...")
-                    validation = validate_mastered_audio(
-                        mastering, mastered_wav, ffmpeg_binary=app_config.ffmpeg
-                    )
-                    print(format_validation_table(mastering, validation))
-            except Exception as exc:  # keep mastering/render flow robust
-                print(f"Validation failed: {exc}")
-            audio_path = mastered_wav
-            render_step = 2
-            total_steps = 2
-        else:
-            print("Mastering enabled but audio is not WAV; skipping mastering.")
-            render_step = 1
-            total_steps = 1
-    else:
-        if mastering is None:
-            print("Mastering disabled (no mastering config).")
-        else:
-            print("Mastering disabled by config.")
-        render_step = 1
-        total_steps = 1
+    mastered_wav = _master_for_render(mastering, audio_path, app_config, print_command)
+    if mastered_wav:
+        audio_path = mastered_wav
+    step = "2/2" if mastered_wav else "1/1"
 
     print(f"Audio source for video: {audio_path}")
     timeline = build_timeline(audio_path, app_config.ffprobe)
-    print(
-        f"Step {render_step}/{total_steps}: Rendering video "
-        f"(duration: {timeline.duration:.2f}s)"
-    )
+    print(f"Step {step}: Rendering video (duration: {timeline.duration:.2f}s)")
     command = build_command(config, app_config.ffmpeg, audio_path=audio_path)
     if print_command:
         print(f"FFmpeg render command: {list2cmdline(command.args)}")
     run_command(command.args)
+
+
+def _master_for_render(
+    mastering: MasteringConfig | None,
+    audio_path: Path,
+    app_config: AppConfig,
+    print_command: bool,
+) -> Path | None:
+    """Master the audio if the config asks for it; return None if it is used as it is."""
+    if mastering is None:
+        print("Mastering disabled (no mastering config).")
+        return None
+    if not mastering.enabled:
+        print("Mastering disabled by config.")
+        return None
+    print(f"Mastering config: {describe_mastering(mastering)}")
+    if not is_wav(audio_path):
+        print("Mastering enabled but audio is not WAV; skipping mastering.")
+        return None
+    mastered_mp3 = mastered_mp3_path(audio_path)
+    mastered_wav = mastered_wav_path(audio_path)
+    print(f"Step 1/2: Mastering WAV audio -> {mastered_wav} (also writing {mastered_mp3})")
+    _run_mastering(mastering, audio_path, mastered_mp3, mastered_wav, app_config, print_command)
+    return mastered_wav
 
 
 def render_config(
@@ -162,6 +122,21 @@ def master_audio(
     if show_config:
         print(f"Mastering config: {describe_mastering(mastering)}")
     print(f"Writing {mastered_wav} (also writing {mastered_mp3})")
+    validation = _run_mastering(
+        mastering, audio_path, mastered_mp3, mastered_wav, app_config, print_command
+    )
+    return mastered_mp3, mastered_wav, validation
+
+
+def _run_mastering(
+    mastering: MasteringConfig,
+    audio_path: Path,
+    mastered_mp3: Path,
+    mastered_wav: Path,
+    app_config: AppConfig,
+    print_command: bool,
+) -> dict | None:
+    """Write the mastered files; return the measured values if validation is on."""
     loudnorm_stats = analyze_loudnorm_stats(
         mastering,
         audio_path,
@@ -201,9 +176,9 @@ def master_audio(
                 mastering, mastered_wav, ffmpeg_binary=app_config.ffmpeg
             )
             print(format_validation_table(mastering, validation))
-    except Exception as exc:
+    except Exception as exc:  # keep mastering/render flow robust
         print(f"Validation failed: {exc}")
-    return mastered_mp3, mastered_wav, validation
+    return validation
 
 
 def _resolve_batch_directory(

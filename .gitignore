@@ -209,3 +209,8 @@ __marimo__/
 #app
 config.json
 projects/
+
+# Studio frontend
+node_modules/
+musvidgen/studio/static/
+/shader-test/

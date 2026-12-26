@@ -6,7 +6,12 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from musvidgen.config import OverlayTextConfig, ProjectConfig, SpectrumConfig
+    from musvidgen.config import (
+        OverlayTextConfig,
+        OverlayTextEffects,
+        ProjectConfig,
+        SpectrumConfig,
+    )
 
 
 @dataclass
@@ -153,32 +158,43 @@ def _build_drawtext_filter(input_label: str, overlay: OverlayTextConfig) -> str:
     if overlay.font:
         font_path = _escape_path(overlay.font)
         options.append(f"fontfile='{font_path}'")
-    effects = overlay.effects
-    if effects:
-        if effects.shadow_color:
-            options.append(f"shadowcolor={effects.shadow_color}")
-        if effects.shadow_x is not None:
-            options.append(f"shadowx={effects.shadow_x}")
-        if effects.shadow_y is not None:
-            options.append(f"shadowy={effects.shadow_y}")
-        if effects.border_width is not None:
-            options.append(f"borderw={effects.border_width}")
-            if effects.border_color:
-                options.append(f"bordercolor={effects.border_color}")
-        if effects.border_color and effects.border_width is None:
-            options.append(f"bordercolor={effects.border_color}")
-        if effects.box is True:
-            box_enabled = True
-        elif effects.box is False:
-            box_enabled = False
-        else:
-            box_enabled = (
-                effects.box_color is not None or effects.box_border is not None
-            )
-        if box_enabled:
-            options.append("box=1")
-            if effects.box_color:
-                options.append(f"boxcolor={effects.box_color}")
-            if effects.box_border is not None:
-                options.append(f"boxborderw={effects.box_border}")
+    if overlay.effects:
+        options += _shadow_options(overlay.effects)
+        options += _border_options(overlay.effects)
+        options += _box_options(overlay.effects)
     return f"{input_label}drawtext={':'.join(options)}[text]"
+
+
+def _shadow_options(effects: OverlayTextEffects) -> list[str]:
+    options = []
+    if effects.shadow_color:
+        options.append(f"shadowcolor={effects.shadow_color}")
+    if effects.shadow_x is not None:
+        options.append(f"shadowx={effects.shadow_x}")
+    if effects.shadow_y is not None:
+        options.append(f"shadowy={effects.shadow_y}")
+    return options
+
+
+def _border_options(effects: OverlayTextEffects) -> list[str]:
+    options = []
+    if effects.border_width is not None:
+        options.append(f"borderw={effects.border_width}")
+    if effects.border_color:
+        options.append(f"bordercolor={effects.border_color}")
+    return options
+
+
+def _box_options(effects: OverlayTextEffects) -> list[str]:
+    enabled = effects.box
+    if enabled is None:
+        # A box color or border without an explicit "box" also asks for a box.
+        enabled = effects.box_color is not None or effects.box_border is not None
+    if not enabled:
+        return []
+    options = ["box=1"]
+    if effects.box_color:
+        options.append(f"boxcolor={effects.box_color}")
+    if effects.box_border is not None:
+        options.append(f"boxborderw={effects.box_border}")
+    return options
