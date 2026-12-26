@@ -3,7 +3,7 @@ name = "clipweaver"
 version = "0.1.0"
 description = "Create music videos with FFmpeg on the command line or in a browser studio."
 readme = "README.md"
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 license = "MIT"
 license-files = ["LICENSE"]
 
@@ -24,8 +24,6 @@ studio = [
 ]
 lyrics = [
     "faster-whisper>=1.2",
-    # Needed by faster-whisper; newer releases have no packages for Python 3.10.
-    "onnxruntime<1.24; python_version < '3.11'",
 ]
 
 [dependency-groups]

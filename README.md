@@ -10,7 +10,7 @@ An open-source, local-first music video maker: a browser studio with audio-react
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0ea5e9.svg)](LICENSE)
 [![Tests](https://github.com/jschm42/clipweaver/actions/workflows/test.yml/badge.svg)](https://github.com/jschm42/clipweaver/actions)
-![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776ab?logo=python&logoColor=white)
+![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776ab?logo=python&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-required-007808?logo=ffmpeg&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-studio-149eca?logo=react&logoColor=white)
@@ -24,7 +24,7 @@ An open-source, local-first music video maker: a browser studio with audio-react
 
 ## ⚡ Try it
 
-You need Python 3.10+, [Poetry](https://python-poetry.org/docs/#installation) 2, Node.js 20.19+ or 22.12+, and `ffmpeg` with `ffprobe` on the `PATH`.
+You need Python 3.11+, [Poetry](https://python-poetry.org/docs/#installation) 2, Node.js 20.19+ or 22.12+, and `ffmpeg` with `ffprobe` on the `PATH`.
 
 ```bash
 git clone https://github.com/jschm42/clipweaver.git
