@@ -163,7 +163,7 @@ Put `poetry run` in front of the commands, or activate the environment first (`p
 
 ## 🔌 Supported AI Services
 
-AI is only used for writing effects. Set it up on the **Admin** page of the studio.
+An online service is only used for writing effects. Set it up on the **Admin** page of the studio.
 
 | Service | Models | Notes |
 |---|---|---|
