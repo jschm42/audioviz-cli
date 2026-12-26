@@ -29,6 +29,9 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
 - **Export** writes H.264 MP4 files to `exports/` in the project. Keep the tab in the
   foreground meanwhile.
 
+The version is at the bottom of the projects page and the other overview pages. **About** next to it
+lists the software that ClipWeaver uses, with licenses.
+
 The studio renders with its own WebGL renderer, so an imported config looks similar but not
 identical to the FFmpeg video.
 

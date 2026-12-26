@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from clipweaver.make_ass import AssgenError
+from clipweaver.studio.about import about
 from clipweaver.studio.access import STUDIO_HOST, access_token, check_access
 from clipweaver.studio.ai import EffectWriter, propose_directions
 from clipweaver.studio.analysis import AnalysisError
@@ -178,6 +179,7 @@ def create_app(studio: Studio, work_dir: Path, token: str | None = None) -> Fast
     _add_library_routes(app, studio)
     _add_profile_routes(app, studio)
     _add_ai_routes(app, studio)
+    app.get("/api/about")(about)
     add_static_files(app)
     return app
 
