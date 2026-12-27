@@ -2,24 +2,8 @@
 import { onMounted, ref, shallowRef } from 'vue';
 import { api } from '../api';
 import { NumberField, ProblemText, TextField } from './fields';
+import { SETTINGS_URL, type Settings, type Values } from './settings';
 import { useAction } from './useAction';
-
-interface Values {
-  ffmpeg: string;
-  ffprobe: string;
-  cover_images_dir: string;
-  ttf_fonts_dir: string;
-  project_root_dir: string;
-  studio_ai_limit_usd: number;
-}
-
-interface Settings {
-  values: Values;
-  configPath: string;
-  projectsRoot: string;
-  rootIsFixed: boolean;
-  ffmpegFound: boolean;
-}
 
 const settings = shallowRef<Settings | null>(null);
 const values = ref<Values | null>(null);
@@ -29,9 +13,9 @@ const take = (loaded: Settings) => {
   settings.value = loaded;
   values.value = { ...loaded.values };
 };
-onMounted(() => run(async () => take(await api.get('/api/settings'))));
+onMounted(() => run(async () => take(await api.get(SETTINGS_URL))));
 const save = () => run(async () => {
-  take(await api.put('/api/settings', values.value));
+  take(await api.put(SETTINGS_URL, values.value));
   saved.value = true;
 });
 </script>

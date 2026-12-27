@@ -368,6 +368,23 @@ def test_settings_keep_unknown_values_and_check_folders(client, studio, tmp_path
     assert client.post(url, json=outside).status_code == 400
 
 
+def test_settings_tell_whether_ffmpeg_is_set_up(client, studio, tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    settings = client.get("/api/settings").json()
+    assert not settings["ffmpegFound"]
+
+    program = tmp_path / "my tools" / "ffmpeg.exe"
+    program.parent.mkdir()
+    program.write_bytes(b"")
+    program.chmod(0o755)
+    # Windows copies paths with quotes.
+    new = settings["values"] | {"ffmpeg": f'"{program}"'}
+    saved = client.put("/api/settings", json=new).json()
+    assert saved["ffmpegFound"]
+    assert saved["values"]["ffmpeg"] == str(program)
+    assert studio.media.ffmpeg == str(program)
+
+
 def test_effect_library(client, studio):
     effect = {
         "id": "x",
@@ -430,7 +447,8 @@ def test_network_paths_are_never_opened(client, tmp_path, path):
     config.write_text(json.dumps(data | {"overlay_text": {"text": "x", "font": path + ".ttf"}}))
     warnings = client.post("/api/projects/import", json={"path": str(config)}).json()["warnings"]
     assert sum("Network path" in warning for warning in warnings) == 4
-    assert client.put("/api/settings", json={"ffmpeg": path + ".exe"}).status_code == 400
+    for program in (path + ".exe", f'"{path}.exe"'):
+        assert client.put("/api/settings", json={"ffmpeg": program}).status_code == 400
 
 
 def test_import_reads_lyrics_only_from_lyrics_files(client, tmp_path):

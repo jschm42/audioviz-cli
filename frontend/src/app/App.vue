@@ -4,6 +4,7 @@ import AdminPage from './AdminPage.vue';
 import AppFooter from './AppFooter.vue';
 import BrandLogo from './BrandLogo.vue';
 import EditorPage from './EditorPage.vue';
+import FfmpegSetup from './FfmpegSetup.vue';
 import LibraryPage from './LibraryPage.vue';
 import ProjectsPage from './ProjectsPage.vue';
 import SettingsPage from './SettingsPage.vue';
@@ -22,10 +23,12 @@ onUnmounted(() => removeEventListener('hashchange', update));
 
 const project = computed(() => route.value.match(/^\/project\/([\w-]+)$/)?.[1]);
 const current = computed(() => PAGES.find((entry) => entry.route === route.value) ?? PAGES[0]);
+// Pages load again after the setup, because what they show may have failed or changed.
+const setups = ref(0);
 </script>
 
 <template>
-  <EditorPage v-if="project" :id="project" :key="project" />
+  <EditorPage v-if="project" :id="project" :key="`${project}-${setups}`" />
   <div v-else class="flex min-h-screen flex-col">
     <header class="topbar">
       <BrandLogo />
@@ -34,7 +37,8 @@ const current = computed(() => PAGES.find((entry) => entry.route === route.value
           :aria-current="target === current.route ? 'page' : undefined">{{ label }}</a>
       </nav>
     </header>
-    <component :is="current.page" class="w-full" />
+    <component :is="current.page" :key="setups" class="w-full" />
     <AppFooter />
   </div>
+  <FfmpegSetup @done="setups++" />
 </template>

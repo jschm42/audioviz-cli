@@ -9,6 +9,8 @@ The **data folder** holds settings, API keys and projects. It is `~/.clipweaver`
 `CLIPWEAVER_DATA_DIR` in the `.env` of the checkout (see `.env.example`) or in the environment, which
 wins. Projects in an existing `~/clipweaver-projects` stay there as long as nothing is set.
 
+- **FFmpeg**: if the studio does not find it, a dialog shows how to install it and asks for its path.
+  **Later** closes the dialog until the page is loaded again. The paths are also in the settings.
 - **Projects** are folders with a `studio.json` and copies of all files they need. They are in
   `project_root_dir`, else in `projects` in the data folder; `--projects DIR` chooses another folder.
   Changes are saved automatically. **Duplicate**, on the projects page and in the editor, makes a copy

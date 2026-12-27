@@ -36,7 +36,7 @@ npm --prefix frontend run build
 poetry run clipweaver studio
 ```
 
-The studio opens at `http://127.0.0.1:8765`. Create a project, add a song, pick an effect and export the video. An AI service is optional: 13 effects are built in. The studio is experimental, and it was tested in Chrome.
+The studio opens at `http://127.0.0.1:8765`. If it does not find FFmpeg, a dialog helps you to set it up. Create a project, add a song, pick an effect and export the video. An AI service is optional: 13 effects are built in. The studio is experimental, and it was tested in Chrome.
 
 <table>
   <tr>
