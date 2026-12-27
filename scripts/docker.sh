@@ -34,7 +34,17 @@ if [ "$command" = update ]; then
 else
   docker compose build
 fi
-docker compose up -d --wait --wait-timeout 60
+# Always new, so that it gets a renewed certificate, and gone if HTTPS was switched off.
+docker compose --profile https rm --stop --force proxy
+public_url=$(printf '%s\n' "$config" | sed -n 's/^ *"CLIPWEAVER_PUBLIC_URL": "\(.*\)",*$/\1/p')
+if [ -n "$public_url" ]; then
+  docker compose run --rm certificate
+  docker compose up -d --wait --wait-timeout 60 studio proxy
+else
+  docker compose up -d --wait --wait-timeout 60
+fi
 port=$(printf '%s\n' "$config" | sed -n 's/^ *"CLIPWEAVER_PORT": "\(.*\)",*$/\1/p')
-echo "Studio: http://clipweaver.localhost:$port/?token=$(cat "$data_dir/studio-token")"
+token=$(cat "$data_dir/studio-token")
+echo "Studio: http://clipweaver.localhost:$port/?token=$token"
+if [ -n "$public_url" ]; then echo "From other computers: $public_url/?token=$token"; fi
 echo "Data: $data_dir"

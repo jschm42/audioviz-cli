@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 HOME = "http://clipweaver.localhost:8765"
 OLD = "http://127.0.0.1:8765"
+PUBLIC = "https://192.168.1.5:8443"
 
 
 @pytest.fixture
@@ -78,6 +79,62 @@ def test_other_addresses_lead_to_the_own_host_and_get_no_session(app: FastAPI, t
     assert client.get("/api/settings").status_code == 401
 
 
+@pytest.fixture
+def proxied(studio: Studio, tmp_path: Path, token: str) -> FastAPI:
+    return server.create_app(studio, tmp_path, token, access.public_host(PUBLIC))
+
+
+def test_reverse_proxy_needs_the_token_and_gets_a_secure_session(
+    proxied: FastAPI, token: str
+) -> None:
+    client = TestClient(proxied, base_url=PUBLIC)
+    assert client.get("/").status_code == 401
+    response = client.get("/", params={"token": token}, follow_redirects=False)
+    assert (response.status_code, response.headers["location"]) == (303, "/")
+    cookie = response.headers["set-cookie"]
+    assert cookie.startswith(f"{access.PUBLIC_COOKIE}=")
+    assert "Secure" in cookie
+    assert "HttpOnly" in cookie
+    assert client.get("/api/settings").status_code == 200
+
+    body = {"title": "x"}
+    assert client.post("/api/projects", json=body, headers={"origin": PUBLIC}).status_code == 200
+    for origin in ("http://192.168.1.5:8443", "https://192.168.1.5", "https://evil.example"):
+        headers = {"origin": origin}
+        assert client.post("/api/projects", json=body, headers=headers).status_code == 403
+
+
+def test_only_the_named_public_address_is_accepted(
+    app: FastAPI, proxied: FastAPI, token: str
+) -> None:
+    for host in ("192.168.1.5", "192.168.1.5:9000", "192.168.1.6:8443", "evil.example"):
+        assert TestClient(proxied, base_url=f"https://{host}").get("/").status_code == 403
+    assert TestClient(app, base_url=PUBLIC).get("/").status_code == 403
+    local = TestClient(proxied, base_url=HOME)
+    assert local.get("/", params={"token": token}, follow_redirects=False).status_code == 303
+
+
+@pytest.mark.parametrize(
+    ("url", "host"),
+    [
+        ("https://Studio.lan/", "studio.lan"),
+        ("https://studio.lan:443", "studio.lan"),
+        ("https://[fd00::5]:8443", "[fd00::5]:8443"),
+    ],
+)
+def test_public_host_is_what_browsers_send(url: str, host: str) -> None:
+    assert access.public_host(url) == host
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://a.lan", "a.lan:8443", "https://https://a.lan:8443", "https://a.lan/x", "https://a:b"],
+)
+def test_wrong_public_addresses_are_refused(url: str) -> None:
+    with pytest.raises(ConfigError, match="must look like"):
+        access.public_host(url)
+
+
 def test_sessions_expire_and_cannot_be_forged(token: str, monkeypatch: pytest.MonkeyPatch) -> None:
     session = access.new_session(token)
     assert access.is_session(token, session)
@@ -90,13 +147,19 @@ def test_sessions_expire_and_cannot_be_forged(token: str, monkeypatch: pytest.Mo
 
 
 @pytest.mark.parametrize(
-    ("host", "status", "opens"), [("127.0.0.1", 200, True), ("0.0.0.0", 401, False)]
+    ("host", "public_url", "status", "opens"),
+    [
+        ("127.0.0.1", None, 200, True),
+        ("0.0.0.0", None, 401, False),
+        ("127.0.0.1", PUBLIC, 401, False),
+    ],
 )
 def test_only_a_reachable_studio_needs_a_token_and_opens_no_browser(
     studio: Studio,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     host: str,
+    public_url: str | None,
     status: int,
     opens: bool,
     port: int,
@@ -122,7 +185,7 @@ def test_only_a_reachable_studio_needs_a_token_and_opens_no_browser(
     monkeypatch.setattr(server, "STATIC_DIR", tmp_path)
     monkeypatch.setattr(server.threading, "Timer", Now)
     monkeypatch.setattr(server.uvicorn.Server, "run", run)
-    server.run_studio(studio, host=host, port=port)
+    server.run_studio(studio, host=host, port=port, public_url=public_url)
     assert (answers, addresses) == ([status], [f"http://127.0.0.1:{port}/"] if opens else [])
 
 

@@ -53,8 +53,8 @@ identical to the FFmpeg video.
   `.env` or the code. It is also what the scripts do without a command.
 - `update` runs `git pull`, fetches newer base images, then does the same.
 
-`docker compose logs -f` shows the output and `docker compose down` removes the container. Your data
-stays, because the data folder is mounted from your computer. Good to know:
+`docker compose logs -f` shows the output and `docker compose --profile https down` removes the
+containers. Your data stays, because the data folder is mounted from your computer. Good to know:
 
 - The scripts print an address with an **access token**. Open it once, then your browser stays signed
   in for 30 days; after that, open it again. The token is in `studio-token` in the data folder. To get
@@ -72,6 +72,35 @@ stays, because the data folder is mounted from your computer. Good to know:
 - Claude needs a stored key, the sign-in on your computer is not available.
 - A server on your computer, such as Ollama, has the address `http://host.docker.internal:11434/v1`.
   It has to accept connections from the container.
+
+### From another computer
+
+Without further settings, only the computer that runs Docker can open the studio. For access from
+your network, write the address of that computer into `.env` and run `create` again:
+
+```ini
+CLIPWEAVER_HTTPS_HOST=192.168.1.5
+CLIPWEAVER_HTTPS_PORT=8443
+```
+
+This starts nginx as a second container that offers the studio over HTTPS. The script then also prints
+the address for other computers, with the access token. It has to be exactly this address: the studio
+refuses other names. Remove the setting and run `create` again to switch it off.
+
+- **Certificate**: the browser warns once, because the certificate is made on your computer and no
+  authority has signed it. Continue to the page, or import `https/<address>.crt` from the data folder
+  as trusted on the other computer. To use your own certificate, replace the `.crt` and `.key` files
+  there and run `create` again; it is never overwritten.
+- **Only for your own network**: whoever has the token can change settings and start programs in the
+  container. Do not forward the port to the internet.
+- **Other programs on the same address**: browsers send the session of the studio to every HTTPS port
+  of a host. If you do not trust another web server there, give the studio a name of its own.
+- Docker opens the port past firewalls such as `ufw`.
+
+A **reverse proxy of your own** works too, in front of a studio without Docker: start it with
+`--public-url https://studio.example.com` or set `CLIPWEAVER_PUBLIC_URL`. The proxy has to pass on the
+`Host` header unchanged, must not limit the size of uploads, and should not log addresses, because the
+first one contains the token.
 
 ## Effects by AI
 

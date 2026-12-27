@@ -1,4 +1,5 @@
-# Reads CLIPWEAVER_PORT and CLIPWEAVER_DATA_DIR from .env, see .env.example.
+# Reads the settings from .env, see .env.example. The scripts start the services of the profile
+# "https" if CLIPWEAVER_HTTPS_HOST is set.
 name: clipweaver
 services:
   studio:
@@ -10,6 +11,7 @@ services:
     user: "${CLIPWEAVER_USER:-1000:1000}"
     environment:
       CLIPWEAVER_PORT: "${CLIPWEAVER_PORT:-8765}"
+      CLIPWEAVER_PUBLIC_URL: "${CLIPWEAVER_HTTPS_HOST:+https://${CLIPWEAVER_HTTPS_HOST}:${CLIPWEAVER_HTTPS_PORT:-8443}}"
     ports:
       # Only reachable from this computer, because the connection is not encrypted.
       - "127.0.0.1:${CLIPWEAVER_PORT:-8765}:${CLIPWEAVER_PORT:-8765}"
@@ -27,3 +29,37 @@ services:
       start_interval: 1s
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  certificate:
+    profiles: [https]
+    image: clipweaver
+    pull_policy: never
+    user: "${CLIPWEAVER_USER:-1000:1000}"
+    network_mode: none
+    command: ["sh", "/certificate.sh"]
+    environment:
+      CLIPWEAVER_HTTPS_HOST: "${CLIPWEAVER_HTTPS_HOST:-}"
+    volumes:
+      - ./docker/certificate.sh:/certificate.sh:ro
+      - type: bind
+        source: "${CLIPWEAVER_DATA_DIR:-~/.clipweaver}"
+        target: /data
+
+  proxy:
+    profiles: [https]
+    image: nginx:alpine
+    container_name: clipweaver-proxy
+    restart: unless-stopped
+    depends_on: [studio]
+    environment:
+      CLIPWEAVER_PORT: "${CLIPWEAVER_PORT:-8765}"
+      CLIPWEAVER_HTTPS_HOST: "${CLIPWEAVER_HTTPS_HOST:-}"
+    ports:
+      # Reachable from other computers. The studio still asks for the access token.
+      - "${CLIPWEAVER_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./docker/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - type: bind
+        source: "${CLIPWEAVER_DATA_DIR:-~/.clipweaver}/https"
+        target: /data/https
+        read_only: true

@@ -7,8 +7,11 @@ import hmac
 import secrets
 import time
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 from fastapi.responses import JSONResponse, RedirectResponse, Response
+
+from clipweaver.config import ConfigError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -20,9 +23,25 @@ if TYPE_CHECKING:
 STUDIO_HOST = "clipweaver.localhost"
 TOKEN_FILE = "studio-token"
 SESSION_COOKIE = "clipweaver_session"
+# Browsers accept this prefix only over HTTPS and only from the host itself.
+PUBLIC_COOKIE = "__Host-clipweaver_session"
 # Held the token itself on 127.0.0.1 in earlier versions.
 OLD_COOKIE = "clipweaver_token"
 SESSION_SECONDS = 30 * 24 * 3600
+
+
+def public_host(url: str) -> str:
+    """The Host header that browsers send for the address of the reverse proxy."""
+    parts = urlsplit(url.strip().lower())
+    try:
+        port = parts.port
+    except ValueError:
+        port = 0
+    is_plain = parts.scheme == "https" and parts.path in ("", "/")
+    if not is_plain or not parts.hostname or parts.username or parts.query or port == 0:
+        raise ConfigError(f"The public address must look like https://name:8443, not {url}")
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    return host if port in (None, 443) else f"{host}:{port}"
 
 
 def access_token(folder: Path) -> str:
@@ -60,10 +79,14 @@ def is_session(token: str, value: str) -> bool:
     return int(content.partition(".")[0]) > time.time()
 
 
-def check_access(request: Request, token: str) -> Response | None:
-    """The answer to a request without access, or None if it may pass."""
+def check_access(request: Request, token: str, is_public: bool = False) -> Response | None:
+    """The answer to a request without access, or None if it may pass.
+
+    `is_public` is for requests to the address of the reverse proxy, which come over HTTPS.
+    """
+    cookie = PUBLIC_COOKIE if is_public else SESSION_COOKIE
     is_page = request.method == "GET" and not request.url.path.startswith("/api/")
-    if is_page and request.url.hostname != STUDIO_HOST:
+    if is_page and not is_public and request.url.hostname != STUDIO_HOST:
         moved = RedirectResponse(str(request.url.replace(hostname=STUDIO_HOST)), status_code=303)
         moved.delete_cookie(OLD_COOKIE)
         return moved
@@ -71,14 +94,15 @@ def check_access(request: Request, token: str) -> Response | None:
         # Moves the token out of the address, so that it is not in the history or a bookmark.
         signed_in = RedirectResponse("/", status_code=303)
         signed_in.set_cookie(
-            SESSION_COOKIE,
+            cookie,
             new_session(token),
             max_age=SESSION_SECONDS,
             httponly=True,
+            secure=is_public,
             samesite="strict",
         )
         return signed_in
-    if is_session(token, request.cookies.get(SESSION_COOKIE, "")):
+    if is_session(token, request.cookies.get(cookie, "")):
         return None
     message = "No access. Open the address with ?token= that the studio prints at the start."
     return JSONResponse({"detail": message}, status_code=401)
