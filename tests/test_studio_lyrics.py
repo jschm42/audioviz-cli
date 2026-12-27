@@ -44,6 +44,24 @@ def test_lines_get_the_time_of_their_first_word():
     assert result.guessed == []
 
 
+def test_tags_are_not_taken_for_sung_words():
+    heard = sung((5, "we will rise again"), (12, "chorus of angels"), (20, "carry the water"))
+    text = (
+        "[Intro] [Guitar Solo]\n[Chorus]:\n[Chorus] We will rise again [x2]\n"
+        "[00:09.00] [Verse 2]\nChorus of [softly] angels\n(Carry the water)"
+    )
+    result = align(text, heard, 60)
+    assert result.text.split("\n") == [
+        "[Intro] [Guitar Solo]",
+        "[Chorus]:",
+        "[00:05.00] We will rise again",
+        "[Verse 2]",
+        "[00:12.00] Chorus of angels",
+        "[00:20.00] (Carry the water)",
+    ]
+    assert (result.lines, result.guessed) == (3, [])
+
+
 def test_repeated_lines_keep_their_order_when_one_was_not_heard():
     chorus = "we will rise again"
     heard = sung((10, chorus), (20, "carry the burning water"), (30, chorus), (40, chorus))

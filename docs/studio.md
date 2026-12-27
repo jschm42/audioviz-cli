@@ -23,7 +23,8 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
 - **Automatic lyrics timing**: speech recognition (Whisper) listens to the song and puts a time in
   front of every line of your text. It runs on your computer; only the chosen model is downloaded
   once. Expect a minute or two per song with the model `small`. Lines that could not be heard
-  are listed, so that you can check them.
+  are listed, so that you can check them. Tags in square brackets such as `[Chorus]` are ignored: on
+  a line of their own they stay without a time, inside a line of lyrics they are removed.
 - **Background**: any number of pictures and videos that play one after the other and start over
   until the song ends, with an adjustable cross-fade. Videos are shown in full length or for a
   chosen time; their sound is not used. The browser has to know the codec, MP4 with H.264 is safe.
