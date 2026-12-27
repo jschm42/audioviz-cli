@@ -7,7 +7,11 @@ const STALL_TIMEOUT_MS = 30_000;
 
 export interface ExportOptions {
   projectId: string;
-  frameCount: number;
+  /** Which frames of the song to draw. */
+  first: number;
+  count: number;
+  /** Number of the Short, or null for the whole song. */
+  short: number | null;
   fps: number;
   bitrate: number;
 }
@@ -20,16 +24,20 @@ export interface ExportResult {
   seconds: number;
 }
 
-/** Renders every frame, uploads the video in pieces and lets the server add the audio. */
+/** Renders the wanted frames, uploads the video in pieces and lets the server add the audio. */
 export async function exportVideo(
   renderer: StudioRenderer,
   background: Background,
   canvas: OffscreenCanvas,
-  { projectId, frameCount, fps, bitrate }: ExportOptions,
+  { projectId, first, count, short, fps, bitrate }: ExportOptions,
   onProgress: (frame: number) => void,
 ): Promise<ExportResult> {
   const started = performance.now();
-  const { id } = await request<{ id: string }>(`/api/projects/${projectId}/exports`, { method: 'POST' });
+  const { id } = await request<{ id: string }>(`/api/projects/${projectId}/exports`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ short: short && { number: short, start: first / fps, seconds: count / fps } }),
+  });
   try {
     const upload = new WritableStream<StreamTargetChunk>({
       async write({ data, position }) {
@@ -50,17 +58,17 @@ export async function exportVideo(
     });
     output.addVideoTrack(source, { frameRate: fps });
     await output.start();
-    for (let frame = 0; frame < frameCount; frame++) {
-      await withTimeout(background.show(frame / fps), `A background video cannot be read any further (frame ${frame})`);
-      renderer.renderFrame(frame);
+    for (let frame = 0; frame < count; frame++) {
+      await withTimeout(background.show((first + frame) / fps), `A background video cannot be read any further (frame ${first + frame})`);
+      renderer.renderFrame(first + frame);
       // Waits while the encoder or the upload is busy.
       await withTimeout(source.add(frame / fps, 1 / fps), `The video encoder does not respond (frame ${frame})`);
       if (frame % 15 === 0) onProgress(frame);
     }
     await output.finalize();
-    onProgress(frameCount);
+    onProgress(count);
     const result = await request<{ name: string; path: string; bytes: number }>(`/api/exports/${id}/finish`, { method: 'POST' });
-    return { ...result, frames: frameCount, seconds: (performance.now() - started) / 1000 };
+    return { ...result, frames: count, seconds: (performance.now() - started) / 1000 };
   } catch (error) {
     await fetch(`/api/exports/${id}`, { method: 'DELETE' }).catch(() => undefined);
     throw error;

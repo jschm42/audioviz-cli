@@ -1,7 +1,7 @@
 import { AnalysisTrack, type SongInfo } from './analysis';
 import { fileUrl } from './api';
 import { Background } from './background';
-import { exportVideo, type ExportResult } from './export';
+import { exportVideo, type ExportOptions, type ExportResult } from './export';
 import type { Scene } from './project';
 import { StudioRenderer } from './renderer';
 import { fontName } from './text';
@@ -12,7 +12,7 @@ export type ToWorker =
   | { type: 'scene'; scene: Scene }
   | { type: 'frame'; frame: number }
   | { type: 'snapshot' }
-  | { type: 'export'; projectId: string; bitrate: number }
+  | { type: 'export'; options: Omit<ExportOptions, 'fps'> }
   | { type: 'cancel' };
 
 export type FromWorker =
@@ -125,8 +125,7 @@ async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>):
       break;
     }
     case 'export': {
-      const { projectId, bitrate } = message;
-      const options = { projectId, bitrate, frameCount: track.frameCount, fps: track.info.fps };
+      const options = { ...message.options, fps: track.info.fps };
       const result = await exportVideo(renderer, background, canvas, options, (frame) => {
         if (cancelled) throw new Error('cancelled');
         if (!renderer) throw new Error('The graphics card stopped the export.');

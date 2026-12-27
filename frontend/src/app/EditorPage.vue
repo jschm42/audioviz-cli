@@ -49,8 +49,10 @@ const { lines, synced } = useLyricLines(project, song);
 const generator = useGenerator(id, project, song);
 const generating = generator.running;
 const exporting = ref(false);
+const portrait = ref(false);
 const audio = useTemplateRef<HTMLAudioElement>('audio');
 const pause = () => audio.value?.pause();
+const position = () => audio.value?.currentTime ?? 0;
 const seek = (seconds: number) => { if (audio.value) audio.value.currentTime = seconds; };
 
 const mastered = shallowRef<MasteringReport | null>(null);
@@ -138,11 +140,11 @@ const leave = (event: Event) => {
           <TextPanel v-else-if="key === 'text'" @seek="seek" />
           <LyricsPanel v-else-if="key === 'lyrics'" :lines="lines" :synced="synced" :audio="audio" :duration="song?.info.duration ?? 0" @seek="seek" />
           <MasteringPanel v-else-if="key === 'mastering'" v-model:report="mastered" :listen-mastered="listenMastered" @listen="listen" />
-          <ExportPanel v-else v-model:exporting="exporting" :song="song" @play="pause" />
+          <ExportPanel v-else v-model:exporting="exporting" v-model:portrait="portrait" :song="song" :position="position" @play="pause" @seek="seek" />
         </fieldset>
       </template>
     </section>
-    <StageView class="order-1 wide:order-none" :lines="lines" :song="song" :audio="audio" :paused="exporting" />
+    <StageView class="order-1 wide:order-none" :lines="lines" :song="song" :audio="audio" :paused="exporting" :portrait="portrait && tab === 'export'" />
     <TimelineBar class="order-2 wide:order-none wide:col-span-3" :audio="audio" :song="song" :lines="lines" :offset="project.lyrics.offset" :disabled="exporting" @seek="seek" />
     <AppFooter class="order-5 wide:order-none wide:col-span-3" />
     <audio ref="audio" preload="auto" :src="audioUrl" @loadedmetadata="resume" />

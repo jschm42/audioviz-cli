@@ -26,6 +26,8 @@ from clipweaver.studio.mastering import check_mastering, default_mastering
 # Not project.json: older command line projects already use that name.
 PROJECT_FILE = "studio.json"
 TRASH_DIR = ".trash"
+# YouTube treats longer portrait videos as normal ones.
+MAX_SHORT_SECONDS = 180
 FILE_TYPES = {
     "audio": {".wav", ".mp3", ".flac", ".m4a", ".ogg", ".aac"},
     "background": {".png", ".jpg", ".jpeg", ".webp", ".mp4", ".m4v", ".mov", ".webm", ".mkv"},
@@ -200,10 +202,19 @@ class Canvas(_Model):
     fps: Literal[24, 25, 30, 50, 60] = 30
 
 
+class Short(_Model):
+    """A part of the song that becomes a portrait video of its own, in seconds."""
+
+    start: float = Field(0, ge=0, le=36_000)
+    seconds: float = Field(30, ge=1, le=MAX_SHORT_SECONDS)
+
+
 class Export(_Model):
     filename: str = Field("", max_length=120)
     video_mbit: float = Field(10, ge=0.5, le=100)
     audio_kbps: int = Field(256, ge=64, le=512)
+    srt: bool = False  # saves the lyrics as subtitles next to every video
+    shorts: list[Short] = Field(default_factory=list, max_length=20)
 
 
 class Project(_Model):

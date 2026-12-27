@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { api } from '../api';
 import { silentSong, type LyricLine } from '../project';
+import { SHORT_SIZE } from '../shorts';
 import type { FromWorker } from '../worker';
 import { ProblemText } from './fields';
 import { SceneWorker, type Song } from './sceneWorker';
@@ -10,16 +11,19 @@ import { plain, useOpenProject } from './useProject';
 const PREVIEW_LONG_EDGE = 960;
 const THUMBNAIL_DELAY_MS = 3000;
 
-const { lines, song, audio, paused } = defineProps<{
+const { lines, song, audio, paused, portrait } = defineProps<{
   lines: LyricLine[];
   song: Song | null;
   audio: HTMLAudioElement | null;
   paused: boolean;
+  /** Shows the picture as a Short instead of in the format of the project. */
+  portrait: boolean;
 }>();
 const { id, project } = useOpenProject();
 
 const holder = useTemplateRef<HTMLDivElement>('holder');
 const problem = ref('');
+const size = computed(() => (portrait ? SHORT_SIZE : project.canvas));
 const shown = computed(() => song ?? silentSong(project.canvas.fps));
 let worker: SceneWorker | null = null;
 let lastFrame = -1;
@@ -43,7 +47,7 @@ const tick = () => {
 
 onMounted(() => {
   // A canvas can be handed to a worker only once, so every format gets a new one.
-  watch([() => project.canvas.width, () => project.canvas.height, shown], ([width, height, current], _, onCleanup) => {
+  watch([() => size.value.width, () => size.value.height, shown], ([width, height, current], _, onCleanup) => {
     const scale = PREVIEW_LONG_EDGE / Math.max(width, height);
     const canvas = document.createElement('canvas');
     canvas.className = 'max-h-full max-w-full min-h-0 min-w-0';
@@ -61,8 +65,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => cancelAnimationFrame(request));
 
-watch([project, () => song], (_, __, onCleanup) => {
-  if (!song) return;
+watch([project, () => song, () => portrait], (_, __, onCleanup) => {
+  if (!song || portrait) return;
   const timer = setTimeout(() => worker?.snapshot(), THUMBNAIL_DELAY_MS);
   onCleanup(() => clearTimeout(timer));
 }, { deep: true, immediate: true });

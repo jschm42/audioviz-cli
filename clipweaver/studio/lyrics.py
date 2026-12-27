@@ -17,6 +17,8 @@ from clipweaver.make_ass import (
 _SRT_TIME = r"(\d+):(\d{2}):(\d{2})[,.](\d{1,3})"
 _SRT_RANGE = re.compile(rf"{_SRT_TIME}\s*-->\s*{_SRT_TIME}")
 _MAX_LINE_SECONDS = 8.0
+# The rest of a line that a cut leaves over is too short to read.
+_MIN_SUBTITLE_SECONDS = 0.1
 
 
 class Line(TypedDict):
@@ -62,6 +64,24 @@ def _to_lrc(entries: list[tuple[float, str]]) -> str:
 def lrc_tag(seconds: float) -> str:
     hundredths = round(max(0.0, seconds) * 100)
     return f"[{hundredths // 6000:02d}:{hundredths // 100 % 60:02d}.{hundredths % 100:02d}]"
+
+
+def to_srt(lines: list[Line], offset: float, start: float, end: float) -> str:
+    """Subtitles for the part of the song from `start` to `end`, with times relative to it."""
+    blocks = []
+    for line in lines:
+        first = max(line["start"] + offset, start) - start
+        last = min(line["end"] + offset, end) - start
+        if last - first < _MIN_SUBTITLE_SECONDS:
+            continue
+        times = f"{_srt_time(first)} --> {_srt_time(last)}"
+        blocks.append(f"{len(blocks) + 1}\n{times}\n{line['text']}\n")
+    return "\n".join(blocks)
+
+
+def _srt_time(seconds: float) -> str:
+    whole, milliseconds = divmod(round(seconds * 1000), 1000)
+    return f"{whole // 3600:02d}:{whole // 60 % 60:02d}:{whole % 60:02d},{milliseconds:03d}"
 
 
 def _seconds(hours: str, minutes: str, seconds: str, fraction: str) -> float:

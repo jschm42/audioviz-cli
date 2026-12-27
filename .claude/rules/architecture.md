@@ -15,6 +15,7 @@
 - `loopback.py` opens the sockets of such a studio on all local addresses.
 - `settings.py` holds `Studio`, everything the routes share.
 - `projects.py` defines the project file with Pydantic (`extra="forbid"`) and stores projects as folders.
+- `exports.py` finishes videos and Shorts: file names, sound and SRT files.
 - `project_profiles.py` stores projects without their song, from which new ones start. `profiles.py` is only for mastering.
 - `ai.py`, `models.py`, `providers.py` and `budget.py` write effects with an AI service and limit the costs.
 - `listen.py` and `align.py` find lyric times with Whisper.
@@ -23,6 +24,7 @@
 
 - `app/` is the interface in Vue.
 - `renderer.ts`, `background.ts` and `text.ts` draw a frame with Three.js. `worker.ts` runs them in a worker, for the preview and for the export.
+- `shorts.ts` turns a Short into frames of the song.
 - `layers.ts` decides which texts and images are visible at a time, `overlay.ts` draws them (`text.ts`, `images.ts`), `fonts.ts` lists the included fonts.
 - `probe.ts` and `develop.ts` compile, measure and correct effects written by a model.
 - `shader-test.ts` is a separate page without Vue for `python -m clipweaver.studio.shader_test`.

@@ -37,10 +37,10 @@ class ProjectProfile(BaseModel):
 
 
 def _without_song(project: Project) -> Project:
-    """Lyrics, their offset and the file name belong to the song as well."""
+    """Lyrics, their offset, the file name and the Shorts belong to the song as well."""
     empty = Lyrics()
     lyrics = project.lyrics.model_copy(update={"text": empty.text, "offset": empty.offset})
-    export = project.export.model_copy(update={"filename": ""})
+    export = project.export.model_copy(update={"filename": "", "shorts": []})
     return project.model_copy(update={"audio": None, "lyrics": lyrics, "export": export})
 
 

@@ -26,6 +26,7 @@ from clipweaver.studio.access import STUDIO_HOST, access_token, check_access, pu
 from clipweaver.studio.ai import EffectWriter, propose_directions
 from clipweaver.studio.analysis import AnalysisError
 from clipweaver.studio.budget import BudgetError
+from clipweaver.studio.exports import ExportBody, Exports
 from clipweaver.studio.legacy import find_configs, import_config
 from clipweaver.studio.library import LibraryEntry  # noqa: TC001 - FastAPI reads it
 from clipweaver.studio.listen import available_models
@@ -43,8 +44,6 @@ from clipweaver.studio.projects import (
     Effect,
     Project,
     ProjectError,
-    slugify,
-    unused_path,
 )
 from clipweaver.studio.providers import AccessError, ProviderBody  # noqa: TC001 - FastAPI reads it
 from clipweaver.studio.settings import SettingsBody, Studio  # noqa: TC001 - FastAPI reads it
@@ -360,48 +359,30 @@ def _add_align_routes(app: FastAPI, studio: Studio) -> None:
 
 
 def _add_export_routes(app: FastAPI, studio: Studio, work_dir: Path) -> None:
-    exports: dict[str, tuple[Path, str]] = {}  # export id -> video without sound, project id
+    exports = Exports(studio, work_dir)
 
-    def running(export_id: str) -> tuple[Path, str]:
-        if export_id not in exports:
+    def unfinished(export_id: str) -> Path:
+        video = exports.video(export_id)
+        if video is None:
             raise HTTPException(404, "Unknown export")
-        return exports[export_id]
+        return video
 
     @app.get("/api/projects/{project_id}/exports")
     def list_exports(project_id: str) -> list[dict]:
-        files = list((studio.store.folder(project_id) / "exports").glob("[!.]*.mp4"))
-        files.sort(key=lambda file: file.stat().st_mtime, reverse=True)
-        return [
-            {
-                "name": f.name,
-                "path": str(f),
-                "bytes": f.stat().st_size,
-                "created": f.stat().st_mtime,
-            }
-            for f in files
-        ]
+        return exports.list(project_id)
 
     @app.delete("/api/projects/{project_id}/exports/{name}")
     def delete_export(project_id: str, name: str) -> dict:
-        try:
-            studio.store.file(project_id, f"exports/{name}").unlink()
-        except OSError as exc:
-            raise ProjectError(f"{name} is in use.") from exc
+        exports.delete(project_id, name)
         return {"deleted": True}
 
     @app.post("/api/projects/{project_id}/exports")
-    def start_export(project_id: str) -> dict:
-        if studio.store.load(project_id).audio is None:
-            raise ProjectError("The project has no song yet.")
-        export_id = uuid.uuid4().hex
-        path = work_dir / f"{export_id}.mp4"
-        path.touch()
-        exports[export_id] = (path, project_id)
-        return {"id": export_id}
+    def start_export(project_id: str, body: ExportBody | None = None) -> dict:
+        return {"id": exports.start(project_id, body.short if body else None)}
 
     @app.put("/api/exports/{export_id}/chunk")
     async def put_chunk(export_id: str, position: int, request: Request) -> dict:
-        path, _ = running(export_id)
+        path = unfinished(export_id)
         # Chunks arrive in order; only already written bytes may be patched.
         if not 0 <= position <= path.stat().st_size:
             raise HTTPException(400, "Chunk position leaves a gap")
@@ -413,27 +394,14 @@ def _add_export_routes(app: FastAPI, studio: Studio, work_dir: Path) -> None:
 
     @app.post("/api/exports/{export_id}/finish")
     def finish_export(export_id: str) -> dict:
-        video, project_id = running(export_id)
-        try:
-            project = studio.store.load(project_id)
-            folder = studio.store.folder(project_id)
-            audio = studio.store.file(project_id, project.audio)
-            if project.mastering_config().enabled:
-                audio = folder / studio.media.master(project, audio, folder / "cache")["wav"]
-            name = slugify(project.export.filename or project.title, "video")
-            (folder / "exports").mkdir(exist_ok=True)
-            output = unused_path(folder / "exports" / f"{name}.mp4")
-            studio.media.mux(video, audio, output, project.export.audio_kbps)
-        finally:
-            video.unlink(missing_ok=True)
-            exports.pop(export_id, None)
+        unfinished(export_id)
+        output = exports.finish(export_id)
         return {"name": output.name, "path": str(output), "bytes": output.stat().st_size}
 
     @app.delete("/api/exports/{export_id}")
     def cancel_export(export_id: str) -> dict:
-        path, _ = running(export_id)
-        path.unlink(missing_ok=True)
-        exports.pop(export_id, None)
+        unfinished(export_id)
+        exports.cancel(export_id)
         return {"cancelled": True}
 
 

@@ -33,6 +33,11 @@ if TYPE_CHECKING:
 
 # Increase when analyze() changes, so that old results are not reused.
 ANALYSIS_VERSION = 1
+# A cut in the middle of a song would click and end abruptly.
+FADE_IN_SECONDS = 0.05
+FADE_OUT_SECONDS = 0.5
+# What YouTube recommends for videos, whatever the song or the mastering uses.
+EXPORT_SAMPLE_RATE = 48000
 
 
 class Media:
@@ -80,11 +85,20 @@ class Media:
             write_json(report_file, report)
             return report
 
-    def mux(self, video: Path, audio: Path, output: Path, audio_kbps: int) -> None:
+    def mux(
+        self,
+        video: Path,
+        audio: Path,
+        output: Path,
+        audio_kbps: int,
+        part: tuple[float, float] | None = None,
+    ) -> None:
+        """Adds the sound, or only the `part` of it that begins at a second and lasts some."""
         # Mux next to the target so that a failed run leaves no broken video behind.
         partial = output.with_name(f".{video.stem}.partial.mp4")
         try:
-            result = _run(build_mux_command(self.ffmpeg, video, audio, partial, audio_kbps))
+            command = build_mux_command(self.ffmpeg, video, audio, partial, audio_kbps, part)
+            result = _run(command)
             if result.returncode != 0:
                 raise ProjectError(f"FFmpeg: {result.stderr.strip()}")
             partial.replace(output)
@@ -102,7 +116,12 @@ def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def build_mux_command(
-    ffmpeg: str, video: Path, audio: Path, output: Path, audio_kbps: int
+    ffmpeg: str,
+    video: Path,
+    audio: Path,
+    output: Path,
+    audio_kbps: int,
+    part: tuple[float, float] | None = None,
 ) -> list[str]:
     return [
         ffmpeg,
@@ -119,14 +138,26 @@ def build_mux_command(
         "1:a:0",
         "-c:v",
         "copy",
+        *(["-af", _part_filter(*part)] if part else []),
         "-c:a",
         "aac",
         "-b:a",
         f"{audio_kbps}k",
+        "-ar",
+        str(EXPORT_SAMPLE_RATE),
         "-movflags",
         "+faststart",
         str(output),
     ]
+
+
+def _part_filter(start: float, seconds: float) -> str:
+    """Cuts after decoding, because jumping inside an MP3 file is not exact."""
+    fade_out = max(0.0, seconds - FADE_OUT_SECONDS)
+    return (
+        f"atrim=start={start:.6f}:duration={seconds:.6f},asetpts=PTS-STARTPTS,"
+        f"afade=t=in:d={FADE_IN_SECONDS},afade=t=out:st={fade_out:.6f}:d={FADE_OUT_SECONDS}"
+    )
 
 
 def song_info(analysis: Analysis) -> dict[str, Any]:

@@ -22,7 +22,8 @@ def styled(client, project_id):  # noqa: F811
     project["lyrics"] |= {"text": "[00:01.00] Hallo", "offset": 2, "fade": 1.5}
     project["lyrics"]["style"]["font"] = "builtin/cinzel"
     project["canvas"] = {"width": 1080, "height": 1920, "fps": 60}
-    project["export"] |= {"filename": "my-song", "video_mbit": 20}
+    project["export"] |= {"filename": "my-song", "video_mbit": 20, "srt": True}
+    project["export"]["shorts"] = [{"start": 5, "seconds": 20}]
     project["mastering"]["loudnorm"]["I"] = -10
     assert client.put(url, json=project).status_code == 200
     return client.get(url).json()
@@ -39,7 +40,7 @@ def test_new_project_takes_everything_but_the_song(client, studio, project_id, s
 
     expected = styled | {"title": "Neu", "audio": None}
     expected["lyrics"] |= {"text": "", "offset": 0}
-    expected["export"] |= {"filename": ""}
+    expected["export"] |= {"filename": "", "shorts": []}
     assert client.get(f"/api/projects/{new_id}").json() == expected
     assets = studio.store.folder(new_id) / "assets"
     names = ("b.png", "logo.png", "own.ttf")
