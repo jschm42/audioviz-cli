@@ -8,10 +8,9 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from clipweaver.studio.mastering import check_mastering, default_mastering
 from clipweaver.studio.projects import (
     ProjectError,
-    check_mastering,
-    default_mastering,
     move_to_trash,
     slugify,
     unused_path,

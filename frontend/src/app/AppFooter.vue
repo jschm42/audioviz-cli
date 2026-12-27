@@ -20,7 +20,7 @@ onMounted(async () => { about.value = await api.get<About>('/api/about').catch((
 </script>
 
 <template>
-  <footer class="note mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-line px-5 py-3">
+  <footer class="note mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-line px-5 py-2">
     <span>{{ COPYRIGHT }}</span>
     <span v-if="about.version">ClipWeaver {{ about.version }}</span>
     <button class="border-0 bg-transparent p-0 text-accent underline" aria-haspopup="dialog" @click="open = true">About</button>

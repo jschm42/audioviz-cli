@@ -111,7 +111,8 @@ Die Datei heißt `studio.json`, weil ältere Projektordner schon eine `project.j
   "effect": { "id": "neonregen", "name": "Neonregen", "blend": "screen", "params": {}, "shader": "…" },
   "effect_opacity": 1,
   "visualizer": { "enabled": false, "style": "bars" },
-  "text": { "enabled": true, "content": "{title}", "style": {} },
+  "images": { "enabled": true, "mode": "together", "repeat": true, "fade": 0, "items": [{ "src": "assets/logo.png", "size": 30, "x": 0.5, "y": 0.5 }] },
+  "text": { "enabled": true, "mode": "together", "repeat": true, "fade": 0, "items": [{ "content": "{title}", "seconds": 8, "style": {} }] },
   "lyrics": { "enabled": true, "text": "[00:12.50] Erste Zeile", "offset": 0, "fade": 0.25, "style": {} },
   "canvas": { "width": 1920, "height": 1080, "fps": 30 },
   "export": { "filename": "", "video_mbit": 10, "audio_kbps": 256 },
@@ -119,7 +120,7 @@ Die Datei heißt `studio.json`, weil ältere Projektordner schon eine `project.j
 }
 ```
 
-Das Beispiel ist gekürzt; alle Felder stehen in `clipweaver/studio/projects.py`. Das Format ist bewusst flach: ein Hintergrund (Bilder und Videos als Schleife), ein Effekt, ein Text. Szenen und beliebige Ebenen kommen erst mit Phase 3 und einer neuen Versionsnummer. Der Effekt ist vollständig eingebettet, damit ein Projekt nicht von der Bibliothek abhängt.
+Das Beispiel ist gekürzt; alle Felder stehen in `clipweaver/studio/projects.py`. Das Format ist bewusst flach: ein Hintergrund (Bilder und Videos als Schleife), ein Effekt, mehrere Bilder und Texte davor (jeweils gleichzeitig oder nacheinander). Szenen und beliebige Ebenen kommen erst mit Phase 3 und einer neuen Versionsnummer. Der Effekt ist vollständig eingebettet, damit ein Projekt nicht von der Bibliothek abhängt.
 
 - **`mod` koppelt einen Regler an die Musik.** Die Kopplung steht in den Daten statt im Shader und ist im Editor verstellbar.
 - **Positionen sind relativ (0–1)**, damit ein Projekt in 16:9, 9:16 und 1:1 funktioniert.
