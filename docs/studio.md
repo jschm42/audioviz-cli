@@ -15,6 +15,11 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
   `project_root_dir`, else in `projects` in the data folder; `--projects DIR` chooses another folder.
   Changes are saved automatically. **Duplicate**, on the projects page and in the editor, makes a copy
   with its own files. Deleted projects and effects are moved to `.trash` in that folder.
+- **Project profiles**: **Save as profile** in the editor keeps the settings of a project with its
+  background, images and fonts, but without the song, the text and offset of the lyrics and the file
+  name of the export. Choose the profile next to the title when you create a project. The new project
+  gets its own copies, so later changes to the profile do not affect it. Saving under an existing name
+  replaces that profile. Profiles are stored in `.profiles` next to the projects.
 - **Import**: the projects page turns a JSON config of the command line into a project and lists
   what could not be taken over. The config itself is not changed.
 - **Lyrics** can be typed in, loaded (`.lrc`, `.txt`, `.srt`, `.ass`, aeneas `.json`) or timed by

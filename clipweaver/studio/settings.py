@@ -15,6 +15,7 @@ from clipweaver.studio.library import LIBRARY_DIR, EffectLibrary
 from clipweaver.studio.listen import Listener
 from clipweaver.studio.media import Media
 from clipweaver.studio.profiles import MasteringProfiles
+from clipweaver.studio.project_profiles import ProjectProfiles
 from clipweaver.studio.projects import ProjectError, ProjectStore, is_network_path, write_json
 from clipweaver.studio.providers import Providers
 
@@ -54,6 +55,7 @@ class Studio:
         self.store = ProjectStore(root.resolve())
         self.library = EffectLibrary(self.store.root)
         self.profiles = MasteringProfiles(self.store.root)
+        self.project_profiles = ProjectProfiles(self.store)
         self.media = Media(self.app_config.ffmpeg)
         self.budget.max_cost = float(self._read().get(LIMIT_KEY, DEFAULT_LIMIT))
 

@@ -4,6 +4,8 @@ import { api, fileUrl } from '../api';
 import { ProblemText } from './fields';
 import ImportConfig from './ImportConfig.vue';
 import { openProject } from './navigation';
+import ProfileList from './ProfileList.vue';
+import { PROFILES_URL, type ProjectProfile } from './projectProfiles';
 import { useAction } from './useAction';
 
 interface Entry {
@@ -15,14 +17,20 @@ interface Entry {
 }
 
 const projects = shallowRef<Entry[] | null>(null);
+const profiles = shallowRef<ProjectProfile[]>([]);
 const title = ref('');
+const profile = ref('');
 const { busy, problem, run } = useAction();
 const load = async () => { projects.value = await api.get('/api/projects'); };
-onMounted(() => run(load));
+const loadProfiles = async () => {
+  profiles.value = await api.get(PROFILES_URL);
+  if (!profiles.value.some(({ id }) => id === profile.value)) profile.value = '';
+};
+onMounted(() => run(() => Promise.all([load(), loadProfiles()])));
 
 const date = (seconds: number) => new Date(seconds * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
 const create = () => run(async () => {
-  openProject((await api.post<{ id: string }>('/api/projects', { title: title.value.trim() })).id);
+  openProject((await api.post<{ id: string }>('/api/projects', { title: title.value.trim(), profile: profile.value || null })).id);
 });
 const duplicate = (entry: Entry) => run(async () => {
   await api.post(`/api/projects/${entry.id}/duplicate`);
@@ -41,8 +49,12 @@ const remove = (entry: Entry) => {
   <main class="page">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1>Projects</h1>
-      <form class="inline-form flex-[0_1_440px]" @submit.prevent="create">
+      <form class="inline-form flex-[0_1_600px]" @submit.prevent="create">
         <input v-model="title" type="text" maxlength="200" placeholder="Song title" aria-label="Song title" />
+        <select v-if="profiles.length" v-model="profile" class="tablet:w-auto tablet:max-w-[200px]" aria-label="Project profile">
+          <option value="">Without profile</option>
+          <option v-for="entry in profiles" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
+        </select>
         <button class="btn-primary" :disabled="busy || !title.trim()">Create project</button>
       </form>
     </div>
@@ -63,6 +75,7 @@ const remove = (entry: Entry) => {
         </div>
       </li>
     </ul>
+    <ProfileList :profiles="profiles" @change="run(loadProfiles)" />
     <ImportConfig />
   </main>
 </template>

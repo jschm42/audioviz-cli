@@ -13,6 +13,7 @@ import MasteringPanel from './MasteringPanel.vue';
 import type { MasteringReport } from './mastering';
 import MediaPanel from './MediaPanel.vue';
 import { openProject } from './navigation';
+import SaveProfile from './SaveProfile.vue';
 import StageView from './StageView.vue';
 import TextPanel from './TextPanel.vue';
 import TimelineBar from './TimelineBar.vue';
@@ -86,6 +87,7 @@ const duplicate = () => runCopy(async () => {
   await flush();
   openProject((await api.post<{ id: string }>(`/api/projects/${id}/duplicate`)).id);
 });
+const savingProfile = ref(false);
 const leave = (event: Event) => {
   if (generating.value && !confirm('Effects are still being created. Leave anyway?')) event.preventDefault();
   if (exporting.value && !confirm('The export is still running and will be cancelled. Leave anyway?')) event.preventDefault();
@@ -112,6 +114,8 @@ const leave = (event: Event) => {
         type="text" :value="project.title" maxlength="200" aria-label="Project title" :disabled="exporting" @input="rename" />
       <span class="ml-auto text-[0.87rem]" :class="saveState === 'failed' ? 'text-alarm' : 'text-quiet'" role="status">{{ SAVE_TEXT[saveState] }}</span>
       <button :disabled="copying || exporting || generating" title="Creates a copy of this project and opens it" @click="duplicate">Duplicate</button>
+      <button title="Keeps these settings for new projects" aria-haspopup="dialog" @click="savingProfile = true">Save as profile</button>
+      <SaveProfile v-if="savingProfile" :project-id="id" :flush="flush" @close="savingProfile = false" />
     </header>
     <nav class="order-3 flex overflow-x-auto wide:order-none wide:flex-col wide:overflow-auto wide:py-3" aria-label="Sections">
       <button v-for="[key, label] in TABS" :key="key" :aria-current="tab === key ? 'true' : undefined"
