@@ -24,7 +24,8 @@ from clipweaver.studio.analysis import (
     analyze,
     decode_mono,
 )
-from clipweaver.studio.projects import ProjectError, write_json
+from clipweaver.studio.metadata import mp4_tags, xmp_box
+from clipweaver.studio.projects import ProjectError, Rights, write_json
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -92,15 +93,20 @@ class Media:
         output: Path,
         audio_kbps: int,
         part: tuple[float, float] | None = None,
+        rights: Rights | None = None,
     ) -> None:
         """Adds the sound, or only the `part` of it that begins at a second and lasts some."""
+        rights = rights or Rights()
         # Mux next to the target so that a failed run leaves no broken video behind.
         partial = output.with_name(f".{video.stem}.partial.mp4")
         try:
-            command = build_mux_command(self.ffmpeg, video, audio, partial, audio_kbps, part)
+            tags = mp4_tags(rights)
+            command = build_mux_command(self.ffmpeg, video, audio, partial, audio_kbps, part, tags)
             result = _run(command)
             if result.returncode != 0:
                 raise ProjectError(f"FFmpeg: {result.stderr.strip()}")
+            with partial.open("ab") as file:
+                file.write(xmp_box(rights))
             partial.replace(output)
         finally:
             partial.unlink(missing_ok=True)
@@ -122,6 +128,7 @@ def build_mux_command(
     output: Path,
     audio_kbps: int,
     part: tuple[float, float] | None = None,
+    tags: dict[str, str] | None = None,
 ) -> list[str]:
     return [
         ffmpeg,
@@ -145,6 +152,7 @@ def build_mux_command(
         f"{audio_kbps}k",
         "-ar",
         str(EXPORT_SAMPLE_RATE),
+        *(arg for name, text in (tags or {}).items() for arg in ("-metadata", f"{name}={text}")),
         "-movflags",
         "+faststart",
         str(output),

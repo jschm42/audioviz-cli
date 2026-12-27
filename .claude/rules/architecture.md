@@ -16,6 +16,7 @@
 - `settings.py` holds `Studio`, everything the routes share.
 - `projects.py` defines the project file with Pydantic (`extra="forbid"`) and stores projects as folders.
 - `exports.py` finishes videos and Shorts: file names, sound and SRT files.
+- `metadata.py` writes copyright, license and the AI note into a finished video.
 - `project_profiles.py` stores projects without their song, from which new ones start. `profiles.py` is only for mastering.
 - `ai.py`, `models.py`, `providers.py` and `budget.py` write effects with an AI service and limit the costs.
 - `listen.py` and `align.py` find lyric times with Whisper.

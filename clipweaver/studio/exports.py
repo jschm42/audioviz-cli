@@ -101,7 +101,8 @@ class Exports:
             (folder / "exports").mkdir(exist_ok=True)
             output = unused_path(folder / "exports" / f"{name}.mp4")
             part = (short.start, short.seconds) if short else None
-            self._studio.media.mux(running.video, audio, output, project.export.audio_kbps, part)
+            kbps = project.export.audio_kbps
+            self._studio.media.mux(running.video, audio, output, kbps, part, project.rights)
             if subtitles:
                 output.with_suffix(".srt").write_text(subtitles, encoding="utf-8", newline="\n")
             return output

@@ -24,6 +24,7 @@ def styled(client, project_id):  # noqa: F811
     project["canvas"] = {"width": 1080, "height": 1920, "fps": 60}
     project["export"] |= {"filename": "my-song", "video_mbit": 20, "srt": True}
     project["export"]["shorts"] = [{"start": 5, "seconds": 20}]
+    project["rights"] = {"copyright": "© Me", "license": "CC BY 4.0", "ai": "created"}
     project["mastering"]["loudnorm"]["I"] = -10
     assert client.put(url, json=project).status_code == 200
     return client.get(url).json()

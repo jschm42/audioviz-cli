@@ -217,6 +217,14 @@ class Export(_Model):
     shorts: list[Short] = Field(default_factory=list, max_length=20)
 
 
+class Rights(_Model):
+    """Saved inside every exported video, see metadata.py."""
+
+    copyright: str = Field("", max_length=300)
+    license: str = Field("", max_length=300)
+    ai: Literal["none", "edited", "created"] = "none"
+
+
 class Project(_Model):
     version: Literal[2] = 2
     title: str = Field(min_length=1, max_length=200)
@@ -230,6 +238,7 @@ class Project(_Model):
     lyrics: Lyrics = Field(default_factory=Lyrics)
     canvas: Canvas = Field(default_factory=Canvas)
     export: Export = Field(default_factory=Export)
+    rights: Rights = Field(default_factory=Rights)
     # Same format as "mastering" in the command line configs.
     mastering: dict[str, Any] = Field(default_factory=default_mastering)
 

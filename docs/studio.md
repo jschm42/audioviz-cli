@@ -52,6 +52,14 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
   `<file name>-short-1.mp4` and so on. The picture is drawn anew for this format, not cropped.
   Positions are relative, so check with **Preview in portrait** whether texts and images still fit.
   The sound of a Short is faded in and out briefly.
+- **Copyright and AI**: a copyright line, a license and a note whether AI created the video or helped
+  with it. All three are saved inside every exported video and Short: as MP4 tags (copyright and
+  comment) and as XMP. There, the AI note is the machine-readable *Digital Source Type* of the
+  [IPTC](https://cv.iptc.org/newscodes/digitalsourcetype/). Videos that were exported before, the
+  mastered WAV and MP3 files and the SRT files do not get them. The note helps with the transparency
+  rules of the EU AI Act (Article 50), but does not guarantee that you meet them. It is not visible in
+  the picture, is not signed (no C2PA) and can get lost when a platform processes the video. So also
+  use the platform's own setting for AI content.
 - **SRT files**: with **Save lyrics as SRT file**, every exported video gets an `.srt` file of the same
   name, for example to upload as subtitles on YouTube. The times in the file of a Short match the
   Short. This also works if the lyrics are not shown in the picture. Lyrics without times get the same

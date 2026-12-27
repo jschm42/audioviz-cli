@@ -13,6 +13,7 @@ import MasteringPanel from './MasteringPanel.vue';
 import type { MasteringReport } from './mastering';
 import MediaPanel from './MediaPanel.vue';
 import { openProject } from './navigation';
+import RightsPanel from './RightsPanel.vue';
 import SaveProfile from './SaveProfile.vue';
 import StageView from './StageView.vue';
 import TextPanel from './TextPanel.vue';
@@ -32,6 +33,7 @@ const TABS = [
   ['text', 'Text'],
   ['lyrics', 'Lyrics'],
   ['mastering', 'Mastering'],
+  ['rights', 'Copyright and AI'],
   ['export', 'Export'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -140,6 +142,7 @@ const leave = (event: Event) => {
           <TextPanel v-else-if="key === 'text'" @seek="seek" />
           <LyricsPanel v-else-if="key === 'lyrics'" :lines="lines" :synced="synced" :audio="audio" :duration="song?.info.duration ?? 0" @seek="seek" />
           <MasteringPanel v-else-if="key === 'mastering'" v-model:report="mastered" :listen-mastered="listenMastered" @listen="listen" />
+          <RightsPanel v-else-if="key === 'rights'" />
           <ExportPanel v-else v-model:exporting="exporting" v-model:portrait="portrait" :song="song" :position="position" @play="pause" @seek="seek" />
         </fieldset>
       </template>
