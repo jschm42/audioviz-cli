@@ -136,7 +136,7 @@ const remove = (file: VideoFile) => {
     <ShortsFields v-model:preview="portrait" :position="position" :disabled="busy || exporting || !song" @export="start" @seek="emit('seek', $event)" />
     <ul class="grid gap-5">
       <li v-for="file in files" :key="file.name" class="grid gap-2 border-t border-line pt-3.5">
-        <strong>{{ file.name }}</strong>
+        <strong class="wrap-anywhere">{{ file.name }}</strong>
         <small :title="file.path">{{ megabytes(file.bytes) }}, {{ file.path }}</small>
         <video v-if="playing === file.name" class="w-full" :src="exportUrl(file.name)" controls autoplay />
         <div class="actions">
