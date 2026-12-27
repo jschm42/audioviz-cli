@@ -23,6 +23,39 @@ export interface TextStyle {
   box_padding: number;
 }
 
+/** Things that are visible at the same time or one after the other. */
+export interface Layer<T extends { seconds: number }> {
+  enabled: boolean;
+  mode: 'together' | 'sequence';
+  /** Starts a sequence over until the song ends. */
+  repeat: boolean;
+  /** Seconds to fade in and out; 0 is off. */
+  fade: number;
+  items: T[];
+}
+
+export interface TextItem {
+  content: string;
+  /** Seconds on screen in a sequence, fades included. */
+  seconds: number;
+  style: TextStyle;
+}
+
+export interface ImageItem {
+  src: string;
+  /** Seconds on screen in a sequence, fades included. */
+  seconds: number;
+  /** The longer side of the image in percent of the shorter video side. */
+  size: number;
+  x: number;
+  y: number;
+  opacity: number;
+  /** Degrees, clockwise. */
+  rotation: number;
+  /** Radius in percent of the shorter image side. */
+  corners: number;
+}
+
 export interface Clip {
   src: string;
   /** Seconds on screen; null shows a video in full length. */
@@ -87,7 +120,8 @@ export interface Project {
   effect: Effect | null;
   effect_opacity: number;
   visualizer: Visualizer;
-  text: { enabled: boolean; content: string; style: TextStyle };
+  images: Layer<ImageItem>;
+  text: Layer<TextItem>;
   lyrics: { enabled: boolean; text: string; offset: number; fade: number; style: TextStyle };
   canvas: { width: number; height: number; fps: number };
   export: { filename: string; video_mbit: number; audio_kbps: number };
@@ -106,19 +140,21 @@ export interface Scene {
   effect: Effect | null;
   effectOpacity: number;
   visualizer: Visualizer;
-  text: { content: string; style: TextStyle } | null;
+  images: Layer<ImageItem> | null;
+  text: Layer<TextItem> | null;
   lyrics: { lines: LyricLine[]; offset: number; fade: number; style: TextStyle } | null;
 }
 
 export function toScene(project: Project, lines: LyricLine[]): Scene {
-  const { text, lyrics } = project;
-  const content = text.content.replaceAll('{title}', project.title).trim();
+  const { images, text, lyrics } = project;
+  const items = text.items.map((item) => ({ ...item, content: item.content.replaceAll('{title}', project.title).trim() }));
   return {
     background: project.background,
     effect: project.effect,
     effectOpacity: project.effect_opacity,
     visualizer: project.visualizer,
-    text: text.enabled && content ? { content, style: text.style } : null,
+    images: images.enabled ? images : null,
+    text: text.enabled ? { ...text, items } : null,
     lyrics: lyrics.enabled && lines.length ? { lines, offset: lyrics.offset, fade: lyrics.fade, style: lyrics.style } : null,
   };
 }
@@ -133,6 +169,7 @@ export function effectScene(effect: Effect | null): Scene {
       enabled: false, style: 'bars', color: '#ffffff', color_end: '#ffffff',
       opacity: 0, x: 0, y: 0, width: 1, height: 1, thickness: 1, gain: 1,
     },
+    images: null,
     text: null,
     lyrics: null,
   };

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef } from 'vue';
-import { bundledPackages, type Package } from './licenses';
+import { bundledFonts, bundledPackages, type Package } from './licenses';
 import PackageList from './PackageList.vue';
 
 defineProps<{ version: string; copyright: string; packages: Package[] }>();
@@ -38,6 +38,7 @@ onMounted(() => dialog.value?.showModal());
           <p class="text-quiet">ClipWeaver builds on the work of these projects, and of those they use in turn. Thank you!</p>
         </div>
         <PackageList title="In the browser" :packages="bundledPackages" />
+        <PackageList title="Fonts" :packages="bundledFonts" />
         <PackageList v-if="packages.length" title="On the server" :packages="packages" />
         <PackageList title="Programs and models" :packages="PROGRAMS" />
       </section>

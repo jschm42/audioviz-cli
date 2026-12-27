@@ -1,6 +1,7 @@
 import json
 import shutil
 import wave
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -108,7 +109,7 @@ def test_project_survives_saving_and_wrong_values_are_refused(client, project_id
     assert project_id == "Mein-Soeng"
     url = f"/api/projects/{project_id}"
     project = client.get(url).json()
-    project["text"]["style"]["size"] = 9
+    project["text"]["items"][0]["style"] |= {"size": 9, "font": "builtin/cinzel"}
     project["mastering"]["loudnorm"]["I"] = -10
     assert client.put(url, json=project).status_code == 200
     assert client.get(url).json() == project
@@ -127,6 +128,53 @@ def test_same_title_gets_its_own_folder_and_delete_keeps_the_files(client, studi
     client.delete(f"/api/projects/{project_id}")
     assert [p["id"] for p in client.get("/api/projects").json()] == [second]
     assert [f.read_bytes() for f in studio.store.root.glob(".trash/*/assets/s.wav")] == [b"music"]
+
+
+def test_single_text_of_an_older_project_becomes_the_first_of_the_list(client, project_id, studio):
+    file = studio.store.folder(project_id) / "studio.json"
+    project = json.loads(file.read_text(encoding="utf-8"))
+    style = project["text"]["items"][0]["style"] | {"font": "assets/own.ttf"}
+    project["text"] = {"enabled": False, "content": "Hello", "style": style}
+    file.write_text(json.dumps(project), encoding="utf-8")
+
+    text = client.get(f"/api/projects/{project_id}").json()["text"]
+    assert not text["enabled"]
+    assert (text["mode"], text["fade"]) == ("together", 0)
+    assert [(item["content"], item["style"]) for item in text["items"]] == [("Hello", style)]
+
+
+def test_images_are_saved_and_missing_in_older_projects(client, project_id, studio):
+    url = f"/api/projects/{project_id}"
+    assert client.put(f"{url}/upload/image", params={"name": "a.mp4"}, content=b"x").is_error
+    upload = client.put(f"{url}/upload/image", params={"name": "Logo.png"}, content=b"x").json()
+    project = client.get(url).json()
+    project["images"]["items"] = [{"src": upload["path"], "size": 20}]
+    assert client.put(url, json=project).status_code == 200
+    [item] = client.get(url).json()["images"]["items"]
+    assert (item["src"], item["size"], item["opacity"]) == ("assets/Logo.png", 20, 1)
+    project["images"]["items"] = [{"src": "../secret.png"}]
+    assert client.put(url, json=project).status_code == 422
+
+    del project["images"]
+    (studio.store.folder(project_id) / "studio.json").write_text(json.dumps(project))
+    assert client.get(url).json()["images"]["items"] == []
+
+
+@pytest.mark.parametrize("font", ["builtin/../x", "builtin/", "../x.ttf", "//host/x.ttf"])
+def test_fonts_come_from_the_project_or_the_app(client, project_id, font):
+    url = f"/api/projects/{project_id}"
+    project = client.get(url).json()
+    project["text"]["items"][0]["style"]["font"] = font
+    assert client.put(url, json=project).status_code == 422
+
+
+def test_saving_works_while_the_project_is_read(project_id, studio):
+    project = studio.store.load(project_id)
+    with ThreadPoolExecutor(4) as pool:
+        reads = [pool.submit(studio.store.load, project_id) for _ in range(300)]
+        for _ in range(60):
+            studio.store.save(project_id, project)
+        assert all(read.result() == project for read in reads)
 
 
 def test_duplicate_has_its_own_media(client, project_id, studio):
@@ -272,8 +320,9 @@ def test_import_of_a_command_line_config(client, studio, tmp_path):
     assert len(result["warnings"]) == 1 and "fehlt.ttf" in result["warnings"][0]
     assert (project["title"], project["canvas"]["fps"]) == ("Altes Lied", 25)
     assert studio.store.file(result["id"], project["audio"]).read_bytes() == b"wav"
-    style = project["text"]["style"]
-    assert (project["text"]["content"], style["size"], style["color"]) == ("{title}", 10, "#8a2a2a")
+    text = project["text"]["items"][0]
+    style = text["style"]
+    assert (text["content"], style["size"], style["color"]) == ("{title}", 10, "#8a2a2a")
     assert style["x"] == 0.5 and style["y"] < 0.12
     assert style["box"] and style["box_opacity"] == 0.4
     look = project["visualizer"]
@@ -309,6 +358,7 @@ def test_settings_keep_unknown_values_and_check_folders(client, studio, tmp_path
     assert json.loads(studio.config_path.read_text())["other"] == 1
     assert studio.budget.max_cost == 3
     assert client.get("/api/shared/background").json() == ["B.jpg"]
+    assert client.get("/api/shared/image").json() == ["B.jpg"]
 
     project_id = client.post("/api/projects", json={"title": "x"}).json()["id"]
     url = f"/api/projects/{project_id}/shared"

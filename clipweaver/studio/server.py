@@ -269,7 +269,12 @@ def _add_media_routes(app: FastAPI, studio: Studio) -> None:
 
     def shared_folder(kind: str) -> Path | None:
         config = studio.app_config
-        return {"background": config.cover_images_dir, "font": config.ttf_fonts_dir}.get(kind)
+        folders = {
+            "background": config.cover_images_dir,
+            "image": config.cover_images_dir,
+            "font": config.ttf_fonts_dir,
+        }
+        return folders.get(kind)
 
     @app.get("/api/shared/{kind}")
     def list_shared(kind: str) -> list[str]:

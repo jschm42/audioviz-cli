@@ -1,8 +1,18 @@
 import type { AudioSource } from '../analysis';
+import aurora from './aurora.frag?raw';
+import fireflies from './fireflies.frag?raw';
 import inkFlow from './ink-flow.frag?raw';
+import kaleidoscope from './kaleidoscope.frag?raw';
+import lavaLamp from './lava-lamp.frag?raw';
+import lightRibbons from './light-ribbons.frag?raw';
+import liquidGold from './liquid-gold.frag?raw';
+import neonGrid from './neon-grid.frag?raw';
 import neonRain from './neon-rain.frag?raw';
+import ringTunnel from './ring-tunnel.frag?raw';
 import spectrumRing from './spectrum-ring.frag?raw';
+import starFlight from './star-flight.frag?raw';
 import syncTest from './sync-test.frag?raw';
+import tapeGlitch from './tape-glitch.frag?raw';
 
 export interface EffectParam {
   label: string;
@@ -66,6 +76,146 @@ export const EFFECTS: Effect[] = [
       spin: { label: 'Rotation', min: -1, max: 1, value: 0.15 },
     },
     shader: spectrumRing,
+  },
+  {
+    id: 'aurora',
+    name: 'Northern lights',
+    type: 'fullscreen',
+    blend: 'screen',
+    historySeconds: 0,
+    palette: ['#020617', '#34d399', '#22d3ee', '#a855f7', '#e0f2fe'],
+    params: {
+      height: { label: 'Height', min: 0.05, max: 0.6, value: 0.2, mod: { source: 'level', amount: 0.2 } },
+      glow: { label: 'Glow', min: 0, max: 1.5, value: 0.45, mod: { source: 'bass', amount: 0.6 } },
+      speed: { label: 'Speed', min: 0, max: 3, value: 1 },
+    },
+    shader: aurora,
+  },
+  {
+    id: 'star-flight',
+    name: 'Star flight',
+    type: 'fullscreen',
+    blend: 'screen',
+    historySeconds: 0,
+    palette: ['#000000', '#60a5fa', '#c4b5fd', '#be185d', '#ffffff'],
+    params: {
+      speed: { label: 'Speed', min: 0, max: 4, value: 1.2 },
+      streak: { label: 'Streaks', min: 0, max: 1, value: 0.1, mod: { source: 'beat', amount: 0.7 } },
+      nebula: { label: 'Nebula', min: 0, max: 1.5, value: 0.35, mod: { source: 'bass', amount: 0.7 } },
+    },
+    shader: starFlight,
+  },
+  {
+    id: 'ring-tunnel',
+    name: 'Ring tunnel',
+    type: 'fullscreen',
+    blend: 'normal',
+    historySeconds: 0,
+    palette: ['#05030f', '#f43f5e', '#38bdf8', '#a3e635', '#fef3c7'],
+    params: {
+      speed: { label: 'Speed', min: 0, max: 4, value: 1.1 },
+      twist: { label: 'Twist', min: -3, max: 3, value: 0.8 },
+      glow: { label: 'Glow', min: 0, max: 1.2, value: 0.1, mod: { source: 'beat', amount: 0.6 } },
+    },
+    shader: ringTunnel,
+  },
+  {
+    id: 'neon-grid',
+    name: 'Neon grid',
+    type: 'fullscreen',
+    blend: 'normal',
+    historySeconds: 0,
+    palette: ['#0a0320', '#ff2d95', '#22d3ee', '#7c3aed', '#ffd319'],
+    params: {
+      speed: { label: 'Speed', min: 0, max: 4, value: 1 },
+      sun: { label: 'Sun', min: 0, max: 1, value: 0.2, mod: { source: 'bass', amount: 0.7 } },
+      mountains: { label: 'Mountains', min: 0, max: 1.5, value: 1 },
+    },
+    shader: neonGrid,
+  },
+  {
+    id: 'kaleidoscope',
+    name: 'Kaleidoscope',
+    type: 'fullscreen',
+    blend: 'normal',
+    historySeconds: 0,
+    palette: ['#1a0b1e', '#f97316', '#14b8a6', '#b45309', '#fff7ed'],
+    params: {
+      mirrors: { label: 'Mirrors', min: 3, max: 16, value: 8 },
+      zoom: { label: 'Zoom', min: 0, max: 1, value: 0.25, mod: { source: 'bass', amount: 0.4 } },
+      picture: { label: 'Background picture', min: 0, max: 1, value: 0.6 },
+    },
+    shader: kaleidoscope,
+  },
+  {
+    id: 'liquid-gold',
+    name: 'Liquid gold',
+    type: 'fullscreen',
+    blend: 'normal',
+    historySeconds: 0,
+    palette: ['#1c0f02', '#a16207', '#fbbf24', '#ea580c', '#fff7d6'],
+    params: {
+      waves: { label: 'Waves', min: 0, max: 2, value: 0.4, mod: { source: 'bass', amount: 0.8 } },
+      shine: { label: 'Shine', min: 0, max: 1.5, value: 0.35, mod: { source: 'treble', amount: 0.8 } },
+      scale: { label: 'Scale', min: 1, max: 6, value: 2.4 },
+    },
+    shader: liquidGold,
+  },
+  {
+    id: 'lava-lamp',
+    name: 'Lava lamp',
+    type: 'fullscreen',
+    blend: 'normal',
+    historySeconds: 0,
+    palette: ['#1e1b4b', '#fb7185', '#fdba74', '#7c3aed', '#fff1f2'],
+    params: {
+      size: { label: 'Size', min: 0, max: 1.5, value: 0.45, mod: { source: 'bass', amount: 0.25 } },
+      speed: { label: 'Speed', min: 0, max: 5, value: 1.5 },
+      softness: { label: 'Softness', min: 0, max: 1, value: 0.12 },
+    },
+    shader: lavaLamp,
+  },
+  {
+    id: 'fireflies',
+    name: 'Fireflies',
+    type: 'fullscreen',
+    blend: 'screen',
+    historySeconds: 0,
+    palette: ['#04110a', '#fde047', '#a3e635', '#fb923c', '#fefce8'],
+    params: {
+      glow: { label: 'Glow', min: 0, max: 1.5, value: 0.45, mod: { source: 'level', amount: 0.6 } },
+      size: { label: 'Size', min: 0, max: 1.5, value: 0.4, mod: { source: 'beat', amount: 0.25 } },
+      wander: { label: 'Movement', min: 0, max: 2, value: 1 },
+    },
+    shader: fireflies,
+  },
+  {
+    id: 'tape-glitch',
+    name: 'Tape glitch',
+    type: 'fullscreen',
+    blend: 'normal',
+    historySeconds: 0,
+    palette: ['#0b0b12', '#ef4444', '#22d3ee', '#facc15', '#ffffff'],
+    params: {
+      tear: { label: 'Tearing', min: 0, max: 1, value: 0.12, mod: { source: 'beat', amount: 0.75 } },
+      split: { label: 'Color split', min: 0, max: 1, value: 0.15, mod: { source: 'bass', amount: 0.6 } },
+      lines: { label: 'Scan lines', min: 0, max: 1, value: 0.5 },
+    },
+    shader: tapeGlitch,
+  },
+  {
+    id: 'light-ribbons',
+    name: 'Light ribbons',
+    type: 'fullscreen',
+    blend: 'screen',
+    historySeconds: 0,
+    palette: ['#000000', '#6366f1', '#ec4899', '#f59e0b', '#ffffff'],
+    params: {
+      swing: { label: 'Swing', min: 0, max: 2, value: 0.6, mod: { source: 'level', amount: 0.8 } },
+      width: { label: 'Width', min: 0, max: 1.5, value: 0.6 },
+      glow: { label: 'Glow', min: 0, max: 1.2, value: 0.3, mod: { source: 'bass', amount: 0.6 } },
+    },
+    shader: lightRibbons,
   },
 ];
 

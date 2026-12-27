@@ -1,10 +1,11 @@
 import { api } from '../api';
 
-export type Kind = 'audio' | 'background' | 'font';
+export type Kind = 'audio' | 'background' | 'image' | 'font';
 
 export const ACCEPT: Record<Kind, string> = {
   audio: '.wav,.mp3,.flac,.m4a,.ogg,.aac',
   background: '.png,.jpg,.jpeg,.webp,.mp4,.m4v,.mov,.webm,.mkv',
+  image: '.png,.jpg,.jpeg,.webp',
   font: '.ttf,.otf,.woff2',
 };
 

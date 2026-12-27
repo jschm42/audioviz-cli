@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING, Any
 from clipweaver.config import ConfigError, _resolve_path
 from clipweaver.make_ass import AssgenError
 from clipweaver.studio.lyrics import import_lyrics
+from clipweaver.studio.mastering import default_mastering
 from clipweaver.studio.projects import (
     Clip,
     Project,
     ProjectError,
-    default_mastering,
     is_network_path,
 )
 
@@ -113,7 +113,7 @@ def import_config(store: ProjectStore, config: Path, app: AppConfig) -> tuple[st
     project.background.clips = [Clip(src=image)] if image else []
     project.audio = copy("audio", data.get("audio"), None)
     font = (data.get("overlay_text") or {}).get("font")
-    project.text.style.font = copy("font", font, app.ttf_fonts_dir)
+    project.text.items[0].style.font = copy("font", font, app.ttf_fonts_dir)
     project.lyrics.text = _lyrics(config, data.get("lyrics"), warnings)
     if not data.get("audio"):
         warnings.append("The config names no song. Please choose one in the project.")
@@ -169,7 +169,8 @@ def _apply_text(project: Project, data: dict[str, Any]) -> None:
     project.text.enabled = bool(text)
     if not text:
         return
-    project.text.content = text.replace("{filename}", "{title}")
+    item = project.text.items[0]
+    item.content = text.replace("{filename}", "{title}")
     size = int(data.get("fontsize", 48))
     effects = data.get("effects") or {}
     x, y = _center(
@@ -201,8 +202,7 @@ def _apply_text(project: Project, data: dict[str, Any]) -> None:
         "box_opacity": box_opacity,
         "box_padding": percent(effects.get("box_border")),
     }
-    style = project.text.style
-    project.text.style = type(style).model_validate(style.model_dump() | changes)
+    item.style = type(item.style).model_validate(item.style.model_dump() | changes)
 
 
 def _apply_spectrum(project: Project, data: dict[str, Any]) -> None:

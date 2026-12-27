@@ -36,7 +36,7 @@ npm --prefix frontend run build
 poetry run clipweaver studio
 ```
 
-The studio opens at `http://127.0.0.1:8765`. Create a project, add a song, pick an effect and export the video. An AI service is optional: three effects are built in. The studio is experimental, and it was tested in Chrome.
+The studio opens at `http://127.0.0.1:8765`. Create a project, add a song, pick an effect and export the video. An AI service is optional: 13 effects are built in. The studio is experimental, and it was tested in Chrome.
 
 <table>
   <tr>
@@ -74,7 +74,9 @@ The studio opens at `http://127.0.0.1:8765`. Create a project, add a song, pick 
 - **Audio-reactive effects:** Shaders follow level, bass, mids, treble, onsets and beats.
 - **Effects by AI:** Describe a look, get up to four variants. Each one is compiled and measured with your song, and errors go back to the model for correction.
 - **Background loops:** Any number of pictures and videos with adjustable cross-fades.
-- **Visualizer and titles:** Bars, mirrored bars, line or area, with your own fonts and colors.
+- **Visualizer:** Bars, mirrored bars, line or area in your colors.
+- **Images:** Logos, covers or photos in front of the effect, at the same time or one after the other.
+- **Texts:** Any number at the same time or one after the other, with optional fades. 12 fonts for different kinds of music are included, and you can add your own.
 - **Lyric timing:** Whisper listens to the song on your computer and puts a time in front of every line.
 - **Export in the browser:** H.264 MP4 at 24 to 60 fps, up to 3840 pixels wide or high.
 
@@ -99,7 +101,7 @@ The studio opens at `http://127.0.0.1:8765`. Create a project, add a song, pick 
 ## 🎯 How It Works
 
 1. **Listen:** The server decodes the song and measures level, frequency bands and beats for every frame.
-2. **Draw:** The browser renders background, effect, visualizer, title and lyrics with WebGL. Preview and export use the same renderer.
+2. **Draw:** The browser renders background, effect, visualizer, images, texts and lyrics with WebGL. Preview and export use the same renderer.
 3. **Export:** The browser encodes the pictures, and FFmpeg adds the original or mastered sound.
 
 The command line works without a browser and draws with FFmpeg filters only. An imported config therefore looks similar in the studio, but not identical.
@@ -216,4 +218,4 @@ npm --prefix frontend run dev  # frontend with hot reload, next to a running stu
 
 ## 📜 License
 
-ClipWeaver is available under the [MIT License](LICENSE).
+ClipWeaver is available under the [MIT License](LICENSE). The included fonts have their own licenses (SIL Open Font License or Apache License), see [frontend/src/fonts](frontend/src/fonts).

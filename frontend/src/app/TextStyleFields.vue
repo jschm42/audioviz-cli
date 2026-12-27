@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TextStyle } from '../project';
 import { CheckField, ColorField, FieldGroup, SelectField, SliderField } from './fields';
-import MediaField from './MediaField.vue';
+import FontField from './FontField.vue';
 
 const style = defineModel<TextStyle>({ required: true });
 </script>
@@ -16,7 +16,7 @@ const style = defineModel<TextStyle>({ required: true });
     <SliderField v-model="style.y" label="Vertical" percent :min="0" :max="1" />
   </div>
   <SelectField v-model="style.align" label="Alignment" :options="[['left', 'Left'], ['center', 'Center'], ['right', 'Right']]" />
-  <MediaField v-model="style.font" kind="font" label="Font file" empty="Default font" />
+  <FontField v-model="style.font" @thin="style.bold = false" />
   <CheckField v-model="style.bold" label="Bold" />
   <FieldGroup title="Shadow">
     <SliderField v-model="style.shadow_opacity" label="Opacity" percent :min="0" :max="1" />

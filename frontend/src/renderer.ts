@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { AUDIO_SOURCES, type AnalysisTrack, type AudioFrame } from './analysis';
 import type { Effect } from './effects';
+import { ImageOverlay } from './images';
+import { fadeAt, visibleAt } from './layers';
 import type { LyricLine, Scene } from './project';
-import { TextTexture } from './text';
+import { TextOverlay } from './text';
 
 const VERTEX = `
 in vec3 position;
@@ -48,11 +50,11 @@ precision highp float;
 precision highp sampler2D;
 in vec2 v_uv;
 out vec4 out_color;
-uniform sampler2D u_image, u_effect, u_text, u_lyrics, u_spectrum, u_waveform;
+uniform sampler2D u_image, u_effect, u_images, u_text, u_lyrics, u_spectrum, u_waveform;
 uniform vec2 u_resolution;
 uniform vec3 u_background, u_look_color, u_look_color_end;
 uniform vec4 u_look_area; // centre and size, 0..1, origin at the bottom left
-uniform float u_brightness, u_screen, u_effect_opacity, u_lyrics_opacity;
+uniform float u_brightness, u_screen, u_effect_opacity, u_lyrics_opacity, u_images_opacity, u_text_opacity;
 uniform float u_look_opacity, u_look_thickness, u_look_gain;
 uniform int u_look_style; // -1 off, 0 bars, 1 mirrored bars, 2 line, 3 area
 
@@ -98,10 +100,12 @@ void main() {
     vec2 p = (v_uv - u_look_area.xy) / u_look_area.zw + 0.5;
     color = mix(color, mix(u_look_color, u_look_color_end, clamp(p.x, 0.0, 1.0)), visualizer(p) * u_look_opacity);
   }
+  color = over(color, texture(u_images, v_uv) * u_images_opacity);
   color = over(color, texture(u_lyrics, v_uv) * u_lyrics_opacity);
-  out_color = vec4(over(color, texture(u_text, v_uv)), 1.0);
+  out_color = vec4(over(color, texture(u_text, v_uv) * u_text_opacity), 1.0);
 }`;
 
+const NOTHING = { items: [], opacity: 0 };
 const LOOKS = ['bars', 'mirror', 'line', 'area'];
 
 /** A picture or video frame of the background; without a texture nothing is drawn. */
@@ -135,8 +139,9 @@ export class StudioRenderer {
   private readonly mixer: THREE.RawShaderMaterial;
   private layers: (Layer | null)[] = [];
   private imageChanged = true;
-  private readonly text: TextTexture;
-  private readonly lyrics: TextTexture;
+  readonly images: ImageOverlay;
+  private readonly text: TextOverlay;
+  private readonly lyrics: TextOverlay;
   private scene: Scene | null = null;
   private targets: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
   private effect: Effect | null = null;
@@ -160,8 +165,9 @@ export class StudioRenderer {
     this.image = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false });
     this.spectrum = dataRow(track.info.layout.spectrum);
     this.waveform = dataRow(track.info.layout.waveform);
-    this.text = new TextTexture(width, height);
-    this.lyrics = new TextTexture(width, height);
+    this.images = new ImageOverlay(width, height);
+    this.text = new TextOverlay(width, height);
+    this.lyrics = new TextOverlay(width, height);
 
     this.mixer = fullscreenMaterial(BACKGROUND, {
       u_from: { value: this.noEffect },
@@ -173,6 +179,7 @@ export class StudioRenderer {
     this.composite = fullscreenMaterial(COMPOSITE, {
       u_image: { value: this.image.texture },
       u_effect: { value: this.noEffect },
+      u_images: { value: this.images.texture },
       u_text: { value: this.text.texture },
       u_lyrics: { value: this.lyrics.texture },
       u_spectrum: { value: this.spectrum },
@@ -186,6 +193,8 @@ export class StudioRenderer {
       u_screen: { value: 0 },
       u_effect_opacity: { value: 1 },
       u_lyrics_opacity: { value: 0 },
+      u_images_opacity: { value: 0 },
+      u_text_opacity: { value: 0 },
       u_look_opacity: { value: 1 },
       u_look_thickness: { value: 1 },
       u_look_gain: { value: 1 },
@@ -225,7 +234,6 @@ export class StudioRenderer {
     uniforms.u_look_opacity.value = look.opacity;
     uniforms.u_look_thickness.value = look.thickness;
     uniforms.u_look_gain.value = look.gain;
-    this.text.draw(scene.text?.content ?? '', scene.text?.style ?? null);
     this.setEffect(scene.effect);
   }
 
@@ -283,7 +291,10 @@ export class StudioRenderer {
     }
     if (this.effect) this.renderEffect(this.effect, frame);
     this.setAudio(frame);
-    this.drawLyrics(frame / this.options.track.info.fps);
+    const seconds = frame / this.options.track.info.fps;
+    this.drawLyrics(seconds);
+    this.drawTexts(seconds);
+    this.drawImages(seconds);
     this.draw(this.composite, null);
   }
 
@@ -322,6 +333,21 @@ export class StudioRenderer {
     this.composite.uniforms.u_effect.value = this.targets[0].texture;
   }
 
+  private drawImages(seconds: number): void {
+    const layer = this.scene?.images;
+    const { items, opacity } = layer ? visibleAt(layer, seconds, this.options.track.info.duration) : NOTHING;
+    if (opacity > 0) this.images.draw(items);
+    this.composite.uniforms.u_images_opacity.value = opacity;
+  }
+
+  private drawTexts(seconds: number): void {
+    const layer = this.scene?.text;
+    const { items, opacity } = layer ? visibleAt(layer, seconds, this.options.track.info.duration) : NOTHING;
+    // Keeps the drawn texts while nothing is visible, they are often needed again.
+    if (opacity > 0) this.text.draw(items.map(({ content, style }) => ({ content, style })));
+    this.composite.uniforms.u_text_opacity.value = opacity;
+  }
+
   private drawLyrics(seconds: number): void {
     const lyrics = this.scene?.lyrics;
     const time = seconds - (lyrics?.offset ?? 0);
@@ -330,11 +356,8 @@ export class StudioRenderer {
       this.composite.uniforms.u_lyrics_opacity.value = 0;
       return;
     }
-    this.lyrics.draw(line.text, lyrics.style);
-    // Short lines still get to full brightness in the middle.
-    const fade = Math.min(lyrics.fade, (line.end - line.start) / 2);
-    const visible = fade > 0 ? Math.min(1, (time - line.start) / fade, (line.end - time) / fade) : 1;
-    this.composite.uniforms.u_lyrics_opacity.value = visible;
+    this.lyrics.draw([{ content: line.text, style: lyrics.style }]);
+    this.composite.uniforms.u_lyrics_opacity.value = fadeAt(time - line.start, line.end - line.start, lyrics.fade);
   }
 
   private setAudio(frame: number): AudioFrame {

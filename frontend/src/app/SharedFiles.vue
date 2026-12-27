@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { api } from '../api';
 
 /** Files from the folder named in the settings. */
-const { kind } = defineProps<{ kind: 'background' | 'font'; label: string; disabled: boolean }>();
+const { kind } = defineProps<{ kind: 'background' | 'image' | 'font'; label: string; disabled: boolean }>();
 const emit = defineEmits<{ choose: [name: string] }>();
 
 const names = ref<string[]>([]);

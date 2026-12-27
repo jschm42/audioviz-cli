@@ -8,7 +8,7 @@ import { fontName } from './text';
 
 export type ToWorker =
   | { type: 'init'; projectId: string; canvas: OffscreenCanvas; info: SongInfo; analysis: Float32Array }
-  | { type: 'font'; path: string; data: ArrayBuffer }
+  | { type: 'font'; path: string; data: ArrayBuffer; weight?: string }
   | { type: 'scene'; scene: Scene }
   | { type: 'frame'; frame: number }
   | { type: 'snapshot' }
@@ -26,6 +26,7 @@ export type FromWorker =
 let renderer: StudioRenderer | null = null;
 let background: Background;
 let canvas: OffscreenCanvas;
+let urlOf: (path: string) => string;
 let track: AnalysisTrack;
 let cancelled = false;
 let wantedFrame = 0;
@@ -78,6 +79,7 @@ async function draw(): Promise<void> {
 async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>): Promise<void> {
   if (message.type === 'init') {
     canvas = message.canvas;
+    urlOf = (path) => fileUrl(message.projectId, path);
     track = new AnalysisTrack(message.info, message.analysis);
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
@@ -85,13 +87,13 @@ async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>):
       send({ type: 'error', message: 'The graphics card stopped the effect. Choose another effect and reload the page.' });
     });
     renderer = new StudioRenderer({ canvas, width: canvas.width, height: canvas.height, track });
-    background = new Background(renderer, canvas, (path) => fileUrl(message.projectId, path));
+    background = new Background(renderer, canvas, urlOf);
     return;
   }
   if (!renderer) return;
   switch (message.type) {
     case 'font': {
-      const font = new FontFace(fontName(message.path), message.data);
+      const font = new FontFace(fontName(message.path), message.data, message.weight ? { weight: message.weight } : {});
       try {
         await font.load();
       } catch {
@@ -102,8 +104,9 @@ async function handle(message: Exclude<ToWorker, { type: 'frame' | 'cancel' }>):
       break;
     }
     case 'scene': {
-      const { clips, transition } = message.scene.background;
+      const { background: { clips, transition }, images } = message.scene;
       const problems = await background.setClips(clips, transition);
+      problems.push(...await renderer.images.load(images?.items.map((item) => item.src) ?? [], urlOf));
       try {
         renderer.setScene(message.scene);
         send({ type: 'scene' });

@@ -1,37 +1,20 @@
-import * as THREE from 'three';
+import { Overlay } from './overlay';
 import type { TextStyle } from './project';
 
-/** Name under which a font of the project is registered in the worker. */
+/** Name under which a font is registered in the worker. */
 export const fontName = (path: string) => `project:${path}`;
 
-/** A texture of the size of the picture with one block of text on it. */
-export class TextTexture {
-  readonly texture: THREE.CanvasTexture<OffscreenCanvas>;
-  private readonly context: OffscreenCanvasRenderingContext2D;
-  private drawn = '';
+export interface TextBlock {
+  content: string;
+  style: TextStyle;
+}
 
-  constructor(private readonly width: number, private readonly height: number) {
-    const canvas = new OffscreenCanvas(width, height);
-    this.context = canvas.getContext('2d')!;
-    this.texture = new THREE.CanvasTexture(canvas);
-    this.texture.minFilter = THREE.LinearFilter;
-    this.texture.generateMipmaps = false;
-    // Keeps soft shadows from getting bright or dark fringes.
-    this.texture.premultiplyAlpha = true;
-  }
-
-  draw(text: string, style: TextStyle | null): void {
-    const key = text && style ? JSON.stringify([text, style]) : '';
-    if (key === this.drawn) return;
-    this.drawn = key;
-    this.context.clearRect(0, 0, this.width, this.height);
-    if (text && style) drawText(this.context, text, style, this.width, this.height);
-    this.texture.needsUpdate = true;
-  }
-
-  /** Forces the next draw, for example after a font was loaded. */
-  invalidate(): void {
-    this.drawn = '?';
+/** Texts in front of the picture. */
+export class TextOverlay extends Overlay {
+  draw(blocks: TextBlock[]): void {
+    this.redraw(blocks, (context, width, height) => {
+      for (const { content, style } of blocks) if (content) drawText(context, content, style, width, height);
+    });
   }
 }
 

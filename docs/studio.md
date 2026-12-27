@@ -11,7 +11,8 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
 
 - **Projects** are folders with a `studio.json` and copies of all files they need. They are in
   `project_root_dir`, else in `projects` in the data folder; `--projects DIR` chooses another folder.
-  Changes are saved automatically. Deleted projects and effects are moved to `.trash` in that folder.
+  Changes are saved automatically. **Duplicate**, on the projects page and in the editor, makes a copy
+  with its own files. Deleted projects and effects are moved to `.trash` in that folder.
 - **Import**: the projects page turns a JSON config of the command line into a project and lists
   what could not be taken over. The config itself is not changed.
 - **Lyrics** can be typed in, loaded (`.lrc`, `.txt`, `.srt`, `.ass`, aeneas `.json`) or timed by
@@ -24,13 +25,22 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
 - **Background**: any number of pictures and videos that play one after the other and start over
   until the song ends, with an adjustable cross-fade. Videos are shown in full length or for a
   chosen time; their sound is not used. The browser has to know the codec, MP4 with H.264 is safe.
+- **Images**: up to 50 pictures (`.png`, `.jpg`, `.webp`) in front of the effect and visualizer and
+  behind lyrics and texts, for example a logo or a cover. Each has its own position, size, opacity,
+  rotation and round corners. They are visible at the same time or one after the other, like texts.
+- **Texts**: up to 50 texts, each with its own font, colors and position. They are visible all at the
+  same time for the whole song, or one after the other, each for its own number of seconds. A sequence
+  starts over until the song ends, unless you switch that off. An empty text makes a pause. The
+  optional fade applies to every text of a sequence, else to the start and end of the song.
+- **Fonts**: 12 fonts from Google Fonts are included, with a hint which music they suit. You can also
+  use your own files (`.ttf`, `.otf`, `.woff2`), for texts and lyrics.
 - **Mastering profiles**: seven come with the studio. Change the values and save them as your own
   profile, which is then available in every project (stored in `.mastering` next to the projects).
 - **Export** writes H.264 MP4 files to `exports/` in the project. Keep the tab in the
   foreground meanwhile.
 
-The version is at the bottom of the projects page and the other overview pages. **About** next to it
-lists the software that ClipWeaver uses, with licenses.
+The version is at the bottom of every page. **About** next to it lists the software and fonts that
+ClipWeaver uses, with licenses.
 
 The studio renders with its own WebGL renderer, so an imported config looks similar but not
 identical to the FFmpeg video.

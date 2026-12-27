@@ -1,6 +1,7 @@
 import type { SongInfo } from '../analysis';
-import { api, fileUrl } from '../api';
+import { api } from '../api';
 import type { ExportResult } from '../export';
+import { fontSource } from '../fonts';
 import { toScene, type LyricLine, type Project } from '../project';
 import type { FromWorker, ToWorker } from '../worker';
 import { messageOf } from './useAction';
@@ -65,18 +66,23 @@ export class SceneWorker {
     while (this.wanted && !this.closed) {
       const { project, lines } = this.wanted;
       this.wanted = null;
-      await this.loadFonts(project).catch((error) => this.onMessage({ type: 'error', message: messageOf(error) }));
+      await this.loadFonts(project);
       this.post({ type: 'scene', scene: toScene(project, lines) });
       this.post({ type: 'frame', frame: this.frame });
     }
   }
 
   private async loadFonts(project: Project): Promise<void> {
-    for (const path of [project.text.style.font, project.lyrics.style.font]) {
+    for (const { font: path } of [...project.text.items.map((item) => item.style), project.lyrics.style]) {
       if (!path || this.fonts.has(path)) continue;
       this.fonts.add(path);
-      const data = await api.bytes(fileUrl(this.projectId, path));
-      this.post({ type: 'font', path, data }, [data]);
+      try {
+        const { url, weight } = fontSource(this.projectId, path);
+        const data = await api.bytes(url);
+        this.post({ type: 'font', path, data, weight }, [data]);
+      } catch (error) {
+        this.onMessage({ type: 'error', message: messageOf(error) });
+      }
     }
   }
 

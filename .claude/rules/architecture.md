@@ -22,6 +22,7 @@
 
 - `app/` is the interface in Vue.
 - `renderer.ts`, `background.ts` and `text.ts` draw a frame with Three.js. `worker.ts` runs them in a worker, for the preview and for the export.
+- `layers.ts` decides which texts and images are visible at a time, `overlay.ts` draws them (`text.ts`, `images.ts`), `fonts.ts` lists the included fonts.
 - `probe.ts` and `develop.ts` compile, measure and correct effects written by a model.
 - `shader-test.ts` is a separate page without Vue for `python -m clipweaver.studio.shader_test`.
 
@@ -30,5 +31,6 @@
 - A new project field needs: the model in `studio/projects.py` with a default (old projects lack it), the interface in `frontend/src/project.ts`, `toScene` if it is drawn, a control in the panel, and `docs/studio.md`.
 - Preview and export must look the same, so nothing may depend on real time, only on the frame number.
 - A new dependency belongs in the About dialog: `PACKAGES` in `studio/about.py` for Python, `BUNDLED` in `frontend/src/app/licenses.ts` for everything that ends up in the built frontend.
+- A new included font needs its unchanged file and its license text in `frontend/src/fonts/<id>/` and an entry in `fonts.ts`. Projects name it `builtin/<id>`, so never rename or remove one.
 - A new version number goes into `pyproject.toml` and `clipweaver/__init__.py`.
 - A new command line option for videos needs `config.py`, `examples/config.json` and `docs/configuration.md`. If the studio can show it, `studio/legacy.py` imports it.

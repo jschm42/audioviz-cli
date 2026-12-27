@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue';
 import AdminPage from './AdminPage.vue';
 import AppFooter from './AppFooter.vue';
+import BrandLogo from './BrandLogo.vue';
 import EditorPage from './EditorPage.vue';
 import LibraryPage from './LibraryPage.vue';
 import ProjectsPage from './ProjectsPage.vue';
@@ -27,7 +28,7 @@ const current = computed(() => PAGES.find((entry) => entry.route === route.value
   <EditorPage v-if="project" :id="project" :key="project" />
   <div v-else class="flex min-h-screen flex-col">
     <header class="topbar">
-      <strong class="flex items-center gap-2.5 text-[1.1rem]"><img class="size-8" src="/logo.svg" alt="" />ClipWeaver</strong>
+      <BrandLogo />
       <nav class="flex gap-[18px]">
         <a v-for="{ route: target, label } in PAGES" :key="target" class="topbar-link" :href="`#${target}`"
           :aria-current="target === current.route ? 'page' : undefined">{{ label }}</a>

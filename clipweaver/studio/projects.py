@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 from clipweaver.config import MasteringConfig, _parse_mastering_config
+from clipweaver.studio.mastering import check_mastering, default_mastering
 
 # Not project.json: older command line projects already use that name.
 PROJECT_FILE = "studio.json"
@@ -28,11 +29,14 @@ TRASH_DIR = ".trash"
 FILE_TYPES = {
     "audio": {".wav", ".mp3", ".flac", ".m4a", ".ogg", ".aac"},
     "background": {".png", ".jpg", ".jpeg", ".webp", ".mp4", ".m4v", ".mov", ".webm", ".mkv"},
+    "image": {".png", ".jpg", ".jpeg", ".webp"},
     "font": {".ttf", ".otf", ".woff2"},
 }
 
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 Asset = Annotated[str, StringConstraints(pattern=r"^assets/[^/\\]+$")]
+# A file of the project or one of the fonts in frontend/src/fonts.ts.
+Font = Annotated[str, StringConstraints(pattern=r"^(assets/[^/\\]+|builtin/[a-z0-9-]+)$")]
 Share = Annotated[float, Field(ge=0, le=1)]
 AudioSource = Literal["level", "bass", "mid", "treble", "onset", "beat"]
 
@@ -75,7 +79,7 @@ class Effect(_Model):
 class TextStyle(_Model):
     """Sizes are percent of the shorter video side, positions 0..1 from the top left."""
 
-    font: Asset | None = None
+    font: Font | None = None
     bold: bool = True
     size: float = Field(5.5, ge=0.5, le=40)
     color: Color = "#ffffff"
@@ -137,10 +141,48 @@ class Visualizer(_Model):
     gain: float = Field(1, ge=0.1, le=5)
 
 
-class TextLayer(_Model):
-    enabled: bool = True
+class TextItem(_Model):
     content: str = Field("{title}", max_length=2000)
+    seconds: float = Field(8, ge=0.2, le=3600)  # on screen in a sequence, fades included
     style: TextStyle = Field(default_factory=TextStyle)
+
+
+class _Layer(_Model):
+    enabled: bool = True
+    mode: Literal["together", "sequence"] = "together"
+    repeat: bool = True  # a sequence starts over until the song ends
+    fade: float = Field(0, ge=0, le=5)  # seconds to fade in and out, 0 is off
+
+
+class ImageItem(_Model):
+    src: Asset
+    seconds: float = Field(8, ge=0.2, le=3600)  # on screen in a sequence, fades included
+    # The longer side of the image in percent of the shorter video side.
+    size: float = Field(30, ge=1, le=200)
+    x: Share = 0.5
+    y: Share = 0.5
+    opacity: Share = 1
+    rotation: float = Field(0, ge=-180, le=180)  # degrees, clockwise
+    corners: float = Field(0, ge=0, le=50)  # radius in percent of the shorter image side
+
+
+class ImageLayer(_Layer):
+    """Pictures in front of the effect, such as a logo or a cover."""
+
+    items: list[ImageItem] = Field(default_factory=list, max_length=50)
+
+
+class TextLayer(_Layer):
+    items: list[TextItem] = Field(default_factory=lambda: [TextItem()], max_length=50)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_single_text(cls, data: Any) -> Any:
+        # Projects written before there were several texts.
+        if isinstance(data, dict) and "items" not in data and data.keys() & {"content", "style"}:
+            data = dict(data)
+            data["items"] = [{key: data.pop(key) for key in ("content", "style") if key in data}]
+        return data
 
 
 class Lyrics(_Model):
@@ -164,60 +206,6 @@ class Export(_Model):
     audio_kbps: int = Field(256, ge=64, le=512)
 
 
-def check_mastering(value: dict[str, Any]) -> None:
-    """Raises ValueError for settings that the command line would refuse too."""
-    try:
-        _parse_mastering_config(value)
-    except TypeError as exc:
-        raise ValueError(str(exc)) from exc
-
-
-def default_mastering() -> dict[str, Any]:
-    """The mastering block of the command line configs with all defaults written out."""
-    m = MasteringConfig()
-    return {
-        "enabled": False,
-        "sample_rate": m.sample_rate,
-        "highpass": m.highpass,
-        "highpass_poles": m.highpass_poles,
-        "lowpass": m.lowpass,
-        "compressor": {
-            "mode": m.compressor_mode,
-            "threshold": m.compressor_threshold_db,
-            "noise_floor": m.compressor_noise_floor_db,
-            "ratio": m.compressor_ratio,
-            "attack": m.compressor_attack_ms,
-            "release": m.compressor_release_ms,
-        },
-        "expander": {
-            "enabled": m.expander_enabled,
-            "threshold": m.expander_threshold_db,
-            "noise_floor": m.expander_noise_floor_db,
-            "ratio": m.expander_ratio,
-            "attack": m.expander_attack_ms,
-            "release": m.expander_release_ms,
-        },
-        "eq": {
-            "enabled": m.eq_enabled,
-            "curve": [{"freq": freq, "gain": gain} for freq, gain in m.eq_curve],
-        },
-        "limiter": {
-            "limit_db": m.limiter_limit_db,
-            "attack": m.limiter_attack_ms,
-            "release": m.limiter_release_ms,
-            "auto_level": m.limiter_auto_level,
-        },
-        "loudnorm": {
-            "I": m.loudnorm_integrated,
-            "TP": m.loudnorm_true_peak,
-            "LRA": m.loudnorm_lra,
-        },
-        "codec": m.codec,
-        "bitrate": m.bitrate,
-        "wav": {"codec": m.wav_codec, "bit_depth": m.wav_bit_depth},
-    }
-
-
 class Project(_Model):
     version: Literal[2] = 2
     title: str = Field(min_length=1, max_length=200)
@@ -226,6 +214,7 @@ class Project(_Model):
     effect: Effect | None = None
     effect_opacity: Share = 1
     visualizer: Visualizer = Field(default_factory=Visualizer)
+    images: ImageLayer = Field(default_factory=ImageLayer)
     text: TextLayer = Field(default_factory=TextLayer)
     lyrics: Lyrics = Field(default_factory=Lyrics)
     canvas: Canvas = Field(default_factory=Canvas)
@@ -305,7 +294,10 @@ class ProjectStore:
     def load(self, project_id: str) -> Project:
         file = self.folder(project_id) / PROJECT_FILE
         try:
-            return Project.model_validate_json(file.read_text(encoding="utf-8"))
+            # Windows cannot replace a file while it is being read.
+            with self._lock:
+                content = file.read_text(encoding="utf-8")
+            return Project.model_validate_json(content)
         except (OSError, ValueError) as exc:
             raise ProjectError(f"{file} is damaged: {exc}") from exc
 
