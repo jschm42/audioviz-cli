@@ -64,9 +64,9 @@
 @utility note {
   @apply text-[0.87rem] text-quiet;
 }
-/* Fields below each other; buttons keep their own width. */
+/* Fields below each other, never wider than the stack; buttons keep their own width. */
 @utility stack {
-  @apply grid content-start gap-4 [&>.btn]:justify-self-start [&>button]:justify-self-start;
+  @apply grid grid-cols-1 content-start gap-4 [&>.btn]:justify-self-start [&>button]:justify-self-start;
 }
 @utility pair {
   @apply grid grid-cols-2 items-end gap-3.5 *:min-w-0;
