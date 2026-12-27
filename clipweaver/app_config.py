@@ -14,6 +14,7 @@ from clipweaver.config import ConfigError
 # in the data folder.
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 PORT, DATA_DIR = "CLIPWEAVER_PORT", "CLIPWEAVER_DATA_DIR"
+PUBLIC_URL = "CLIPWEAVER_PUBLIC_URL"
 
 
 @dataclass

@@ -25,9 +25,17 @@ try {
 
     if ($Command -eq 'update') { Invoke-Checked docker compose build --pull }
     else { Invoke-Checked docker compose build }
-    Invoke-Checked docker compose up -d --wait --wait-timeout 60
+    # Always new, so that it gets a renewed certificate, and gone if HTTPS was switched off.
+    Invoke-Checked docker compose --profile https rm --stop --force proxy
+    $publicUrl = $studio.environment.CLIPWEAVER_PUBLIC_URL
+    if ($publicUrl) {
+        Invoke-Checked docker compose run --rm certificate
+        Invoke-Checked docker compose up -d --wait --wait-timeout 60 studio proxy
+    }
+    else { Invoke-Checked docker compose up -d --wait --wait-timeout 60 }
     $token = Get-Content (Join-Path $dataDir 'studio-token')
     Write-Host "Studio: http://clipweaver.localhost:$($studio.environment.CLIPWEAVER_PORT)/?token=$token"
+    if ($publicUrl) { Write-Host "From other computers: $publicUrl/?token=$token" }
     Write-Host "Data: $dataDir"
 }
 finally {

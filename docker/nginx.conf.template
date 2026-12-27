@@ -1,0 +1,39 @@
+# HTTPS in front of the studio. The nginx image fills in the ${CLIPWEAVER_...} settings.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_tokens off;
+
+    ssl_certificate /data/https/${CLIPWEAVER_HTTPS_HOST}.crt;
+    ssl_certificate_key /data/https/${CLIPWEAVER_HTTPS_HOST}.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # The first request has the access token in its address, which must not end up in a log.
+    access_log off;
+    error_log /dev/stderr crit;
+
+    # http:// on this port
+    error_page 497 =301 https://$http_host$request_uri;
+
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+
+    # Asks Docker again, because the studio gets a new address when its container is replaced.
+    resolver 127.0.0.11 valid=5s;
+    set $studio http://studio:${CLIPWEAVER_PORT};
+
+    location / {
+        proxy_pass $studio;
+        proxy_http_version 1.1;
+        # The studio compares it with CLIPWEAVER_PUBLIC_URL.
+        proxy_set_header Host $http_host;
+
+        # Songs and background videos can be large and are passed on while they arrive.
+        client_max_body_size 0;
+        proxy_request_buffering off;
+        proxy_buffering off;
+
+        # Mastering and effects by AI can take minutes.
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+}

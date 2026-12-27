@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from clipweaver.make_ass import AssgenError
 from clipweaver.studio.about import about
-from clipweaver.studio.access import STUDIO_HOST, access_token, check_access
+from clipweaver.studio.access import STUDIO_HOST, access_token, check_access, public_host
 from clipweaver.studio.ai import EffectWriter, propose_directions
 from clipweaver.studio.analysis import AnalysisError
 from clipweaver.studio.budget import BudgetError
@@ -125,9 +125,10 @@ def _is_local(netloc: str) -> bool:
     return urlsplit(f"//{netloc}").hostname in LOCAL_HOSTS
 
 
-def base_app(token: str | None = None) -> FastAPI:
+def base_app(token: str | None = None, public: str | None = None) -> FastAPI:
     """An app that only answers this computer and turns known errors into messages.
 
+    `public` is the host of a reverse proxy with HTTPS that may pass requests on.
     The Host header can be forged, so a server that others can reach needs a token as well.
     """
     app = FastAPI(title="ClipWeaver Studio", docs_url=None, redoc_url=None, openapi_url=None)
@@ -138,9 +139,11 @@ def base_app(token: str | None = None) -> FastAPI:
         # that another program serves on this computer: the settings name programs to run.
         origin = request.headers.get("origin")
         host = request.headers.get("host", "")
-        if not _is_local(host) or origin not in (None, f"http://{host}"):
+        is_public = bool(token and public) and host.lower() == public
+        own = f"https://{public}" if is_public else f"http://{host}"
+        if not (is_public or _is_local(host)) or origin not in (None, own):
             return JSONResponse({"detail": "Only local access is allowed"}, status_code=403)
-        if token and (denied := check_access(request, token)):
+        if token and (denied := check_access(request, token, is_public)):
             return denied
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -167,8 +170,10 @@ def add_static_files(app: FastAPI) -> None:
         app.mount("/", StaticFiles(directory=STATIC_DIR, html=True))
 
 
-def create_app(studio: Studio, work_dir: Path, token: str | None = None) -> FastAPI:
-    app = base_app(token)
+def create_app(
+    studio: Studio, work_dir: Path, token: str | None = None, public: str | None = None
+) -> FastAPI:
+    app = base_app(token, public)
     _add_project_routes(app, studio)
     _add_media_routes(app, studio)
     _add_export_routes(app, studio, work_dir)
@@ -604,9 +609,15 @@ def _add_ai_routes(app: FastAPI, studio: Studio) -> None:
 
 
 def run_studio(
-    studio: Studio, port: int = 8765, open_browser: bool = True, host: str = "127.0.0.1"
+    studio: Studio,
+    port: int = 8765,
+    open_browser: bool = True,
+    host: str = "127.0.0.1",
+    public_url: str | None = None,
 ) -> None:
-    token = None if host in LOOPBACK else access_token(studio.config_path.parent)
+    public = public_host(public_url) if public_url else None
+    # Behind a reverse proxy others can reach the studio too, whatever it listens on.
+    token = None if host in LOOPBACK and not public else access_token(studio.config_path.parent)
     url = f"http://{STUDIO_HOST}:{port}/?token={token}" if token else f"http://127.0.0.1:{port}/"
     if not STATIC_DIR.is_dir():
         print("Frontend is not built. Run: cd frontend && npm install && npm run build")
@@ -614,13 +625,15 @@ def run_studio(
     sockets = open_sockets(host, port) if token else None
     work_dir = Path(tempfile.mkdtemp(prefix="clipweaver-studio-"))
     print(f"Studio: {url}\nProjects: {studio.store.root}")
+    if public:
+        print(f"From other computers: https://{public}/?token={token}")
     if token:
         # Other users of this computer can see the arguments of the browser, so also the token.
         print("Open this address yourself. The browser does not start, to keep the token secret.")
     elif open_browser and STATIC_DIR.is_dir():
         threading.Timer(1.0, webbrowser.open, [url]).start()
     try:
-        app = create_app(studio, work_dir, token)
+        app = create_app(studio, work_dir, token, public)
         config = uvicorn.Config(app, host=host, port=port, log_level="warning")
         with contextlib.suppress(KeyboardInterrupt):
             uvicorn.Server(config).run(sockets=sockets)
