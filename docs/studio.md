@@ -9,10 +9,17 @@ The **data folder** holds settings, API keys and projects. It is `~/.clipweaver`
 `CLIPWEAVER_DATA_DIR` in the `.env` of the checkout (see `.env.example`) or in the environment, which
 wins. Projects in an existing `~/clipweaver-projects` stay there as long as nothing is set.
 
+- **FFmpeg**: if the studio does not find it, a dialog shows how to install it and asks for its path.
+  **Later** closes the dialog until the page is loaded again. The paths are also in the settings.
 - **Projects** are folders with a `studio.json` and copies of all files they need. They are in
   `project_root_dir`, else in `projects` in the data folder; `--projects DIR` chooses another folder.
   Changes are saved automatically. **Duplicate**, on the projects page and in the editor, makes a copy
   with its own files. Deleted projects and effects are moved to `.trash` in that folder.
+- **Project profiles**: **Save as profile** in the editor keeps the settings of a project with its
+  background, images and fonts, but without the song, the text and offset of the lyrics and the file
+  name of the export. Choose the profile next to the title when you create a project. The new project
+  gets its own copies, so later changes to the profile do not affect it. Saving under an existing name
+  replaces that profile. Profiles are stored in `.profiles` next to the projects.
 - **Import**: the projects page turns a JSON config of the command line into a project and lists
   what could not be taken over. The config itself is not changed.
 - **Lyrics** can be typed in, loaded (`.lrc`, `.txt`, `.srt`, `.ass`, aeneas `.json`) or timed by
@@ -21,7 +28,8 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
 - **Automatic lyrics timing**: speech recognition (Whisper) listens to the song and puts a time in
   front of every line of your text. It runs on your computer; only the chosen model is downloaded
   once. Expect a minute or two per song with the model `small`. Lines that could not be heard
-  are listed, so that you can check them.
+  are listed, so that you can check them. Tags in square brackets such as `[Chorus]` are ignored: on
+  a line of their own they stay without a time, inside a line of lyrics they are removed.
 - **Background**: any number of pictures and videos that play one after the other and start over
   until the song ends, with an adjustable cross-fade. Videos are shown in full length or for a
   chosen time; their sound is not used. The browser has to know the codec, MP4 with H.264 is safe.

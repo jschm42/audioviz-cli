@@ -34,6 +34,10 @@ from clipweaver.studio.lyrics import import_lyrics, timed_lines
 from clipweaver.studio.media import song_info
 from clipweaver.studio.models import AiError
 from clipweaver.studio.profiles import Profile, ProfileBody  # noqa: TC001 - FastAPI reads it
+from clipweaver.studio.project_profiles import (  # noqa: TC001 - FastAPI reads them
+    ProjectProfile,
+    ProjectProfileBody,
+)
 from clipweaver.studio.projects import (
     FILE_TYPES,
     Effect,
@@ -67,6 +71,7 @@ ERROR_CODES: dict[type[Exception], int] = {
 
 class NewProject(BaseModel):
     title: str = Field(min_length=1, max_length=200)
+    profile: str | None = None  # id of the project profile to start from
 
 
 class ImportBody(BaseModel):
@@ -183,6 +188,7 @@ def create_app(
     _add_admin_routes(app, studio)
     _add_library_routes(app, studio)
     _add_profile_routes(app, studio)
+    _add_project_profile_routes(app, studio)
     _add_ai_routes(app, studio)
     app.get("/api/about")(about)
     add_static_files(app)
@@ -215,6 +221,8 @@ def _add_project_routes(app: FastAPI, studio: Studio) -> None:
 
     @app.post("/api/projects")
     def create_project(body: NewProject) -> dict:
+        if body.profile:
+            return {"id": studio.project_profiles.create_project(body.profile, body.title)}
         return {"id": studio.store.create(Project(title=body.title))}
 
     @app.get("/api/configs")
@@ -528,6 +536,21 @@ def _add_profile_routes(app: FastAPI, studio: Studio) -> None:
     @app.delete("/api/mastering/profiles/{profile_id}")
     def delete_profile(profile_id: str) -> dict:
         studio.profiles.remove(profile_id)
+        return {"deleted": True}
+
+
+def _add_project_profile_routes(app: FastAPI, studio: Studio) -> None:
+    @app.get("/api/profiles")
+    def list_project_profiles() -> list[ProjectProfile]:
+        return studio.project_profiles.list()
+
+    @app.post("/api/profiles")
+    def save_project_profile(body: ProjectProfileBody) -> ProjectProfile:
+        return studio.project_profiles.save(body)
+
+    @app.delete("/api/profiles/{profile_id}")
+    def delete_project_profile(profile_id: str) -> dict:
+        studio.project_profiles.remove(profile_id)
         return {"deleted": True}
 
 

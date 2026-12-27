@@ -8,7 +8,6 @@ from functools import cache
 from typing import NamedTuple
 
 from clipweaver.make_ass import (
-    HEADER_RE,
     LRC_TAG_RE,
     estimate_line_weight,
     normalize,
@@ -19,6 +18,8 @@ from clipweaver.studio.lyrics import lrc_tag
 # Languages written without spaces are compared character by character.
 _WORD = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]|[^\W_\u3040-\u30ff\u3400-\u9fff]+")
 _APOSTROPHES = re.compile(r"['’‘`´]")
+# Notes such as [Chorus] or [x2], which nobody sings.
+_TAG = re.compile(r"\s*\[[^\[\]]*\]\s*")
 # Below this, two words count as different.
 _MIN_SIMILARITY = 0.6
 # Cost of leaving the common path. Keeps a repeated line from being torn apart.
@@ -112,6 +113,14 @@ def _rows(text: str) -> list[str]:
     return [LRC_TAG_RE.sub("", row).strip() for row in rows]
 
 
+def _without_tags(row: str) -> str:
+    """What is sung of a row, empty if it only consists of tags."""
+    if not _TAG.search(row):
+        return row
+    sung = _TAG.sub(" ", row).strip()
+    return sung if split_words(sung) else ""
+
+
 def _line_starts(
     lines: list[str], heard: list[Heard], duration: float
 ) -> tuple[list[float | None], list[float]]:
@@ -172,8 +181,9 @@ def _fill_gaps(
 def align(text: str, heard: list[Heard], duration: float, offset: float = 0) -> Aligned:
     """`offset` is what the project adds to all times when it shows the lyrics."""
     rows = _rows(text)
-    places = [i for i, row in enumerate(rows) if row and not HEADER_RE.match(row)]
-    lines = [rows[place] for place in places]
+    sung = [_without_tags(row) for row in rows]
+    places = [i for i, line in enumerate(sung) if line]
+    lines = [sung[place] for place in places]
     starts, ends = _line_starts(lines, heard, duration)
     if lines and not any(start is not None for start in starts):
         raise ValueError("The text does not match what is heard in the song.")
@@ -184,6 +194,6 @@ def align(text: str, heard: list[Heard], duration: float, offset: float = 0) -> 
         # Room is left for the lines that follow, so that none starts after the end.
         time = max(min(time, latest + _MIN_STEP * index), previous + _MIN_STEP)
         previous = time
-        rows[place] = f"{lrc_tag(time - offset)} {rows[place]}"
+        rows[place] = f"{lrc_tag(time - offset)} {sung[place]}"
     guessed = [line for line, start in zip(lines, starts, strict=True) if start is None]
     return Aligned("\n".join(rows), len(lines), guessed)

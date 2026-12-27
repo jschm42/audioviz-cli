@@ -15,6 +15,7 @@ from clipweaver.studio.library import LIBRARY_DIR, EffectLibrary
 from clipweaver.studio.listen import Listener
 from clipweaver.studio.media import Media
 from clipweaver.studio.profiles import MasteringProfiles
+from clipweaver.studio.project_profiles import ProjectProfiles
 from clipweaver.studio.projects import ProjectError, ProjectStore, is_network_path, write_json
 from clipweaver.studio.providers import Providers
 
@@ -54,6 +55,7 @@ class Studio:
         self.store = ProjectStore(root.resolve())
         self.library = EffectLibrary(self.store.root)
         self.profiles = MasteringProfiles(self.store.root)
+        self.project_profiles = ProjectProfiles(self.store)
         self.media = Media(self.app_config.ffmpeg)
         self.budget.max_cost = float(self._read().get(LIMIT_KEY, DEFAULT_LIMIT))
 
@@ -80,12 +82,15 @@ class Studio:
 
     def update(self, body: SettingsBody) -> None:
         base = self.config_path.parent
+        for name in ("ffmpeg", "ffprobe"):
+            # "Copy as path" in Windows puts quotes around it.
+            setattr(body, name, getattr(body, name).strip().strip('"'))
         for name in ("cover_images_dir", "ttf_fonts_dir"):
             value = getattr(body, name).strip()
             if value and not (base / value).is_dir():
                 raise ProjectError(f"Folder not found: {value}")
         for name in ("ffmpeg", "ffprobe"):
-            value = getattr(body, name).strip()
+            value = getattr(body, name)
             if is_network_path(value):
                 raise ProjectError(f"Programs on network drives are not allowed: {value}")
             if value and not (base / value).is_file():
