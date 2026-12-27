@@ -112,6 +112,19 @@ export interface Mastering {
   wav: { codec: string | null; bit_depth: number };
 }
 
+/** A part of the song that becomes a portrait video of its own, in seconds. */
+export interface Short {
+  start: number;
+  seconds: number;
+}
+
+/** Saved inside every exported video. */
+export interface Rights {
+  copyright: string;
+  license: string;
+  ai: 'none' | 'edited' | 'created';
+}
+
 export interface Project {
   version: 2;
   title: string;
@@ -124,7 +137,8 @@ export interface Project {
   text: Layer<TextItem>;
   lyrics: { enabled: boolean; text: string; offset: number; fade: number; style: TextStyle };
   canvas: { width: number; height: number; fps: number };
-  export: { filename: string; video_mbit: number; audio_kbps: number };
+  export: { filename: string; video_mbit: number; audio_kbps: number; srt: boolean; shorts: Short[] };
+  rights: Rights;
   mastering: Mastering;
 }
 

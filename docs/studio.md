@@ -16,8 +16,8 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
   Changes are saved automatically. **Duplicate**, on the projects page and in the editor, makes a copy
   with its own files. Deleted projects and effects are moved to `.trash` in that folder.
 - **Project profiles**: **Save as profile** in the editor keeps the settings of a project with its
-  background, images and fonts, but without the song, the text and offset of the lyrics and the file
-  name of the export. Choose the profile next to the title when you create a project. The new project
+  background, images and fonts, but without the song, the text and offset of the lyrics, the file
+  name of the export and the Shorts. Choose the profile next to the title when you create a project. The new project
   gets its own copies, so later changes to the profile do not affect it. Saving under an existing name
   replaces that profile. Profiles are stored in `.profiles` next to the projects.
 - **Import**: the projects page turns a JSON config of the command line into a project and lists
@@ -45,7 +45,25 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
 - **Mastering profiles**: seven come with the studio. Change the values and save them as your own
   profile, which is then available in every project (stored in `.mastering` next to the projects).
 - **Export** writes H.264 MP4 files to `exports/` in the project. Keep the tab in the
-  foreground meanwhile.
+  foreground meanwhile. The sound always has 48 kHz, as YouTube recommends. The sample rate under
+  **Mastering** only applies to the WAV and MP3 files.
+- **Shorts**: in the section **Export**, choose up to 20 parts of the song, each with a start and a
+  length of at most 180 seconds. Each becomes a portrait video of 1080 × 1920 pixels, named
+  `<file name>-short-1.mp4` and so on. The picture is drawn anew for this format, not cropped.
+  Positions are relative, so check with **Preview in portrait** whether texts and images still fit.
+  The sound of a Short is faded in and out briefly.
+- **Copyright and AI**: a copyright line, a license and a note whether AI created the video or helped
+  with it. All three are saved inside every exported video and Short: as MP4 tags (copyright and
+  comment) and as XMP. There, the AI note is the machine-readable *Digital Source Type* of the
+  [IPTC](https://cv.iptc.org/newscodes/digitalsourcetype/). Videos that were exported before, the
+  mastered WAV and MP3 files and the SRT files do not get them. The note helps with the transparency
+  rules of the EU AI Act (Article 50), but does not guarantee that you meet them. It is not visible in
+  the picture, is not signed (no C2PA) and can get lost when a platform processes the video. So also
+  use the platform's own setting for AI content.
+- **SRT files**: with **Save lyrics as SRT file**, every exported video gets an `.srt` file of the same
+  name, for example to upload as subtitles on YouTube. The times in the file of a Short match the
+  Short. This also works if the lyrics are not shown in the picture. Lyrics without times get the same
+  estimated times as in the video.
 
 The version is at the bottom of every page. **About** next to it lists the software and fonts that
 ClipWeaver uses, with licenses.

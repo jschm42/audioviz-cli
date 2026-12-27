@@ -325,7 +325,8 @@ export class StudioRenderer {
         this.lastFrame = Math.max(0, frame - Math.ceil(effect.historySeconds * this.options.track.info.fps)) - 1;
       }
       // shortcut: the lead-in sees the current background, which only matters for effects that keep
-      // a trail of a moving picture. An export draws every frame in order and is exact.
+      // a trail of a moving picture. The export of a whole song draws every frame in order and is
+      // exact, a Short has such a lead-in as well.
       while (this.lastFrame < frame) this.step(this.lastFrame + 1);
     } else if (frame !== this.lastFrame) {
       this.step(frame);

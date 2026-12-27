@@ -1,6 +1,6 @@
 import type { SongInfo } from '../analysis';
 import { api } from '../api';
-import type { ExportResult } from '../export';
+import type { ExportOptions, ExportResult } from '../export';
 import { fontSource } from '../fonts';
 import { toScene, type LyricLine, type Project } from '../project';
 import type { FromWorker, ToWorker } from '../worker';
@@ -49,8 +49,8 @@ export class SceneWorker {
     this.post({ type: 'snapshot' });
   }
 
-  export(bitrate: number): void {
-    this.post({ type: 'export', projectId: this.projectId, bitrate });
+  export(options: Omit<ExportOptions, 'projectId' | 'fps'>): void {
+    this.post({ type: 'export', options: { ...options, projectId: this.projectId } });
   }
 
   cancel(): void {
@@ -91,13 +91,15 @@ export class SceneWorker {
   }
 }
 
-/** Renders the whole project; `onCancel` receives a function that stops it. */
+/** One video to export: its size and which frames of the song it shows. */
+export type ExportPart = Pick<ExportOptions, 'first' | 'count' | 'short'> & { width: number; height: number };
+
+/** Renders a part of the project or all of it; `onCancel` receives a function that stops it. */
 export function exportProject(
-  projectId: string, project: Project, lines: LyricLine[], song: Song,
+  projectId: string, project: Project, lines: LyricLine[], song: Song, { width, height, ...frames }: ExportPart,
   onProgress: (frame: number) => void, onCancel: (cancel: () => void) => void,
 ): Promise<ExportResult | null> {
   return new Promise((resolve, reject) => {
-    const { width, height } = project.canvas;
     const worker = new SceneWorker(projectId, new OffscreenCanvas(width, height), song, (message) => {
       if (message.type === 'progress') onProgress(message.frame);
       else if (message.type === 'exported') finish(() => resolve(message.result));
@@ -110,6 +112,6 @@ export function exportProject(
     };
     // The worker stops by itself so that the server can delete the partial file.
     onCancel(() => worker.cancel());
-    worker.update(project, lines).then(() => worker.export(project.export.video_mbit * 1e6), reject);
+    worker.update(project, lines).then(() => worker.export({ ...frames, bitrate: project.export.video_mbit * 1e6 }), reject);
   });
 }

@@ -80,6 +80,8 @@ The studio opens at `http://127.0.0.1:8765`. If it does not find FFmpeg, a dialo
 - **Lyric timing:** Whisper listens to the song on your computer and puts a time in front of every line.
 - **Project profiles:** Save the look of a video and start new projects with it.
 - **Export in the browser:** H.264 MP4 at 24 to 60 fps, up to 3840 pixels wide or high.
+- **Shorts and subtitles:** Turns the best parts of a song into portrait videos and saves the lyrics as SRT files.
+- **Copyright and AI note:** Saves copyright, license and a machine-readable "Created by AI" note in the video.
 
 </td>
 <td width="50%" valign="top">
