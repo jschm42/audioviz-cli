@@ -1,5 +1,5 @@
-# Creates or updates the Docker container of the studio.
-param([Parameter(Mandatory)][ValidateSet('create', 'update')][string]$Command)
+# Creates or updates the Docker container of the studio. Usage: docker.ps1 [create|update]
+param([ValidateSet('create', 'update')][string]$Command = 'create')
 
 function Invoke-Checked([string]$Program) {
     & $Program @args

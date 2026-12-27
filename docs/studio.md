@@ -50,7 +50,7 @@ identical to the FFmpeg video.
 `scripts/docker.sh` (Linux, macOS) and `scripts/docker.ps1` (Windows) take a command:
 
 - `create` builds the image from your checkout and starts the container. Run it again after changing
-  `.env` or the code.
+  `.env` or the code. It is also what the scripts do without a command.
 - `update` runs `git pull`, fetches newer base images, then does the same.
 
 `docker compose logs -f` shows the output and `docker compose down` removes the container. Your data

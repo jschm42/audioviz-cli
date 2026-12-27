@@ -3,10 +3,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-case "${1:-}" in
+command="${1:-create}"
+case "$command" in
   create) ;;
   update) git pull --ff-only ;;
-  *) echo "Usage: $0 create|update" >&2; exit 2 ;;
+  *) echo "Usage: $0 [create|update]" >&2; exit 2 ;;
 esac
 
 # Like the studio itself: a data folder with the old name stays in use.
@@ -28,7 +29,7 @@ config=$(docker compose config --format json)
 data_dir=$(printf '%s\n' "$config" | sed -n 's/^ *"source": "\(.*\)",*$/\1/p')
 mkdir -p "$data_dir"
 
-if [ "$1" = update ]; then
+if [ "$command" = update ]; then
   docker compose build --pull
 else
   docker compose build
