@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { withoutNoise } from '../../numbers';
 import FieldRow from './FieldRow.vue';
+import NumberInput from './NumberInput.vue';
 
 const { min, max, step, unit = '', percent } = defineProps<{
   label: string;
@@ -15,16 +17,24 @@ const { min, max, step, unit = '', percent } = defineProps<{
 const model = defineModel<number>({ required: true });
 
 const size = computed(() => step ?? (max - min) / 100);
-const shown = computed(() => {
-  if (percent) return `${Math.round(model.value * 100)}%`;
-  const maximumFractionDigits = size.value < 0.1 ? 2 : size.value < 1 ? 1 : 0;
-  return `${model.value.toLocaleString('en', { maximumFractionDigits })}${unit === '%' ? unit : unit && ` ${unit}`}`;
+const factor = computed(() => (percent ? 100 : 1));
+const show = (value: number) => withoutNoise(value * factor.value, size.value * factor.value);
+const typed = computed({
+  get: () => show(model.value),
+  set: (value) => { model.value = value / factor.value; },
 });
 </script>
 
 <template>
-  <FieldRow v-slot="{ id }" :label="label" :hint="hint" :value="shown">
-    <input :id="id" type="range" :min="min" :max="max" :step="size" :value="model"
-      @input="model = ($event.target as HTMLInputElement).valueAsNumber" />
+  <FieldRow :label="label" :hint="hint">
+    <template #value>
+      <NumberInput v-model="typed" class="w-15 px-1.5 py-0.5 text-right tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        :aria-label="`${label}, type a value`" :min="show(min)" :max="show(max)" :step="show(size)" />
+      <span v-if="percent || unit" class="min-w-3.5 text-quiet">{{ percent ? '%' : unit }}</span>
+    </template>
+    <template #default="{ id }">
+      <input :id="id" type="range" :min="min" :max="max" :step="size" :value="model"
+        @input="model = ($event.target as HTMLInputElement).valueAsNumber" />
+    </template>
   </FieldRow>
 </template>

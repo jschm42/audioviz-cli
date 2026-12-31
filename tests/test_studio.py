@@ -143,6 +143,38 @@ def test_single_text_of_an_older_project_becomes_the_first_of_the_list(client, p
     assert [(item["content"], item["style"]) for item in text["items"]] == [("Hello", style)]
 
 
+def test_text_looks_are_saved_and_missing_in_older_projects(client, project_id, studio):
+    url = f"/api/projects/{project_id}"
+    project = client.get(url).json()
+    look = {
+        "opacity": 0.5,
+        "gradient": "vertical",
+        "color_end": "#112233",
+        "glow_color": "#445566",
+        "glow_opacity": 0.8,
+        "glow_size": 60,
+        "animation": "letters",
+        "animation_seconds": 2,
+    }
+    styles = [project["lyrics"]["style"], project["text"]["items"][0]["style"]]
+    for style in styles:
+        style |= look
+    assert client.put(url, json=project).status_code == 200
+    assert client.get(url).json() == project
+    for wrong in ({"opacity": 2}, {"gradient": "round"}, {"animation": "spin"}):
+        lyrics = project["lyrics"] | {"style": styles[0] | wrong}
+        assert client.put(url, json=project | {"lyrics": lyrics}).status_code == 422
+
+    for style in styles:
+        for name in look:
+            del style[name]
+    (studio.store.folder(project_id) / "studio.json").write_text(json.dumps(project))
+    old = client.get(url).json()
+    for style in (old["lyrics"]["style"], old["text"]["items"][0]["style"]):
+        plain = (style["opacity"], style["gradient"], style["glow_opacity"], style["animation"])
+        assert plain == (1, "none", 0, "none")
+
+
 def test_images_are_saved_and_missing_in_older_projects(client, project_id, studio):
     url = f"/api/projects/{project_id}"
     assert client.put(f"{url}/upload/image", params={"name": "a.mp4"}, content=b"x").is_error
@@ -152,6 +184,10 @@ def test_images_are_saved_and_missing_in_older_projects(client, project_id, stud
     assert client.put(url, json=project).status_code == 200
     [item] = client.get(url).json()["images"]["items"]
     assert (item["src"], item["size"], item["opacity"]) == ("assets/Logo.png", 20, 1)
+    assert item["shadow_opacity"] == 0  # images of older projects look as before
+    project["images"]["items"] = [item | {"shadow_opacity": 0.6, "shadow_x": -20}]
+    assert client.put(url, json=project).status_code == 200
+    assert client.get(url).json() == project
     project["images"]["items"] = [{"src": "../secret.png"}]
     assert client.put(url, json=project).status_code == 422
 

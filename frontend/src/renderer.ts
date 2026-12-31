@@ -3,9 +3,10 @@ import { AUDIO_SOURCES, type AnalysisTrack, type AudioFrame } from './analysis';
 import type { Effect } from './effects';
 import { dataRow, emptyTexture, fullscreenMaterial, hexToVector } from './gpu';
 import { ImageOverlay } from './images';
-import { fadeAt, visibleAt } from './layers';
+import { fadeAt, NOTHING, visibleAt } from './layers';
 import type { LyricLine, Scene } from './project';
 import { TextOverlay } from './text';
+import { appearedAt } from './text-animation';
 import { VisualizerLayer } from './visualizer';
 
 const EFFECT_HEAD = `
@@ -65,8 +66,6 @@ void main() {
   color = over(color, texture(u_lyrics, v_uv) * u_lyrics_opacity);
   out_color = vec4(over(color, texture(u_text, v_uv) * u_text_opacity), 1.0);
 }`;
-
-const NOTHING = { items: [], opacity: 0 };
 
 /** A picture or video frame of the background; without a texture nothing is drawn. */
 export interface Layer {
@@ -302,9 +301,11 @@ export class StudioRenderer {
 
   private drawTexts(seconds: number): void {
     const layer = this.scene?.text;
-    const { items, opacity } = layer ? visibleAt(layer, seconds, this.options.track.info.duration) : NOTHING;
+    const { items, opacity, time, length } = layer ? visibleAt(layer, seconds, this.options.track.info.duration) : NOTHING;
     // Keeps the drawn texts while nothing is visible, they are often needed again.
-    if (opacity > 0) this.text.draw(items.map(({ content, style }) => ({ content, style })));
+    if (opacity > 0) {
+      this.text.draw(items.map(({ content, style }) => ({ content, style, appeared: appearedAt(style, time, length) })));
+    }
     this.composite.uniforms.u_text_opacity.value = opacity;
   }
 
@@ -316,8 +317,9 @@ export class StudioRenderer {
       this.composite.uniforms.u_lyrics_opacity.value = 0;
       return;
     }
-    this.lyrics.draw([{ content: line.text, style: lyrics.style }]);
-    this.composite.uniforms.u_lyrics_opacity.value = fadeAt(time - line.start, line.end - line.start, lyrics.fade);
+    const [shown, length] = [time - line.start, line.end - line.start];
+    this.lyrics.draw([{ content: line.text, style: lyrics.style, appeared: appearedAt(lyrics.style, shown, length) }]);
+    this.composite.uniforms.u_lyrics_opacity.value = fadeAt(shown, length, lyrics.fade);
   }
 
   private setAudio(frame: number): AudioFrame {

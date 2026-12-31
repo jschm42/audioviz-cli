@@ -46,11 +46,21 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
     a ring turns.
 - **Images**: up to 50 pictures (`.png`, `.jpg`, `.webp`) in front of the effect and visualizer and
   behind lyrics and texts, for example a logo or a cover. Each has its own position, size, opacity,
-  rotation and round corners. They are visible at the same time or one after the other, like texts.
+  rotation, round corners and shadow. They are visible at the same time or one after the other, like texts.
 - **Texts**: up to 50 texts, each with its own font, colors and position. They are visible all at the
   same time for the whole song, or one after the other, each for its own number of seconds. A sequence
   starts over until the song ends, unless you switch that off. An empty text makes a pause. The
   optional fade applies to every text of a sequence, else to the start and end of the song.
+- **Shadow** of texts, lyrics and images: off at an opacity of 0%. A dark shadow is hardly visible on
+  a dark background; a light color or an outline helps there.
+- **Look of texts and lyrics**: both have the same settings. **Opacity** applies to the whole text with
+  its shadow, glow, outline and box. A **gradient** runs from the color to a second color, from top to
+  bottom or from left to right, across all rows. **Glow** puts a light behind the letters. With an
+  **animation** the text rises, zooms in or is written word by word or letter by letter. It plays at the
+  start of every line of the lyrics and of every text of a sequence; texts that are visible all at the
+  same time play it once at the start of the song. If a text is shown only briefly, its animation is
+  complete after half of that time.
+- **Sliders**: every value with a slider can also be typed in as a number next to its name.
 - **Fonts**: 12 fonts from Google Fonts are included, with a hint which music they suit. You can also
   use your own files (`.ttf`, `.otf`, `.woff2`), for texts and lyrics.
 - **Mastering profiles**: seven come with the studio. Change the values and save them as your own

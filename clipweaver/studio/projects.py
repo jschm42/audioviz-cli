@@ -100,6 +100,17 @@ class TextStyle(_Model):
     box_color: Color = "#000000"
     box_opacity: Share = 0.4
     box_padding: float = Field(30, ge=0, le=200)
+    # Applies to the finished text, together with its shadow, glow, border and box.
+    opacity: Share = 1
+    # A gradient runs from `color` to `color_end`.
+    gradient: Literal["none", "vertical", "horizontal"] = "none"
+    color_end: Color = "#ffb347"
+    glow_color: Color = "#ffffff"
+    glow_opacity: Share = 0
+    glow_size: float = Field(40, ge=0, le=200)  # percent of the font size
+    # How the text appears, and how many seconds that takes.
+    animation: Literal["none", "rise", "zoom", "words", "letters"] = "none"
+    animation_seconds: float = Field(0.8, ge=0.1, le=10)
 
 
 class Clip(_Model):
@@ -184,7 +195,13 @@ class ImageItem(_Model):
     y: Share = 0.5
     opacity: Share = 1
     rotation: float = Field(0, ge=-180, le=180)  # degrees, clockwise
-    corners: float = Field(0, ge=0, le=50)  # radius in percent of the shorter image side
+    # Corner radius and shadow are percent of the shorter image side.
+    corners: float = Field(0, ge=0, le=50)
+    shadow_color: Color = "#000000"
+    shadow_opacity: Share = 0
+    shadow_blur: float = Field(15, ge=0, le=200)
+    shadow_x: float = Field(5, ge=-100, le=100)
+    shadow_y: float = Field(5, ge=-100, le=100)
 
 
 class ImageLayer(_Layer):

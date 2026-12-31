@@ -4,6 +4,7 @@ import { CheckField, ColorField, FieldGroup, SelectField, SliderField } from './
 import { useOpenProject } from './useProject';
 import { VISUALIZER_PRESETS } from './visualizerPresets';
 
+// The server only takes whole numbers of bars and blocks, so typed ones are rounded.
 const { visualizer: look } = useOpenProject().project;
 const bars = computed(() => ['bars', 'mirror', 'dots'].includes(look.style));
 const boxes = computed(() => look.style === 'bars' || look.style === 'mirror');
@@ -65,7 +66,7 @@ const middle = computed({
     </FieldGroup>
 
     <FieldGroup v-if="spectrum" title="Frequencies">
-      <SliderField v-model="look.bars" :label="bars ? 'Number' : 'Points'" :min="4" :max="128" :step="1" />
+      <SliderField :model-value="look.bars" @update:model-value="look.bars = Math.round($event)" :label="bars ? 'Number' : 'Points'" :min="4" :max="128" :step="1" />
       <SelectField v-model="look.order" label="Order" :options="[['rising', 'Low to high'], ['falling', 'High to low'], ['center', 'Low in the middle'], ['edges', 'Low at both ends']]" />
       <div class="pair">
         <SliderField v-model="look.low" label="From" unit="Hz" :min="40" :max="1000" :step="10" />
@@ -76,7 +77,7 @@ const middle = computed({
 
     <FieldGroup v-if="boxes" title="Bars">
       <SliderField v-model="look.roundness" label="Round corners" percent :min="0" :max="1" />
-      <SliderField v-model="look.segments" label="Blocks per bar" :min="0" :max="40" :step="1" hint="0 draws solid bars." />
+      <SliderField :model-value="look.segments" @update:model-value="look.segments = Math.round($event)" label="Blocks per bar" :min="0" :max="40" :step="1" hint="0 draws solid bars." />
     </FieldGroup>
 
     <FieldGroup title="Movement">
