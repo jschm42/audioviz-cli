@@ -27,6 +27,17 @@ test('every text of a sequence fades in and out', () => {
   assert.equal(shown({ fade: 1 }, 6.5, 7)[1], 0.5); // the song ends during the text
 });
 
+test('tells since when a text is visible and how long it stays', () => {
+  const since = (changes: Partial<Layer<TextItem>>, seconds: number, duration: number) => {
+    const { time, length } = visibleAt(layer(changes), seconds, duration);
+    return [time, length];
+  };
+  assert.deepEqual(since({}, 15, 100), [1, 6]);
+  assert.deepEqual(since({}, 5, 7), [1, 3]); // the song ends during the text
+  assert.deepEqual(since({ mode: 'together' }, 5, 100), [5, 100]);
+  assert.deepEqual(since({}, 0, 1 / 30), [Infinity, Infinity]); // without a song
+});
+
 test('without a song the texts are visible', () => {
   assert.deepEqual(shown({ fade: 2 }, 0, 1 / 30), ['a', 1]);
   assert.deepEqual(shown({ mode: 'together', fade: 2 }, 0, 1 / 30), ['ab', 1]);

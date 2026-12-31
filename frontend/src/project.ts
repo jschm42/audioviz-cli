@@ -21,6 +21,17 @@ export interface TextStyle {
   box_color: string;
   box_opacity: number;
   box_padding: number;
+  /** Of the finished text, together with its shadow, glow, border and box. */
+  opacity: number;
+  /** Runs from `color` to `color_end`. */
+  gradient: 'none' | 'vertical' | 'horizontal';
+  color_end: string;
+  glow_color: string;
+  glow_opacity: number;
+  glow_size: number;
+  /** How the text appears, and how many seconds that takes. */
+  animation: 'none' | 'rise' | 'zoom' | 'words' | 'letters';
+  animation_seconds: number;
 }
 
 /** Things that are visible at the same time or one after the other. */
@@ -54,6 +65,12 @@ export interface ImageItem {
   rotation: number;
   /** Radius in percent of the shorter image side. */
   corners: number;
+  /** Off at 0. Softness and offsets are percent of the shorter image side. */
+  shadow_color: string;
+  shadow_opacity: number;
+  shadow_blur: number;
+  shadow_x: number;
+  shadow_y: number;
 }
 
 export interface Clip {

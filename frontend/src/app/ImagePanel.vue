@@ -5,13 +5,15 @@ import { FileButton, NumberField, ProblemText, SliderField } from './fields';
 import ItemList from './ItemList.vue';
 import LayerFields from './LayerFields.vue';
 import { ACCEPT, copyShared, uploadFile } from './media';
+import ShadowFields from './ShadowFields.vue';
 import SharedFiles from './SharedFiles.vue';
 import { useAction } from './useAction';
 import { useItems } from './useItems';
 import { useOpenProject } from './useProject';
 
 const MAX_IMAGES = 50;
-const NEW_IMAGE = { seconds: 8, size: 30, y: 0.5, opacity: 1, rotation: 0, corners: 0 };
+const NO_SHADOW = { shadow_color: '#000000', shadow_opacity: 0, shadow_blur: 15, shadow_x: 5, shadow_y: 5 };
+const NEW_IMAGE = { seconds: 8, size: 30, y: 0.5, opacity: 1, rotation: 0, corners: 0, ...NO_SHADOW };
 /** Images that are visible together start next to each other. */
 const PLACES = [0.5, 0.2, 0.8];
 
@@ -62,6 +64,7 @@ const copy = (name: string) => run(async () => addImage(await copyShared(id, 'im
         <SliderField v-model="item.rotation" label="Rotation" unit="°" :min="-180" :max="180" :step="1" />
         <SliderField v-model="item.corners" label="Round corners" unit="%" :min="0" :max="50" />
       </div>
+      <ShadowFields v-model="item" />
     </template>
   </div>
 </template>
