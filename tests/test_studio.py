@@ -339,6 +339,41 @@ def test_import_of_a_command_line_config(client, studio, tmp_path):
     assert json.loads((folder / "project.json").read_text()) == old
 
 
+def test_visualizer_of_an_older_project_keeps_its_look():
+    old = {
+        "enabled": True,
+        "style": "mirror",
+        "color": "#112233",
+        "color_end": "#445566",
+        "opacity": 0.5,
+        "x": 0.5,
+        "y": 0.5,
+        "width": 1,
+        "height": 0.4,
+        "thickness": 0.3,
+        "gain": 2,
+    }
+    look = Project.model_validate({"title": "Old", "visualizer": old}).visualizer
+    assert look.model_dump() | old == look.model_dump()
+    assert (look.shape, look.bars, look.low, look.high) == ("flat", 64, 40, 16000)
+    assert (look.fall, look.peak_hold, look.segments, look.glow, look.color_mid) == (
+        0,
+        0,
+        0,
+        0,
+        None,
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"style": "stars"}, {"bars": 129}, {"low": 1500}, {"high": 1000}, {"color_mid": "red"}],
+)
+def test_rejects_a_visualizer_that_cannot_be_drawn(change):
+    with pytest.raises(ValueError, match=next(iter(change))):
+        Project.model_validate({"title": "Song", "visualizer": change})
+
+
 def test_position_expressions_cannot_run_code():
     assert _center("0:520", 1280, 200) == (0.5, pytest.approx(620 / 720))
     assert _center("(W-w)/2:(H-h)", 700, 100) == (0.5, pytest.approx(670 / 720))

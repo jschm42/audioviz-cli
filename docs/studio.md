@@ -33,6 +33,17 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
 - **Background**: any number of pictures and videos that play one after the other and start over
   until the song ends, with an adjustable cross-fade. Videos are shown in full length or for a
   chosen time; their sound is not used. The browser has to know the codec, MP4 with H.264 is safe.
+- **Visualizer**: shows the frequencies (bars, mirrored bars, dots, spectrum line or area) or the
+  waveform (wave line or area), straight or as a ring. The presets are a quick start and keep your
+  colors and opacity.
+  - *Colors*: two or three colors that change along the picture, with the height or with the loudness,
+    and a glow.
+  - *Size and position*: width or radius, height, center and rotation.
+  - *Frequencies*: number of bars, the range in Hz, where the low frequencies are, and the contrast
+    between loud and quiet ones.
+  - *Bars*: round corners, and blocks like on an LED meter.
+  - *Movement*: how slowly bars fall, how long peak markers stay, growing with the bass, and how fast
+    a ring turns.
 - **Images**: up to 50 pictures (`.png`, `.jpg`, `.webp`) in front of the effect and visualizer and
   behind lyrics and texts, for example a logo or a cover. Each has its own position, size, opacity,
   rotation and round corners. They are visible at the same time or one after the other, like texts.

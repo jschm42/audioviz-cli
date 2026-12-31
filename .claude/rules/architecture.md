@@ -25,6 +25,7 @@
 
 - `app/` is the interface in Vue.
 - `renderer.ts`, `background.ts` and `text.ts` draw a frame with Three.js. `worker.ts` runs them in a worker, for the preview and for the export.
+- `visualizer.ts` draws frequencies and waveform, `spectrum.ts` calculates the bars from the analysis. `gpu.ts` has the helpers that it shares with the renderer.
 - `shorts.ts` turns a Short into frames of the song.
 - `layers.ts` decides which texts and images are visible at a time, `overlay.ts` draws them (`text.ts`, `images.ts`), `fonts.ts` lists the included fonts.
 - `probe.ts` and `develop.ts` compile, measure and correct effects written by a model.

@@ -131,9 +131,12 @@ class Background(_Model):
 
 class Visualizer(_Model):
     enabled: bool = False
-    style: Literal["bars", "mirror", "line", "area"] = "bars"
+    style: Literal["bars", "mirror", "dots", "line", "area", "curve", "hills"] = "bars"
+    shape: Literal["flat", "ring"] = "flat"
     color: Color = "#ffffff"
+    color_mid: Color | None = None  # None mixes the other two
     color_end: Color = "#ffffff"
+    gradient: Literal["across", "up", "loudness"] = "across"
     opacity: Share = 0.9
     x: Share = 0.5
     y: Share = 0.78
@@ -141,6 +144,22 @@ class Visualizer(_Model):
     height: float = Field(0.2, ge=0.02, le=1)
     thickness: float = Field(0.6, ge=0.05, le=1)
     gain: float = Field(1, ge=0.1, le=5)
+    radius: float = Field(0.2, ge=0.02, le=0.6)  # of a ring, in shares of the shorter video side
+    rotation: float = Field(0, ge=-180, le=180)  # degrees, clockwise
+    spin: float = Field(0, ge=-90, le=90)  # degrees per second, only for a ring
+    pulse: Share = 0  # how much it grows with the bass
+    glow: Share = 0
+    # The fields below only change styles that show frequencies.
+    bars: int = Field(64, ge=4, le=128)
+    roundness: Share = 0
+    segments: int = Field(0, ge=0, le=40)  # blocks per bar, 0 is off
+    fall: float = Field(0, ge=0, le=2)  # seconds from the top to the bottom
+    peak_hold: float = Field(0, ge=0, le=2)  # seconds, 0 shows no peak markers
+    # Hz, within what analysis.py measures. The limits keep low below high.
+    low: float = Field(40, ge=40, le=1000)
+    high: float = Field(16000, ge=1500, le=16000)
+    order: Literal["rising", "falling", "center", "edges"] = "rising"
+    contrast: float = Field(1, ge=0.3, le=4)
 
 
 class TextItem(_Model):
