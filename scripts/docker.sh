@@ -44,7 +44,10 @@ else
   docker compose up -d --wait --wait-timeout 60
 fi
 port=$(printf '%s\n' "$config" | sed -n 's/^ *"CLIPWEAVER_PORT": "\(.*\)",*$/\1/p')
-token=$(cat "$data_dir/studio-token")
-echo "Studio: http://clipweaver.localhost:$port/?token=$token"
-if [ -n "$public_url" ]; then echo "From other computers: $public_url/?token=$token"; fi
+echo "Studio: http://clipweaver.localhost:$port/"
+if [ -n "$public_url" ]; then echo "From other computers: $public_url/"; fi
+# Only there until the first account exists.
+if [ -f "$data_dir/studio-setup-code" ]; then
+  echo "Create your account there with the setup code $(cat "$data_dir/studio-setup-code")"
+fi
 echo "Data: $data_dir"

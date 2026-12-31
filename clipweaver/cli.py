@@ -132,13 +132,13 @@ def build_parser() -> argparse.ArgumentParser:
     studio.add_argument(
         "--host",
         default="127.0.0.1",
-        help="Address to listen on. Others than 127.0.0.1 require the token in the printed address and open no browser",
+        help="Address to listen on. Others than 127.0.0.1 require signing in with a name and a password",
     )
     studio.add_argument(
         "--public-url",
         default=env_setting(PUBLIC_URL),
         help="Address of a reverse proxy with HTTPS in front of the studio, for example https://studio.lan. "
-        f"Requires the token (default: {PUBLIC_URL} from the environment or .env)",
+        f"Requires signing in (default: {PUBLIC_URL} from the environment or .env)",
     )
     studio.add_argument("--no-browser", action="store_true", help="Do not open a browser")
 

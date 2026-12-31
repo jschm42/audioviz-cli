@@ -1,6 +1,7 @@
 import { inject, onScopeDispose, provide, ref, watch, type InjectionKey } from 'vue';
 import { api } from '../api';
 import type { Project } from '../project';
+import { session } from './session';
 import { messageOf } from './useAction';
 
 const SAVE_DELAY_MS = 500;
@@ -55,6 +56,9 @@ export function useProject(id: string) {
     }
   };
   load();
+
+  // What could not be saved after the session had ended is saved after signing in again.
+  watch(() => session.value?.user, (user) => { if (user) flush().catch(() => undefined); });
 
   const warn = (event: BeforeUnloadEvent) => {
     if (!unsaved) return;

@@ -33,9 +33,11 @@ try {
         Invoke-Checked docker compose up -d --wait --wait-timeout 60 studio proxy
     }
     else { Invoke-Checked docker compose up -d --wait --wait-timeout 60 }
-    $token = Get-Content (Join-Path $dataDir 'studio-token')
-    Write-Host "Studio: http://clipweaver.localhost:$($studio.environment.CLIPWEAVER_PORT)/?token=$token"
-    if ($publicUrl) { Write-Host "From other computers: $publicUrl/?token=$token" }
+    Write-Host "Studio: http://clipweaver.localhost:$($studio.environment.CLIPWEAVER_PORT)/"
+    if ($publicUrl) { Write-Host "From other computers: $publicUrl/" }
+    # Only there until the first account exists.
+    $codeFile = Join-Path $dataDir 'studio-setup-code'
+    if (Test-Path $codeFile) { Write-Host "Create your account there with the setup code $(Get-Content $codeFile)" }
     Write-Host "Data: $dataDir"
 }
 finally {

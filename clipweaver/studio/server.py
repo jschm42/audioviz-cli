@@ -22,7 +22,8 @@ from pydantic import BaseModel, Field
 
 from clipweaver.make_ass import AssgenError
 from clipweaver.studio.about import about
-from clipweaver.studio.access import STUDIO_HOST, access_token, check_access, public_host
+from clipweaver.studio.access import STUDIO_HOST, add_access_routes, check_access, public_host
+from clipweaver.studio.accounts import AccountError, Accounts, SignInError
 from clipweaver.studio.ai import EffectWriter, propose_directions
 from clipweaver.studio.analysis import AnalysisError
 from clipweaver.studio.budget import BudgetError
@@ -64,6 +65,8 @@ ERROR_CODES: dict[type[Exception], int] = {
     AnalysisError: 400,
     BudgetError: 402,
     AccessError: 409,
+    AccountError: 400,
+    SignInError: 403,  # 401 is for a missing session
     AiError: 424,
 }
 
@@ -129,11 +132,11 @@ def _is_local(netloc: str) -> bool:
     return urlsplit(f"//{netloc}").hostname in LOCAL_HOSTS
 
 
-def base_app(token: str | None = None, public: str | None = None) -> FastAPI:
+def base_app(accounts: Accounts | None = None, public: str | None = None) -> FastAPI:
     """An app that only answers this computer and turns known errors into messages.
 
     `public` is the host of a reverse proxy with HTTPS that may pass requests on.
-    The Host header can be forged, so a server that others can reach needs a token as well.
+    The Host header can be forged, so a server that others can reach needs accounts as well.
     """
     app = FastAPI(title="ClipWeaver Studio", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -143,11 +146,11 @@ def base_app(token: str | None = None, public: str | None = None) -> FastAPI:
         # that another program serves on this computer: the settings name programs to run.
         origin = request.headers.get("origin")
         host = request.headers.get("host", "")
-        is_public = bool(token and public) and host.lower() == public
+        is_public = bool(accounts and public) and host.lower() == public
         own = f"https://{public}" if is_public else f"http://{host}"
         if not (is_public or _is_local(host)) or origin not in (None, own):
             return JSONResponse({"detail": "Only local access is allowed"}, status_code=403)
-        if token and (denied := check_access(request, token, is_public)):
+        if accounts and (denied := check_access(request, accounts, is_public)):
             return denied
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -175,9 +178,10 @@ def add_static_files(app: FastAPI) -> None:
 
 
 def create_app(
-    studio: Studio, work_dir: Path, token: str | None = None, public: str | None = None
+    studio: Studio, work_dir: Path, accounts: Accounts | None = None, public: str | None = None
 ) -> FastAPI:
-    app = base_app(token, public)
+    app = base_app(accounts, public)
+    add_access_routes(app, accounts)
     _add_project_routes(app, studio)
     _add_media_routes(app, studio)
     _add_export_routes(app, studio, work_dir)
@@ -608,23 +612,23 @@ def run_studio(
 ) -> None:
     public = public_host(public_url) if public_url else None
     # Behind a reverse proxy others can reach the studio too, whatever it listens on.
-    token = None if host in LOOPBACK and not public else access_token(studio.config_path.parent)
-    url = f"http://{STUDIO_HOST}:{port}/?token={token}" if token else f"http://127.0.0.1:{port}/"
+    is_reachable = host not in LOOPBACK or public is not None
+    accounts = Accounts(studio.config_path.parent) if is_reachable else None
+    url = f"http://{STUDIO_HOST if accounts else '127.0.0.1'}:{port}/"
     if not STATIC_DIR.is_dir():
         print("Frontend is not built. Run: cd frontend && npm install && npm run build")
     # Before the address is printed, so that nobody else can answer there.
-    sockets = open_sockets(host, port) if token else None
+    sockets = open_sockets(host, port) if accounts else None
     work_dir = Path(tempfile.mkdtemp(prefix="clipweaver-studio-"))
     print(f"Studio: {url}\nProjects: {studio.store.root}")
     if public:
-        print(f"From other computers: https://{public}/?token={token}")
-    if token:
-        # Other users of this computer can see the arguments of the browser, so also the token.
-        print("Open this address yourself. The browser does not start, to keep the token secret.")
-    elif open_browser and STATIC_DIR.is_dir():
+        print(f"From other computers: https://{public}/")
+    if accounts and accounts.setup_code:
+        print(f"Create your account there with the setup code {accounts.setup_code}")
+    if open_browser and STATIC_DIR.is_dir():
         threading.Timer(1.0, webbrowser.open, [url]).start()
     try:
-        app = create_app(studio, work_dir, token, public)
+        app = create_app(studio, work_dir, accounts, public)
         config = uvicorn.Config(app, host=host, port=port, log_level="warning")
         with contextlib.suppress(KeyboardInterrupt):
             uvicorn.Server(config).run(sockets=sockets)
