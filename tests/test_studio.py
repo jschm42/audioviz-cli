@@ -184,6 +184,10 @@ def test_images_are_saved_and_missing_in_older_projects(client, project_id, stud
     assert client.put(url, json=project).status_code == 200
     [item] = client.get(url).json()["images"]["items"]
     assert (item["src"], item["size"], item["opacity"]) == ("assets/Logo.png", 20, 1)
+    assert item["shadow_opacity"] == 0  # images of older projects look as before
+    project["images"]["items"] = [item | {"shadow_opacity": 0.6, "shadow_x": -20}]
+    assert client.put(url, json=project).status_code == 200
+    assert client.get(url).json() == project
     project["images"]["items"] = [{"src": "../secret.png"}]
     assert client.put(url, json=project).status_code == 422
 

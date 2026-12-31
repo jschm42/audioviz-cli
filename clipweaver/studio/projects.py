@@ -176,7 +176,13 @@ class ImageItem(_Model):
     y: Share = 0.5
     opacity: Share = 1
     rotation: float = Field(0, ge=-180, le=180)  # degrees, clockwise
-    corners: float = Field(0, ge=0, le=50)  # radius in percent of the shorter image side
+    # Corner radius and shadow are percent of the shorter image side.
+    corners: float = Field(0, ge=0, le=50)
+    shadow_color: Color = "#000000"
+    shadow_opacity: Share = 0
+    shadow_blur: float = Field(15, ge=0, le=200)
+    shadow_x: float = Field(5, ge=-100, le=100)
+    shadow_y: float = Field(5, ge=-100, le=100)
 
 
 class ImageLayer(_Layer):

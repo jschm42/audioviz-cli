@@ -2,6 +2,7 @@
 import type { TextStyle } from '../project';
 import { CheckField, ColorField, FieldGroup, SelectField, SliderField } from './fields';
 import FontField from './FontField.vue';
+import ShadowFields from './ShadowFields.vue';
 
 const GRADIENTS = [['none', 'Off'], ['vertical', 'Top to bottom'], ['horizontal', 'Left to right']] as const;
 const ANIMATIONS = [
@@ -37,15 +38,7 @@ const style = defineModel<TextStyle>({ required: true });
     <ColorField v-model="style.glow_color" label="Color" />
     <SliderField v-model="style.glow_size" label="Size" unit="%" :min="0" :max="200" />
   </FieldGroup>
-  <FieldGroup title="Shadow">
-    <SliderField v-model="style.shadow_opacity" label="Opacity" percent :min="0" :max="1" />
-    <ColorField v-model="style.shadow_color" label="Color" />
-    <SliderField v-model="style.shadow_blur" label="Softness" unit="%" :min="0" :max="200" />
-    <div class="pair">
-      <SliderField v-model="style.shadow_x" label="Horizontal offset" unit="%" :min="-50" :max="50" />
-      <SliderField v-model="style.shadow_y" label="Vertical offset" unit="%" :min="-50" :max="50" />
-    </div>
-  </FieldGroup>
+  <ShadowFields v-model="style" />
   <FieldGroup title="Outline">
     <SliderField v-model="style.border_width" label="Width" unit="%" :min="0" :max="30" :step="0.5" />
     <ColorField v-model="style.border_color" label="Color" />

@@ -65,6 +65,12 @@ export interface ImageItem {
   rotation: number;
   /** Radius in percent of the shorter image side. */
   corners: number;
+  /** Off at 0. Softness and offsets are percent of the shorter image side. */
+  shadow_color: string;
+  shadow_opacity: number;
+  shadow_blur: number;
+  shadow_x: number;
+  shadow_y: number;
 }
 
 export interface Clip {

@@ -35,11 +35,13 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
   chosen time; their sound is not used. The browser has to know the codec, MP4 with H.264 is safe.
 - **Images**: up to 50 pictures (`.png`, `.jpg`, `.webp`) in front of the effect and visualizer and
   behind lyrics and texts, for example a logo or a cover. Each has its own position, size, opacity,
-  rotation and round corners. They are visible at the same time or one after the other, like texts.
+  rotation, round corners and shadow. They are visible at the same time or one after the other, like texts.
 - **Texts**: up to 50 texts, each with its own font, colors and position. They are visible all at the
   same time for the whole song, or one after the other, each for its own number of seconds. A sequence
   starts over until the song ends, unless you switch that off. An empty text makes a pause. The
   optional fade applies to every text of a sequence, else to the start and end of the song.
+- **Shadow** of texts, lyrics and images: off at an opacity of 0%. A dark shadow is hardly visible on
+  a dark background; a light color or an outline helps there.
 - **Look of texts and lyrics**: both have the same settings. **Opacity** applies to the whole text with
   its shadow, glow, outline and box. A **gradient** runs from the color to a second color, from top to
   bottom or from left to right, across all rows. **Glow** puts a light behind the letters. With an

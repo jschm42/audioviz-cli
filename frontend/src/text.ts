@@ -1,4 +1,4 @@
-import { Overlay } from './overlay';
+import { castShadow, Overlay, withAlpha, type Context, type Paint } from './overlay';
 import type { TextStyle } from './project';
 import { poseOf, writtenRows } from './text-animation';
 
@@ -12,12 +12,9 @@ export interface TextBlock {
   appeared: number;
 }
 
-type Context = OffscreenCanvasRenderingContext2D;
 
 /** Texts in front of the picture. */
 export class TextOverlay extends Overlay {
-  private single: Context | null = null;
-
   draw(blocks: TextBlock[]): void {
     this.redraw(blocks, (context, width, height) => {
       for (const block of blocks) if (block.content) this.drawBlock(context, block, width, height);
@@ -28,36 +25,38 @@ export class TextOverlay extends Overlay {
     const { style, appeared } = block;
     const { shift, scale, alpha } = poseOf(style.animation, appeared);
     const opacity = alpha * style.opacity;
+    const letters = (paint: Paint) => this.apart('letters', paint);
     if (opacity === 1 && scale === 1 && shift === 0) {
-      drawText(context, block, width, height);
+      drawText(context, block, width, height, letters);
       return;
     }
     // The text is finished on a canvas of its own, else the outline would shine through the letters.
-    const single = this.single ??= new OffscreenCanvas(width, height).getContext('2d')!;
-    single.clearRect(0, 0, width, height);
-    single.save();
-    drawText(single, block, width, height);
-    single.restore();
+    const group = this.apart('group', (single) => drawText(single, block, width, height, letters));
     const [x, y] = [style.x * width, style.y * height];
     context.save();
     context.globalAlpha = opacity;
     context.imageSmoothingQuality = 'high';
     context.translate(x, y + shift * fontSize(style, width, height));
     context.scale(scale, scale);
-    context.drawImage(single.canvas, -x, -y);
+    context.drawImage(group, -x, -y);
     context.restore();
   }
 }
 
 const fontSize = (style: TextStyle, width: number, height: number) => (style.size / 100) * Math.min(width, height);
 
-function drawText(context: Context, { content, style, appeared }: TextBlock, width: number, height: number): void {
+function drawText(
+  context: Context, { content, style, appeared }: TextBlock, width: number, height: number, letters: (paint: Paint) => OffscreenCanvas,
+): void {
   const size = fontSize(style, width, height);
   const family = style.font ? `"${fontName(style.font)}", ` : '';
-  context.font = `${style.bold ? 600 : 400} ${size}px ${family}"Segoe UI", system-ui, sans-serif`;
-  context.textAlign = 'left';
-  context.textBaseline = 'middle';
-  context.lineJoin = 'round';
+  const setFont = (target: Context) => {
+    target.font = `${style.bold ? 600 : 400} ${size}px ${family}"Segoe UI", system-ui, sans-serif`;
+    target.textAlign = 'left';
+    target.textBaseline = 'middle';
+    target.lineJoin = 'round';
+  };
+  setFont(context);
 
   const rows = content.split('\n').flatMap((row) => wrap(context, row, width * 0.92));
   const rowHeight = size * 1.25;
@@ -84,21 +83,30 @@ function drawText(context: Context, { content, style, appeared }: TextBlock, wid
   if (style.glow_opacity > 0) drawGlow(context, written, style, size, border, longest + width);
   const fill = fillOf(context, style, { left, right: left + longest, top: top - size / 2, bottom: bottom + size / 2 });
 
-  for (const { row, x, y } of written) {
-    context.shadowColor = withAlpha(style.shadow_color, style.shadow_opacity);
-    context.shadowBlur = (style.shadow_blur / 100) * size;
-    context.shadowOffsetX = (style.shadow_x / 100) * size;
-    context.shadowOffsetY = (style.shadow_y / 100) * size;
-    if (border > 0) {
-      context.strokeStyle = style.border_color;
-      context.lineWidth = border * 2;
-      context.strokeText(row, x, y);
-      context.shadowColor = 'transparent';
+  const write = (target: Context) => {
+    for (const { row, x, y } of written) {
+      if (border > 0) {
+        target.strokeStyle = style.border_color;
+        target.lineWidth = border * 2;
+        target.strokeText(row, x, y);
+      }
+      target.fillStyle = fill;
+      target.fillText(row, x, y);
     }
-    context.fillStyle = fill;
-    context.fillText(row, x, y);
-    context.shadowColor = 'transparent';
+  };
+  if (style.shadow_opacity === 0) {
+    write(context);
+    return;
   }
+  // The finished letters cast the shadow, else the shadow of an outline would be hollow.
+  const finished = letters((target) => {
+    setFont(target);
+    write(target);
+  });
+  context.save();
+  castShadow(context, style, size);
+  context.drawImage(finished, 0, 0);
+  context.restore();
 }
 
 /** One color, or a gradient across all rows. */
@@ -147,8 +155,4 @@ function wrap(context: Context, text: string, available: number): string[] {
     }
   }
   return [...rows, row];
-}
-
-function withAlpha(hex: string, alpha: number): string {
-  return hex + Math.round(alpha * 255).toString(16).padStart(2, '0');
 }
