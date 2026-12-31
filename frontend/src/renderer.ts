@@ -1,19 +1,13 @@
 import * as THREE from 'three';
 import { AUDIO_SOURCES, type AnalysisTrack, type AudioFrame } from './analysis';
 import type { Effect } from './effects';
+import { dataRow, emptyTexture, fullscreenMaterial, hexToVector } from './gpu';
 import { ImageOverlay } from './images';
 import { fadeAt, NOTHING, visibleAt } from './layers';
 import type { LyricLine, Scene } from './project';
 import { TextOverlay } from './text';
 import { appearedAt } from './text-animation';
-
-const VERTEX = `
-in vec3 position;
-out vec2 v_uv;
-void main() {
-  v_uv = position.xy * 0.5 + 0.5;
-  gl_Position = vec4(position.xy, 0.0, 1.0);
-}`;
+import { VisualizerLayer } from './visualizer';
 
 const EFFECT_HEAD = `
 precision highp float;
@@ -51,43 +45,10 @@ precision highp float;
 precision highp sampler2D;
 in vec2 v_uv;
 out vec4 out_color;
-uniform sampler2D u_image, u_effect, u_images, u_text, u_lyrics, u_spectrum, u_waveform;
-uniform vec2 u_resolution;
-uniform vec3 u_background, u_look_color, u_look_color_end;
-uniform vec4 u_look_area; // centre and size, 0..1, origin at the bottom left
+uniform sampler2D u_image, u_effect, u_images, u_text, u_lyrics, u_look, u_look_glow;
+uniform vec3 u_background;
 uniform float u_brightness, u_screen, u_effect_opacity, u_lyrics_opacity, u_images_opacity, u_text_opacity;
-uniform float u_look_opacity, u_look_thickness, u_look_gain;
-uniform int u_look_style; // -1 off, 0 bars, 1 mirrored bars, 2 line, 3 area
-
-float wave(float x) {
-  float at = clamp(x, 0.0, 1.0) * float(textureSize(u_waveform, 0).x - 1);
-  int i = int(at);
-  float a = texelFetch(u_waveform, ivec2(i, 0), 0).r;
-  float b = texelFetch(u_waveform, ivec2(min(i + 1, textureSize(u_waveform, 0).x - 1), 0), 0).r;
-  return clamp(mix(a, b, fract(at)) * u_look_gain, -1.0, 1.0);
-}
-
-float visualizer(vec2 p) {
-  vec2 pixel = 1.0 / (u_look_area.zw * u_resolution);
-  if (u_look_style <= 1) {
-    if (p.x < 0.0 || p.x >= 1.0 || p.y < 0.0 || p.y > 1.0) return 0.0;
-    float bars = float(textureSize(u_spectrum, 0).x);
-    float at = p.x * bars;
-    float loud = min(texelFetch(u_spectrum, ivec2(int(at), 0), 0).r * u_look_gain, 1.0);
-    float edge = pixel.x * bars;
-    float side = 1.0 - smoothstep(0.5 * u_look_thickness, 0.5 * u_look_thickness + edge, abs(fract(at) - 0.5) + edge * 0.5);
-    float level = u_look_style == 0 ? p.y : abs(p.y - 0.5) * 2.0;
-    return side * (1.0 - smoothstep(loud, loud + pixel.y, level));
-  }
-  if (p.x < 0.0 || p.x > 1.0) return 0.0;
-  float y = wave(p.x) * 0.5;
-  if (u_look_style == 3) return 1.0 - smoothstep(abs(y), abs(y) + pixel.y * 1.5, abs(p.y - 0.5));
-  // Distance to the line itself, so that steep parts do not get thinner.
-  float slope = (wave(p.x + pixel.x) * 0.5 - y) / pixel.y;
-  float away = abs(p.y - 0.5 - y) / pixel.y / sqrt(1.0 + slope * slope);
-  float radius = max(0.7, u_look_thickness * 0.008 * min(u_resolution.x, u_resolution.y));
-  return 1.0 - smoothstep(radius - 0.8, radius + 0.8, away);
-}
+uniform float u_look_opacity, u_look_glow_strength;
 
 vec3 over(vec3 color, vec4 premultiplied) { return color * (1.0 - premultiplied.a) + premultiplied.rgb; }
 
@@ -97,16 +58,14 @@ void main() {
   // Effects return premultiplied alpha, so trails can fade without dark edges.
   vec4 fx = clamp(texture(u_effect, v_uv), 0.0, 1.0) * u_effect_opacity;
   color = u_screen > 0.5 ? 1.0 - (1.0 - color) * (1.0 - fx.rgb) : over(color, fx);
-  if (u_look_style >= 0) {
-    vec2 p = (v_uv - u_look_area.xy) / u_look_area.zw + 0.5;
-    color = mix(color, mix(u_look_color, u_look_color_end, clamp(p.x, 0.0, 1.0)), visualizer(p) * u_look_opacity);
-  }
+  // Thin lines get faint when they are blurred, so the glow is made stronger, up to full cover.
+  vec4 glow = texture(u_look_glow, v_uv) * u_look_glow_strength * 3.0;
+  color = over(color, glow / max(1.0, glow.a) * u_look_opacity);
+  color = over(color, texture(u_look, v_uv) * u_look_opacity);
   color = over(color, texture(u_images, v_uv) * u_images_opacity);
   color = over(color, texture(u_lyrics, v_uv) * u_lyrics_opacity);
   out_color = vec4(over(color, texture(u_text, v_uv) * u_text_opacity), 1.0);
 }`;
-
-const LOOKS = ['bars', 'mirror', 'line', 'area'];
 
 /** A picture or video frame of the background; without a texture nothing is drawn. */
 export interface Layer {
@@ -140,6 +99,7 @@ export class StudioRenderer {
   private layers: (Layer | null)[] = [];
   private imageChanged = true;
   readonly images: ImageOverlay;
+  private readonly visualizer: VisualizerLayer;
   private readonly text: TextOverlay;
   private readonly lyrics: TextOverlay;
   private scene: Scene | null = null;
@@ -166,6 +126,7 @@ export class StudioRenderer {
     this.spectrum = dataRow(track.info.layout.spectrum);
     this.waveform = dataRow(track.info.layout.waveform);
     this.images = new ImageOverlay(width, height);
+    this.visualizer = new VisualizerLayer(width, height, this.waveform);
     this.text = new TextOverlay(width, height);
     this.lyrics = new TextOverlay(width, height);
 
@@ -182,13 +143,9 @@ export class StudioRenderer {
       u_images: { value: this.images.texture },
       u_text: { value: this.text.texture },
       u_lyrics: { value: this.lyrics.texture },
-      u_spectrum: { value: this.spectrum },
-      u_waveform: { value: this.waveform },
-      u_resolution: { value: new THREE.Vector2(width, height) },
+      u_look: { value: this.noEffect },
+      u_look_glow: { value: this.noEffect },
       u_background: { value: new THREE.Vector3() },
-      u_look_color: { value: new THREE.Vector3() },
-      u_look_color_end: { value: new THREE.Vector3() },
-      u_look_area: { value: new THREE.Vector4() },
       u_brightness: { value: 1 },
       u_screen: { value: 0 },
       u_effect_opacity: { value: 1 },
@@ -196,9 +153,7 @@ export class StudioRenderer {
       u_images_opacity: { value: 0 },
       u_text_opacity: { value: 0 },
       u_look_opacity: { value: 1 },
-      u_look_thickness: { value: 1 },
-      u_look_gain: { value: 1 },
-      u_look_style: { value: -1 },
+      u_look_glow_strength: { value: 0 },
     });
     this.quad = new THREE.Mesh<THREE.PlaneGeometry, THREE.Material>(new THREE.PlaneGeometry(2, 2), this.composite);
     this.quad.frustumCulled = false;
@@ -227,13 +182,9 @@ export class StudioRenderer {
     uniforms.u_brightness.value = background.brightness;
     this.imageChanged = true;
     uniforms.u_effect_opacity.value = scene.effectOpacity;
-    uniforms.u_look_style.value = look.enabled ? LOOKS.indexOf(look.style) : -1;
-    uniforms.u_look_color.value = hexToVector(look.color);
-    uniforms.u_look_color_end.value = hexToVector(look.color_end);
-    uniforms.u_look_area.value = new THREE.Vector4(look.x, 1 - look.y, look.width, look.height);
     uniforms.u_look_opacity.value = look.opacity;
-    uniforms.u_look_thickness.value = look.thickness;
-    uniforms.u_look_gain.value = look.gain;
+    uniforms.u_look_glow_strength.value = look.glow;
+    this.visualizer.setLook(look);
     this.setEffect(scene.effect);
   }
 
@@ -291,6 +242,7 @@ export class StudioRenderer {
     }
     if (this.effect) this.renderEffect(this.effect, frame);
     this.setAudio(frame);
+    this.drawVisualizer(frame);
     const seconds = frame / this.options.track.info.fps;
     this.drawLyrics(seconds);
     this.drawTexts(seconds);
@@ -332,6 +284,12 @@ export class StudioRenderer {
       this.step(frame);
     }
     this.composite.uniforms.u_effect.value = this.targets[0].texture;
+  }
+
+  private drawVisualizer(frame: number): void {
+    this.visualizer.render((material, target) => this.draw(material, target), this.options.track, frame);
+    this.composite.uniforms.u_look.value = this.visualizer.texture;
+    this.composite.uniforms.u_look_glow.value = this.visualizer.glow;
   }
 
   private drawImages(seconds: number): void {
@@ -427,34 +385,4 @@ export class StudioRenderer {
     this.gl.setRenderTarget(target);
     this.gl.render(this.stage, this.camera);
   }
-}
-
-function fullscreenMaterial(fragmentShader: string, uniforms: THREE.RawShaderMaterial['uniforms']) {
-  return new THREE.RawShaderMaterial({
-    glslVersion: THREE.GLSL3,
-    vertexShader: VERTEX,
-    fragmentShader,
-    uniforms,
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.NoBlending,
-  });
-}
-
-function emptyTexture(): THREE.DataTexture {
-  const texture = new THREE.DataTexture(new Uint8Array(4), 1, 1);
-  texture.needsUpdate = true;
-  return texture;
-}
-
-function dataRow(length: number): THREE.DataTexture {
-  // Half floats would need conversion; linear filtering of 32-bit floats is an extension.
-  const texture = new THREE.DataTexture(new Float32Array(length), length, 1, THREE.RedFormat, THREE.FloatType);
-  texture.minFilter = texture.magFilter = THREE.NearestFilter;
-  return texture;
-}
-
-function hexToVector(hex: string): THREE.Vector3 {
-  const value = parseInt(hex.slice(1), 16);
-  return new THREE.Vector3((value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255);
 }

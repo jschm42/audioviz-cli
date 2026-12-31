@@ -74,7 +74,7 @@ The studio opens at `http://127.0.0.1:8765`. If it does not find FFmpeg, a dialo
 - **Audio-reactive effects:** Shaders follow level, bass, mids, treble, onsets and beats.
 - **Effects by AI:** Describe a look, get up to four variants. Each one is compiled and measured with your song, and errors go back to the model for correction.
 - **Background loops:** Any number of pictures and videos with adjustable cross-fades.
-- **Visualizer:** Bars, mirrored bars, line or area in your colors.
+- **Visualizer:** Bars, dots, lines or areas, straight or as a ring, with up to three colors, glow, peak markers and eight presets.
 - **Images:** Logos, covers or photos in front of the effect, at the same time or one after the other.
 - **Texts:** Any number at the same time or one after the other, with optional fades. 12 fonts for different kinds of music are included, and you can add your own.
 - **Text looks:** Opacity, gradients, glow and animations, for lyrics and all other texts.

@@ -25,6 +25,13 @@ export class AnalysisTrack {
     this.frameCount = info.frameCount;
   }
 
+  /** Only the spectrum, for those who look at many frames. */
+  spectrum(index: number): Float32Array {
+    const { stride, spectrum } = this.info.layout;
+    const start = stride * Math.min(Math.max(index, 0), this.frameCount - 1) + AUDIO_SOURCES.length;
+    return this.data.subarray(start, start + spectrum);
+  }
+
   frame(index: number): AudioFrame {
     const { stride, spectrum, waveform } = this.info.layout;
     const start = stride * Math.min(Math.max(index, 0), this.frameCount - 1);
@@ -33,7 +40,7 @@ export class AnalysisTrack {
       scalars: Object.fromEntries(
         AUDIO_SOURCES.map((name, i) => [name, this.data[start + i]]),
       ) as Record<AudioSource, number>,
-      spectrum: this.data.subarray(spectrumAt, spectrumAt + spectrum),
+      spectrum: this.spectrum(index),
       waveform: this.data.subarray(spectrumAt + spectrum, spectrumAt + spectrum + waveform),
     };
   }

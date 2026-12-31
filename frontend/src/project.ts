@@ -91,9 +91,13 @@ export interface Background {
 
 export interface Visualizer {
   enabled: boolean;
-  style: 'bars' | 'mirror' | 'line' | 'area';
+  style: 'bars' | 'mirror' | 'dots' | 'line' | 'area' | 'curve' | 'hills';
+  shape: 'flat' | 'ring';
   color: string;
+  /** Between the other two; null mixes them. */
+  color_mid: string | null;
   color_end: string;
+  gradient: 'across' | 'up' | 'loudness';
   opacity: number;
   x: number;
   y: number;
@@ -101,7 +105,39 @@ export interface Visualizer {
   height: number;
   thickness: number;
   gain: number;
+  /** Radius of the ring in shares of the shorter video side. */
+  radius: number;
+  /** Degrees, clockwise. */
+  rotation: number;
+  /** Degrees per second, only for the ring. */
+  spin: number;
+  /** How much it grows with the bass. */
+  pulse: number;
+  glow: number;
+  /** Number of bars or points of the spectrum. */
+  bars: number;
+  roundness: number;
+  /** Splits every bar into blocks; 0 is off. */
+  segments: number;
+  /** Seconds a bar takes to fall from top to bottom. */
+  fall: number;
+  /** Seconds a peak marker stays before it falls; 0 is off. */
+  peak_hold: number;
+  /** Frequencies in Hz. */
+  low: number;
+  high: number;
+  /** Where the low frequencies are. */
+  order: 'rising' | 'falling' | 'center' | 'edges';
+  /** Above 1 quiet frequencies get smaller, below 1 larger. */
+  contrast: number;
 }
+
+/** Same values as in clipweaver/studio/projects.py. */
+export const DEFAULT_VISUALIZER: Visualizer = {
+  enabled: false, style: 'bars', shape: 'flat', color: '#ffffff', color_mid: null, color_end: '#ffffff', gradient: 'across',
+  opacity: 0.9, x: 0.5, y: 0.78, width: 0.8, height: 0.2, thickness: 0.6, gain: 1, radius: 0.2, rotation: 0, spin: 0, pulse: 0,
+  glow: 0, bars: 64, roundness: 0, segments: 0, fall: 0, peak_hold: 0, low: 40, high: 16000, order: 'rising', contrast: 1,
+};
 
 export interface Dynamics {
   mode?: 'compand' | 'acompressor';
@@ -196,10 +232,7 @@ export function effectScene(effect: Effect | null): Scene {
     background: { clips: [], transition: 0, fit: 'cover', brightness: 0.75, color: '#000000' },
     effect,
     effectOpacity: 1,
-    visualizer: {
-      enabled: false, style: 'bars', color: '#ffffff', color_end: '#ffffff',
-      opacity: 0, x: 0, y: 0, width: 1, height: 1, thickness: 1, gain: 1,
-    },
+    visualizer: DEFAULT_VISUALIZER,
     images: null,
     text: null,
     lyrics: null,
