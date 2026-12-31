@@ -103,14 +103,12 @@ identical to the FFmpeg video.
 `docker compose logs -f` shows the output and `docker compose --profile https down` removes the
 containers. Your data stays, because the data folder is mounted from your computer. Good to know:
 
-- The scripts print an address with an **access token**. Open it once, then your browser stays signed
-  in for 30 days; after that, open it again. The token is in `studio-token` in the data folder. To get
-  a new one and end all sessions, delete the file and run `docker compose restart`.
+- You **sign in** with a name and a password, see [Users](#users). At the first start, the scripts
+  print a setup code for the first account.
 - The address is `http://clipweaver.localhost:8765`, so that the sign-in is not sent to other programs
   on `127.0.0.1`. Chrome, Edge and Firefox know such names. If your browser does not find it, add the
   line `127.0.0.1 clipweaver.localhost` to the `hosts` file of your computer.
-- Token and address apply whenever `--host` is not `127.0.0.1`. The studio then does not open the
-  browser itself, because other users of the computer could see the token. It uses the port on
+- Sign-in and address apply whenever `--host` is not `127.0.0.1`. The studio then uses the port on
   `127.0.0.1` and `::1` and does not start if another program has one of them.
 - The container always uses `projects` in the data folder, not projects stored elsewhere.
 - It has its own settings in `config.docker.json`, because paths differ from those on your computer.
@@ -119,6 +117,22 @@ containers. Your data stays, because the data folder is mounted from your comput
 - Claude needs a stored key, the sign-in on your computer is not available.
 - A server on your computer, such as Ollama, has the address `http://host.docker.internal:11434/v1`.
   It has to accept connections from the container.
+
+### Users
+
+A studio that others could reach, in Docker or with `--host` or `--public-url`, asks for a name and a
+password. A studio that only listens on `127.0.0.1` needs no sign-in.
+
+- **First account**: open the studio and enter the setup code. It is printed at the start and is in
+  `studio-setup-code` in the data folder until the account exists. The same applies once after
+  updating from a version with an access token in the address; old addresses open the sign-in.
+- **More users**: add them on the **Admin** page, where you also change passwords and delete users.
+  All users have the same rights and see the same projects.
+- **Sessions** last 30 days. A new password ends the sessions of that user in all other browsers.
+- After five wrong tries, signing in with that name is blocked for a minute.
+- **Forgotten password**: another user can set a new one. If nobody can sign in any more, delete
+  `users.json` in the data folder and run `docker compose restart`, or restart the studio. This removes
+  all users, but no projects, and gives you a new setup code.
 
 ### From another computer
 
@@ -131,14 +145,13 @@ CLIPWEAVER_HTTPS_PORT=8443
 ```
 
 This starts nginx as a second container that offers the studio over HTTPS. The script then also prints
-the address for other computers, with the access token. It has to be exactly this address: the studio
-refuses other names. Remove the setting and run `create` again to switch it off.
+the address for other computers. It has to be exactly this address: the studio refuses other names. Remove the setting and run `create` again to switch it off.
 
 - **Certificate**: the browser warns once, because the certificate is made on your computer and no
   authority has signed it. Continue to the page, or import `https/<address>.crt` from the data folder
   as trusted on the other computer. To use your own certificate, replace the `.crt` and `.key` files
   there and run `create` again; it is never overwritten.
-- **Only for your own network**: whoever has the token can change settings and start programs in the
+- **Only for your own network**: whoever can sign in can change settings and start programs in the
   container. Do not forward the port to the internet.
 - **Other programs on the same address**: browsers send the session of the studio to every HTTPS port
   of a host. If you do not trust another web server there, give the studio a name of its own.
@@ -146,8 +159,7 @@ refuses other names. Remove the setting and run `create` again to switch it off.
 
 A **reverse proxy of your own** works too, in front of a studio without Docker: start it with
 `--public-url https://studio.example.com` or set `CLIPWEAVER_PUBLIC_URL`. The proxy has to pass on the
-`Host` header unchanged, must not limit the size of uploads, and should not log addresses, because the
-first one contains the token.
+`Host` header unchanged and must not limit the size of uploads.
 
 ## Effects by AI
 
@@ -164,8 +176,8 @@ The **Admin** page chooses the service and stores API keys:
 
 Keys are saved unencrypted in `.env` next to the global config (`~/.clipweaver/.env`), never in
 `config.json`, and never sent to the browser. You can also write that file yourself, see
-`.env.example`. It is not the `.env` of the checkout, which sets port and data folder. It wins over variables of the environment. The page has no login, because the
-studio only answers your own computer, and in Docker requires an access token.
+`.env.example`. It is not the `.env` of the checkout, which sets port and data folder. It wins over variables of the environment. A studio
+that others could reach requires signing in, see [Users](#users).
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart

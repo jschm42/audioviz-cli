@@ -2,6 +2,11 @@
 export class NoAnswer extends Error {}
 
 const NO_ANSWER = 424;
+const NO_SESSION = 401;
+
+let signedOut = () => {};
+/** Calls `listener` when the server wants somebody to sign in. */
+export const onSignedOut = (listener: () => void) => { signedOut = listener; };
 
 export async function errorMessage(response: Response): Promise<string> {
   const text = await response.text();
@@ -23,6 +28,7 @@ async function send(url: string, init?: RequestInit): Promise<Response> {
     throw new Error('The studio does not answer. Is the program still running in the terminal?');
   }
   if (response.ok) return response;
+  if (response.status === NO_SESSION) signedOut();
   const message = await errorMessage(response);
   throw response.status === NO_ANSWER ? new NoAnswer(message) : new Error(message);
 }

@@ -8,7 +8,6 @@ server {
     ssl_certificate_key /data/https/${CLIPWEAVER_HTTPS_HOST}.key;
     ssl_protocols TLSv1.2 TLSv1.3;
 
-    # The first request has the access token in its address, which must not end up in a log.
     access_log off;
     error_log /dev/stderr crit;
 

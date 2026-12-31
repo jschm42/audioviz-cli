@@ -134,7 +134,7 @@ sh scripts/docker.sh create    # Windows: powershell -ExecutionPolicy Bypass -Fi
 sh scripts/docker.sh update    # pulls the latest version and rebuilds the container
 ```
 
-Open the address that the script prints: it contains the access token your browser needs once. To use the studio from another computer in your network, see [HTTPS](docs/studio.md#from-another-computer). Details: [Docker](docs/studio.md#docker).
+Open the address that the script prints. At the first start it also prints a setup code, with which you create your account; after that you sign in with name and password. You can add more users on the Admin page, see [Users](docs/studio.md#users). To use the studio from another computer in your network, see [HTTPS](docs/studio.md#from-another-computer). Details: [Docker](docs/studio.md#docker).
 
 ### Command line only
 

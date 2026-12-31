@@ -39,7 +39,7 @@ ClipWeaver turns a song into a music video. It has two parts that share the Pyth
 | Frontend with hot reload | `npm --prefix frontend run dev`, next to a running studio |
 | Lint only staged files | `poetry run python scripts/lint.py --staged` |
 | Lint before every commit | `git config core.hooksPath .githooks` |
-| One test | `poetry run pytest tests/test_studio.py -k token --no-cov` |
+| One test | `poetry run pytest tests/test_studio.py -k upload --no-cov` |
 
 ## Git
 

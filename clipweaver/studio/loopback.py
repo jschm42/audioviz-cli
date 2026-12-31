@@ -1,7 +1,7 @@
-"""Sockets for a studio with a token: it has to own its port on every local address.
+"""Sockets for a studio with accounts: it has to own its port on every local address.
 
 Browsers look for clipweaver.localhost on 127.0.0.1 and on ::1. Another user of this computer
-who listens on one of them would get the token.
+who listens on one of them would get the passwords.
 """
 
 from __future__ import annotations

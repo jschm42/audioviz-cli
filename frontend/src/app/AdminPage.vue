@@ -5,8 +5,10 @@ import { dollars, type AiStatus } from './ai';
 import { ProblemText } from './fields';
 import ProviderCard from './ProviderCard.vue';
 import { EMPTY_SETUP, PROVIDERS_URL, type Overview, type Setup } from './providers';
+import { session } from './session';
 import SetupForm from './SetupForm.vue';
 import { useAction } from './useAction';
+import UserList from './UserList.vue';
 
 const overview = shallowRef<Overview | null>(null);
 const status = shallowRef<AiStatus | null>(null);
@@ -55,5 +57,6 @@ const add = async (setup: Setup) => {
         This page never shows stored keys.
       </p>
     </template>
+    <UserList v-if="session?.required" />
   </main>
 </template>

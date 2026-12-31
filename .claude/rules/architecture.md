@@ -11,7 +11,8 @@
 
 - `server.py` has the routes and turns known errors into messages (`ERROR_CODES`). The work happens in the other modules.
 - `about.py` names the version and the Python packages for the About dialog.
-- `access.py` checks the access token and the sessions of a studio that others could reach.
+- `access.py` checks the sessions of a studio that others could reach and has the routes to sign in and to manage users.
+- `accounts.py` stores the users and signs the sessions.
 - `loopback.py` opens the sockets of such a studio on all local addresses.
 - `settings.py` holds `Studio`, everything the routes share.
 - `projects.py` defines the project file with Pydantic (`extra="forbid"`) and stores projects as folders.
