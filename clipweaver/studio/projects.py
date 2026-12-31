@@ -100,6 +100,17 @@ class TextStyle(_Model):
     box_color: Color = "#000000"
     box_opacity: Share = 0.4
     box_padding: float = Field(30, ge=0, le=200)
+    # Applies to the finished text, together with its shadow, glow, border and box.
+    opacity: Share = 1
+    # A gradient runs from `color` to `color_end`.
+    gradient: Literal["none", "vertical", "horizontal"] = "none"
+    color_end: Color = "#ffb347"
+    glow_color: Color = "#ffffff"
+    glow_opacity: Share = 0
+    glow_size: float = Field(40, ge=0, le=200)  # percent of the font size
+    # How the text appears, and how many seconds that takes.
+    animation: Literal["none", "rise", "zoom", "words", "letters"] = "none"
+    animation_seconds: float = Field(0.8, ge=0.1, le=10)
 
 
 class Clip(_Model):

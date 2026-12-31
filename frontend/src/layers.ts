@@ -16,19 +16,33 @@ export function startsOf(items: { seconds: number }[]): number[] {
   return starts;
 }
 
-/** Which items are visible at a time, and how much. */
+export interface Visible<T> {
+  items: T[];
+  opacity: number;
+  /** Seconds since the items appeared, and how long they stay. */
+  time: number;
+  length: number;
+}
+
+export const NOTHING: Visible<never> = { items: [], opacity: 0, time: 0, length: 0 };
+
+/** Which items are visible at a time, how much and since when. */
 export function visibleAt<T extends { seconds: number }>(
   layer: Layer<T>, seconds: number, duration: number,
-): { items: T[]; opacity: number } {
+): Visible<T> {
   const { items, mode, repeat } = layer;
-  const fade = duration < SHORTEST_SONG ? 0 : layer.fade;
-  if (mode === 'together') return { items, opacity: fadeAt(seconds, duration, fade) };
+  const silent = duration < SHORTEST_SONG;
+  const fade = silent ? 0 : layer.fade;
+  // Without a song, everything has already appeared.
+  const since = (time: number, length: number) => (silent ? { time: Infinity, length: Infinity } : { time, length });
+  if (mode === 'together') return { items, opacity: fadeAt(seconds, duration, fade), ...since(seconds, duration) };
   const starts = startsOf(items);
   const round = starts.at(-1)!;
-  if (!round || (!repeat && seconds >= round)) return { items: [], opacity: 0 };
+  if (!round || (!repeat && seconds >= round)) return NOTHING;
   const time = seconds % round;
   const index = items.findLastIndex((_, i) => starts[i] <= time);
   // The song can end in the middle of an item, which then fades out with it.
   const left = duration - (seconds - time + starts[index]);
-  return { items: [items[index]], opacity: fadeAt(time - starts[index], Math.min(items[index].seconds, left), fade) };
+  const [shown, length] = [time - starts[index], Math.min(items[index].seconds, left)];
+  return { items: [items[index]], opacity: fadeAt(shown, length, fade), ...since(shown, length) };
 }

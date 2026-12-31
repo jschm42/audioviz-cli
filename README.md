@@ -77,6 +77,7 @@ The studio opens at `http://127.0.0.1:8765`. If it does not find FFmpeg, a dialo
 - **Visualizer:** Bars, mirrored bars, line or area in your colors.
 - **Images:** Logos, covers or photos in front of the effect, at the same time or one after the other.
 - **Texts:** Any number at the same time or one after the other, with optional fades. 12 fonts for different kinds of music are included, and you can add your own.
+- **Text looks:** Opacity, gradients, glow and animations, for lyrics and all other texts.
 - **Lyric timing:** Whisper listens to the song on your computer and puts a time in front of every line.
 - **Project profiles:** Save the look of a video and start new projects with it.
 - **Export in the browser:** H.264 MP4 at 24 to 60 fps, up to 3840 pixels wide or high.
