@@ -277,7 +277,9 @@ class Publishing(_Model):
     """Texts to copy when uploading the video, see publishing.py."""
 
     artist: str = Field("", max_length=200)
+    style: str = Field("", max_length=2000)  # of the music, for the model
     about: str = Field("", max_length=4000)  # notes for the model
+    from_lyrics: bool = False  # sends the lyrics to the model
     language: str = Field("English", max_length=40)
     links: str = Field("", max_length=2000)
     youtube: YouTube = Field(default_factory=YouTube)

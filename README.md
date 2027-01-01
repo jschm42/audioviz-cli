@@ -83,7 +83,7 @@ The studio opens at `http://127.0.0.1:8765`. If it does not find FFmpeg, a dialo
 - **Export in the browser:** H.264 MP4 at 24 to 60 fps, up to 3840 pixels wide or high.
 - **Shorts and subtitles:** Turns the best parts of a song into portrait videos and saves the lyrics as SRT files.
 - **Copyright and AI note:** Saves copyright, license and a machine-readable "Created by AI" note in the video.
-- **Metadata for YouTube:** Title, description, hashtags and tags to copy, typed by you or written by AI.
+- **Metadata for YouTube:** Title, description, hashtags and tags to copy, typed by you or written by AI from your lyrics, the style of the music and notes.
 
 </td>
 <td width="50%" valign="top">
@@ -198,7 +198,7 @@ An online service is only used for writing effects and the texts for YouTube. Se
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
-- **Privacy:** Your description and the shader are sent, and three still pictures if you let the model check its result. For YouTube texts, the project title, artist, language and your notes are sent, never the lyrics. Keys are stored unencrypted in `~/.clipweaver/.env` and never sent to the browser.
+- **Privacy:** Your description and the shader are sent, and three still pictures if you let the model check its result. For YouTube texts, the project title, artist, language, style and your notes are sent, and the lyrics only if you switch that on. Keys are stored unencrypted in `~/.clipweaver/.env` and never sent to the browser.
 - **Costs:** Most services charge for this. A monthly limit applies, 10 dollars unless you change it.
 
 ---

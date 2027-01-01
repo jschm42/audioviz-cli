@@ -6,7 +6,7 @@ const LYRICS = '[Intro]\n[00:01.00] First line\n[00:02.50][Soft] I <3 you\n\n\n[
 
 const project = (youtube = {}) => ({
   publishing: {
-    artist: '', about: 'secret notes', language: 'English', links: 'https://example.com',
+    artist: '', style: 'secret style', about: 'secret notes', from_lyrics: true, language: 'English', links: 'https://example.com',
     youtube: { title: 'T', description: 'About it. ', tags: '', hashtags: '#pop', lyrics: false, rights: true, ...youtube },
   },
   lyrics: { enabled: true, text: LYRICS, offset: 0, fade: 0 } as never,

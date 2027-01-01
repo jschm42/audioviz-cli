@@ -90,8 +90,8 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
   them, see [Texts by AI](#texts-by-ai). The finished description is put together from your text, your
   links, the lyrics if you want (without times and tags in square brackets), copyright, license and AI
   note, and the hashtags. The section shows how much of YouTube's limits is used: 100 characters for
-  the title, 5,000 for the description and 500 for all tags. Artist, language and links are also
-  saved in project profiles.
+  the title, 5,000 for the description and 500 for all tags. Artist, style, language, links and
+  the choice to use the lyrics are also saved in project profiles.
 
 The version is at the bottom of every page. **About** next to it lists the software and fonts that
 ClipWeaver uses, with licenses.
@@ -198,9 +198,15 @@ show a drawn test image unless you choose your own background. The song is never
 
 In the section **Metadata**, the same service writes title, description, hashtags and tags for YouTube in
 the language you choose. Each time is one call and counts toward the monthly limit. Only the
-project title, the artist, the language and your notes about the song are sent. The song and the text in
-the section **Lyrics** are never sent; the studio adds the lyrics to the description itself. Check the
-texts before you publish them.
+project title, the artist, the language and what you provide about the song are sent. You need at least one of:
+
+- **Style of the music**: genre, mood, instruments and voice, or the style prompt of a music generator.
+- **Use the lyrics**: the AI reads the text from the section **Lyrics**, without times and tags, to find
+  theme and mood. This is off by default, because the lyrics are then sent to the AI service.
+- **Notes about the song**: for example the story behind it and who was involved.
+
+The song itself is never sent. To show the lyrics in the description, switch on **Add the lyrics**; the
+studio does that itself, without the AI. Check the texts before you publish them.
 
 ## AI effect test
 

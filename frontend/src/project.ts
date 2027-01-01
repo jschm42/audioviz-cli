@@ -192,8 +192,12 @@ export interface YouTube {
 /** Texts to copy when uploading the video. */
 export interface Publishing {
   artist: string;
+  /** Of the music, for the AI. */
+  style: string;
   /** Notes about the song for the AI. */
   about: string;
+  /** Sends the lyrics to the AI. */
+  from_lyrics: boolean;
   language: string;
   links: string;
   youtube: YouTube;
