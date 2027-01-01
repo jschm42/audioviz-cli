@@ -28,6 +28,8 @@ PROJECT_FILE = "studio.json"
 TRASH_DIR = ".trash"
 # YouTube treats longer portrait videos as normal ones.
 MAX_SHORT_SECONDS = 180
+YOUTUBE_TITLE_LENGTH = 100
+YOUTUBE_DESCRIPTION_LENGTH = 5000
 FILE_TYPES = {
     "audio": {".wav", ".mp3", ".flac", ".m4a", ".ogg", ".aac"},
     "background": {".png", ".jpg", ".jpeg", ".webp", ".mp4", ".m4v", ".mov", ".webm", ".mkv"},
@@ -261,6 +263,26 @@ class Rights(_Model):
     ai: Literal["none", "edited", "created"] = "none"
 
 
+class YouTube(_Model):
+    title: str = Field("", max_length=YOUTUBE_TITLE_LENGTH)
+    # Without what the browser adds: links, lyrics, copyright and hashtags.
+    description: str = Field("", max_length=YOUTUBE_DESCRIPTION_LENGTH)
+    tags: str = Field("", max_length=1000)  # separated by commas
+    hashtags: str = Field("", max_length=500)
+    lyrics: bool = False
+    rights: bool = True
+
+
+class Publishing(_Model):
+    """Texts to copy when uploading the video, see publishing.py."""
+
+    artist: str = Field("", max_length=200)
+    about: str = Field("", max_length=4000)  # notes for the model
+    language: str = Field("English", max_length=40)
+    links: str = Field("", max_length=2000)
+    youtube: YouTube = Field(default_factory=YouTube)
+
+
 class Project(_Model):
     version: Literal[2] = 2
     title: str = Field(min_length=1, max_length=200)
@@ -275,6 +297,7 @@ class Project(_Model):
     canvas: Canvas = Field(default_factory=Canvas)
     export: Export = Field(default_factory=Export)
     rights: Rights = Field(default_factory=Rights)
+    publishing: Publishing = Field(default_factory=Publishing)
     # Same format as "mastering" in the command line configs.
     mastering: dict[str, Any] = Field(default_factory=default_mastering)
 

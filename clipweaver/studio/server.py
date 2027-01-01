@@ -47,6 +47,7 @@ from clipweaver.studio.projects import (
     ProjectError,
 )
 from clipweaver.studio.providers import AccessError, ProviderBody  # noqa: TC001 - FastAPI reads it
+from clipweaver.studio.publishing import add_publishing_routes
 from clipweaver.studio.settings import SettingsBody, Studio  # noqa: TC001 - FastAPI reads it
 
 if TYPE_CHECKING:
@@ -193,6 +194,7 @@ def create_app(
     _add_profile_routes(app, studio)
     _add_project_profile_routes(app, studio)
     _add_ai_routes(app, studio)
+    add_publishing_routes(app, studio)
     app.get("/api/about")(about)
     add_static_files(app)
     return app

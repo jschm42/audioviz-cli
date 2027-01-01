@@ -1,13 +1,9 @@
 <script setup lang="ts">
+import { AI_NOTES } from '../publishing';
 import { SelectField, TextField } from './fields';
 import { useOpenProject } from './useProject';
 
 /** Copyright, license and AI note that every exported video carries. */
-const AI_NOTES = [
-  ['none', 'No note'],
-  ['edited', 'Created with the help of AI'],
-  ['created', 'Created by AI'],
-] as const;
 const LICENSES = [
   'All rights reserved',
   'CC BY 4.0, https://creativecommons.org/licenses/by/4.0/',
@@ -30,6 +26,6 @@ const year = new Date().getFullYear();
     <TextField v-model="project.rights.license" label="License" list="license-names" :maxlength="300" hint="Choose a suggestion or type your own terms." />
     <datalist id="license-names"><option v-for="license in LICENSES" :key="license" :value="license" /></datalist>
     <SelectField v-model="project.rights.ai" label="AI note" :options="AI_NOTES" hint="Think of the song, the lyrics, the pictures and the effect." />
-    <p v-if="project.rights.ai !== 'none'" class="note">The EU AI Act has transparency rules for content made by AI. Platforms may remove the note when they process your video, so also switch on their own setting for AI content. If people have to see the note, add it in the section Text or in the description of the video.</p>
+    <p v-if="project.rights.ai !== 'none'" class="note">The EU AI Act has transparency rules for content made by AI. Platforms may remove the note when they process your video, so also switch on their own setting for AI content. If people have to see the note, add it in the section Text or in the description of the video, see the section Metadata.</p>
   </div>
 </template>

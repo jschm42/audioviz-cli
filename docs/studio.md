@@ -17,7 +17,7 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
   with its own files. Deleted projects and effects are moved to `.trash` in that folder.
 - **Project profiles**: **Save as profile** in the editor keeps the settings of a project with its
   background, images and fonts, but without the song, the text and offset of the lyrics, the file
-  name of the export and the Shorts. Choose the profile next to the title when you create a project. The new project
+  name of the export, the Shorts and the texts under **Metadata** that belong to the song. Choose the profile next to the title when you create a project. The new project
   gets its own copies, so later changes to the profile do not affect it. Saving under an existing name
   replaces that profile. Profiles are stored in `.profiles` next to the projects.
 - **Import**: the projects page turns a JSON config of the command line into a project and lists
@@ -85,6 +85,13 @@ wins. Projects in an existing `~/clipweaver-projects` stay there as long as noth
   name, for example to upload as subtitles on YouTube. The times in the file of a Short match the
   Short. This also works if the lyrics are not shown in the picture. Lyrics without times get the same
   estimated times as in the video.
+- **Metadata**: title, description, hashtags and tags for YouTube, to copy when you upload the video.
+  Nothing is uploaded by the studio. Type them yourself, or describe the song and let the AI write
+  them, see [Texts by AI](#texts-by-ai). The finished description is put together from your text, your
+  links, the lyrics if you want (without times and tags in square brackets), copyright, license and AI
+  note, and the hashtags. The section shows how much of YouTube's limits is used: 100 characters for
+  the title, 5,000 for the description and 500 for all tags. Artist, language and links are also
+  saved in project profiles.
 
 The version is at the bottom of every page. **About** next to it lists the software and fonts that
 ClipWeaver uses, with licenses.
@@ -186,6 +193,14 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 Most services charge for this. A monthly limit applies, 10 dollars unless you change it in the settings. Your description, the
 shader and, if you want the model to check the result, three pictures of it are sent. The pictures
 show a drawn test image unless you choose your own background. The song is never sent.
+
+## Texts by AI
+
+In the section **Metadata**, the same service writes title, description, hashtags and tags for YouTube in
+the language you choose. Each time is one call and counts toward the monthly limit. Only the
+project title, the artist, the language and your notes about the song are sent. The song and the text in
+the section **Lyrics** are never sent; the studio adds the lyrics to the description itself. Check the
+texts before you publish them.
 
 ## AI effect test
 
