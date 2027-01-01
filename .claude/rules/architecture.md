@@ -20,7 +20,7 @@
 - `metadata.py` writes copyright, license and the AI note into a finished video.
 - `project_profiles.py` stores projects without their song, from which new ones start. `profiles.py` is only for mastering.
 - `ai.py`, `models.py`, `providers.py` and `budget.py` write effects with an AI service and limit the costs.
-- `publishing.py` lets the same service write title, description and tags for YouTube. `frontend/src/publishing.ts` adds links, lyrics and copyright in the browser, so that the lyrics are not sent.
+- `publishing.py` lets the same service write title, description and tags for YouTube. `frontend/src/publishing.ts` adds links, lyrics and copyright in the browser, so that the lyrics are only sent if the user wants the AI to read them.
 - `listen.py` and `align.py` find lyric times with Whisper.
 
 ## Frontend `frontend/src/`
