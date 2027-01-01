@@ -40,7 +40,7 @@ const save = () => {
         <button type="button" class="btn-primary" @click="dialog?.close()">Close</button>
       </template>
       <template v-else>
-        <p>New projects can start with everything you set here, including background, images, fonts, copyright and the AI note. The song, the text of the lyrics, the file name of the export and the Shorts are left out.</p>
+        <p>New projects can start with everything you set here, including background, images, fonts, copyright and the AI note. The song, the text of the lyrics, the file name of the export, the Shorts and the title, description and tags for platforms are left out.</p>
         <TextField v-model="name" label="Profile name" list="profile-names" :maxlength="60" hint="Choose an existing name to replace that profile." />
         <datalist id="profile-names"><option v-for="profile in profiles" :key="profile.id" :value="profile.name" /></datalist>
         <ProblemText :text="problem" />

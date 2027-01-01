@@ -178,6 +178,27 @@ export interface Rights {
   ai: 'none' | 'edited' | 'created';
 }
 
+export interface YouTube {
+  title: string;
+  /** Without what `youtubeDescription` adds. */
+  description: string;
+  /** Separated by commas. */
+  tags: string;
+  hashtags: string;
+  lyrics: boolean;
+  rights: boolean;
+}
+
+/** Texts to copy when uploading the video. */
+export interface Publishing {
+  artist: string;
+  /** Notes about the song for the AI. */
+  about: string;
+  language: string;
+  links: string;
+  youtube: YouTube;
+}
+
 export interface Project {
   version: 2;
   title: string;
@@ -192,6 +213,7 @@ export interface Project {
   canvas: { width: number; height: number; fps: number };
   export: { filename: string; video_mbit: number; audio_kbps: number; srt: boolean; shorts: Short[] };
   rights: Rights;
+  publishing: Publishing;
   mastering: Mastering;
 }
 

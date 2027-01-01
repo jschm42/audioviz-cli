@@ -13,6 +13,7 @@ import MasteringPanel from './MasteringPanel.vue';
 import type { MasteringReport } from './mastering';
 import MediaPanel from './MediaPanel.vue';
 import { openProject } from './navigation';
+import PublishingPanel from './PublishingPanel.vue';
 import RightsPanel from './RightsPanel.vue';
 import SaveProfile from './SaveProfile.vue';
 import StageView from './StageView.vue';
@@ -35,6 +36,7 @@ const TABS = [
   ['mastering', 'Mastering'],
   ['rights', 'Copyright and AI'],
   ['export', 'Export'],
+  ['publishing', 'Metadata'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -51,6 +53,7 @@ const { lines, synced } = useLyricLines(project, song);
 const generator = useGenerator(id, project, song);
 const generating = generator.running;
 const exporting = ref(false);
+const writing = ref(false);
 const portrait = ref(false);
 const audio = useTemplateRef<HTMLAudioElement>('audio');
 const pause = () => audio.value?.pause();
@@ -80,7 +83,7 @@ const resume = () => {
 
 const shown = (key: Tab) =>
   // The wish stays typed in and the export keeps running while another section is open.
-  key === tab.value || key === 'ai' || (key === 'export' && exporting.value);
+  key === tab.value || key === 'ai' || (key === 'export' && exporting.value) || (key === 'publishing' && writing.value);
 const rename = (event: Event) => {
   const input = event.target as HTMLInputElement;
   if (input.value) project.value!.title = input.value;
@@ -94,6 +97,7 @@ const duplicate = () => runCopy(async () => {
 const savingProfile = ref(false);
 const leave = (event: Event) => {
   if (generating.value && !confirm('Effects are still being created. Leave anyway?')) event.preventDefault();
+  if (writing.value && !confirm('The texts are still being written. Leave anyway?')) event.preventDefault();
   if (exporting.value && !confirm('The export is still running and will be cancelled. Leave anyway?')) event.preventDefault();
 };
 </script>
@@ -143,6 +147,7 @@ const leave = (event: Event) => {
           <LyricsPanel v-else-if="key === 'lyrics'" :lines="lines" :synced="synced" :audio="audio" :duration="song?.info.duration ?? 0" @seek="seek" />
           <MasteringPanel v-else-if="key === 'mastering'" v-model:report="mastered" :listen-mastered="listenMastered" @listen="listen" />
           <RightsPanel v-else-if="key === 'rights'" />
+          <PublishingPanel v-else-if="key === 'publishing'" v-model:writing="writing" />
           <ExportPanel v-else v-model:exporting="exporting" v-model:portrait="portrait" :song="song" :position="position" @play="pause" @seek="seek" />
         </fieldset>
       </template>

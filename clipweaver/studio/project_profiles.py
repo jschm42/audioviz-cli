@@ -8,7 +8,14 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from clipweaver.studio.projects import Lyrics, Project, ProjectError, ProjectStore, move_to_trash
+from clipweaver.studio.projects import (
+    Lyrics,
+    Project,
+    ProjectError,
+    ProjectStore,
+    YouTube,
+    move_to_trash,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -37,11 +44,15 @@ class ProjectProfile(BaseModel):
 
 
 def _without_song(project: Project) -> Project:
-    """Lyrics, their offset, the file name and the Shorts belong to the song as well."""
+    """Lyrics, their offset, the file name, the Shorts and its texts for platforms too."""
     empty = Lyrics()
     lyrics = project.lyrics.model_copy(update={"text": empty.text, "offset": empty.offset})
     export = project.export.model_copy(update={"filename": "", "shorts": []})
-    return project.model_copy(update={"audio": None, "lyrics": lyrics, "export": export})
+    old = project.publishing.youtube
+    youtube = YouTube(lyrics=old.lyrics, rights=old.rights)
+    publishing = project.publishing.model_copy(update={"about": "", "youtube": youtube})
+    changes = {"audio": None, "lyrics": lyrics, "export": export, "publishing": publishing}
+    return project.model_copy(update=changes)
 
 
 def _media(value: Any) -> Iterator[str]:
